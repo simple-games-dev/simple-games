@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supernova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js" data-libs="firebase"></script>
+<script src="../../shared/sg-table.js"></script>
+<script src="logic.js"></script>
+<script src="ai.js"></script>
+<style>
+  .board-wrap{position:relative; width:100%; aspect-ratio:4/5; margin:0 auto; border-radius:var(--radius-md); overflow:hidden; border:1px solid var(--hair);
+    background:radial-gradient(70% 50% at 30% 20%, rgba(139,124,255,.22), transparent 70%), radial-gradient(60% 50% at 80% 85%, rgba(70,210,240,.14), transparent 70%), #04050d;
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 70px -28px rgba(0,0,0,.9), 0 0 90px -30px rgba(139,124,255,.55), inset 0 1px 0 rgba(255,255,255,.07);
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;}
+  .board-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:pointer;}
+  .board-wrap.shake{animation:sn-shake .6s cubic-bezier(.36,.07,.19,.97);}
+  .board-wrap.shake.big{animation:sn-shake-big .9s cubic-bezier(.36,.07,.19,.97);}
+  @keyframes sn-shake{10%,90%{transform:translate(-1px,1px);}20%,80%{transform:translate(2px,-2px);}30%,50%,70%{transform:translate(-4px,2px);}40%,60%{transform:translate(4px,-1px);}}
+  @keyframes sn-shake-big{10%,90%{transform:translate(-2px,2px) rotate(-.3deg);}20%,80%{transform:translate(5px,-4px);}30%,50%,70%{transform:translate(-8px,4px) rotate(.4deg);}40%,60%{transform:translate(8px,-3px);}}
+  .sn-share{position:absolute; left:12px; right:12px; top:12px; height:22px; z-index:3; display:flex; border-radius:99px; overflow:hidden; pointer-events:none;
+    background:rgba(6,8,15,.6); border:1px solid var(--hair); backdrop-filter:blur(8px);}
+  .sn-share i{display:flex; align-items:center; justify-content:center; font:700 11px 'Space Grotesk',sans-serif; font-style:normal; color:rgba(0,0,0,.72); min-width:0; overflow:hidden; transition:flex-grow .5s cubic-bezier(.2,.8,.2,1);}
+  .sn-share i.lead{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);}
+  .sn-pop{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%) scale(.6); z-index:4; pointer-events:none; opacity:0; white-space:nowrap;
+    font:800 clamp(30px,8vw,52px) 'Space Grotesk',sans-serif; letter-spacing:-.5px; color:#fff;}
+  .sn-pop small{display:block; text-align:center; font-size:.38em; letter-spacing:.12em; opacity:.85; margin-top:4px;}
+  .sn-pop.go{animation:sn-pop 1.6s cubic-bezier(.2,.9,.3,1.2) forwards;}
+  @keyframes sn-pop{0%{opacity:0; transform:translate(-50%,-50%) scale(.4);} 15%{opacity:1; transform:translate(-50%,-50%) scale(1.12);} 28%{transform:translate(-50%,-50%) scale(1);} 78%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-58%) scale(1.04);}}
+  .sn-flash{position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0; background:radial-gradient(circle at var(--fx,50%) var(--fy,50%), rgba(255,255,255,.55), transparent 60%);}
+  .sn-flash.go{animation:sn-flash .7s ease-out;}
+  @keyframes sn-flash{0%{opacity:1;}100%{opacity:0;}}
+  @media (min-width:900px){ .board-col{max-width:480px;} }
+
+  .hud{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:3; display:flex; align-items:center; gap:8px; white-space:nowrap;
+    font:600 12.5px 'Space Grotesk',sans-serif; padding:5px 6px 5px 12px; border-radius:99px; color:var(--paper);
+    background:rgba(6,8,15,.72); border:1px solid var(--hair); backdrop-filter:blur(8px); max-width:calc(100% - 24px);}
+  .hud:empty{display:none;}
+  .hud .dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto; box-shadow:0 0 10px currentColor;}
+  .hud span{overflow:hidden; text-overflow:ellipsis; padding-right:6px;}
+  .hud button{padding:5px 12px; font-size:12px; border-radius:99px;}
+  .hud.mine{border-color:rgba(245,179,66,.6); box-shadow:0 0 20px -6px rgba(245,179,66,.8);}
+  @media (max-width:640px){ main > .board-col{flex:none; width:100%;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Super<span>nova</span></h1>
+      <p class="tagline">Overload a star, set off a chain reaction, swallow the sky.</p>
+    </div>
+    <div class="tb-head-btns" style="display:flex; gap:8px;"></div>
+  </header>
+  <main>
+    <div class="board-col">
+      <div class="board-wrap" id="board">
+        <canvas id="cv"></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="sn-share" id="share"></div>
+        <div class="sn-flash" id="flash"></div>
+        <div class="sn-pop" id="pop"></div>
+      </div>
+    </div>
+    <div class="panel-col" id="sgPanel"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const R = Supernova, AI = SupernovaAI;
+  const COLORS = ['#F0614F','#46D2F0','#C9E24D','#B98CE0'];
+
+  // ---------------- sound ----------------
+  let actx = null;
+  function ac(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(actx.state==='suspended') actx.resume(); return actx; }
+  function tone(f, dur, type, vol, delay, slide){
+    const c = ac(); if(!c || (SG.sfx && SG.sfx.muted)) return;
+    const t = c.currentTime+(delay||0), o = c.createOscillator(), g = c.createGain();
+    o.type = type||'sine'; o.frequency.setValueAtTime(f, t); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t+dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol||0.08, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+  }
+  function noise(dur, vol, freq, delay){
+    const c = ac(); if(!c || (SG.sfx && SG.sfx.muted)) return;
+    const t = c.currentTime+(delay||0), len = Math.floor(c.sampleRate*dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 2.5);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq||900; g.gain.value = vol||0.1;
+    src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+  }
+  const PENT = [0,3,5,7,10];
+  const loud = {
+    place(p){ tone(520+p*40, 0.1, 'sine', 0.07, 0, 760+p*40); },
+    wave(k){ const f = 220*Math.pow(2, (PENT[k%5] + 12*Math.floor(k/5))/12); tone(Math.min(f, 2400), 0.16, 'triangle', 0.06); noise(0.08, 0.05, 1800); },
+    nova(){ tone(80, 1.1, 'sawtooth', 0.07, 0, 30); noise(1.2, 0.2, 500); [523,659,784,1047].forEach((f,i)=> tone(f, 0.5, 'sine', 0.05, 0.1+i*0.07)); },
+    out(){ tone(300, 0.9, 'sine', 0.07, 0, 60); },
+    deny(){ tone(170, 0.12, 'sawtooth', 0.04, 0, 120); }
+  };
+  const quiet = {place(){}, wave(){}, nova(){}, out(){}, deny(){}};
+
+  // ---------------- the table ----------------
+  const T = SG.table({
+    rules: R, id:'supernova', rooms:'novaRooms', colors: COLORS, counts:[2,3,4],
+    bot: (g, seat, level)=> AI.pick(g, seat, level),
+    busy: ()=> animating(),
+    botDelay: 500,
+    instruction(T){
+      const g = T.g, nm = T.names()[g.cur];
+      if(!T.canAct()) return T.isBotSeat(g.cur) ? nm+' is thinking…' : 'Waiting for '+nm+'…';
+      return g.placed[g.cur]===0 ? 'Tap any empty cell to place your first orb.' : 'Tap an empty cell or one of yours to add an orb.';
+    },
+    status(g, i){
+      if(g.out[i]) return 'swallowed';
+      if(!g.placed[i]) return 'not started';
+      let o = 0, c = 0; for(let k=0;k<g.W*g.H;k++) if(g.owner[k]===i){ o += g.orbs[k]; c++; }
+      return o+' orb'+(o===1?'':'s')+' · '+c+' cell'+(c===1?'':'s');
+    },
+    onRender: (t)=>{ sync(t); paintHud(t, ''); },
+    howTo: `
+      <ul>
+        <li><span class="ic">✨</span><span><b>One orb a turn.</b> Tap an empty cell or one of your own to add an orb.</span></li>
+        <li><span class="ic">💥</span><span><b>Critical mass.</b> A cell bursts when it holds as many orbs as it has neighbours: <b>2</b> in a corner, <b>3</b> on an edge, <b>4</b> in the middle. The little dots on each cell show it.</span></li>
+        <li><span class="ic">🌊</span><span><b>Chain reaction.</b> A bursting cell throws one orb into each neighbour, and those cells — orbs and all — become yours. If that overloads them, they burst too…</span></li>
+        <li><span class="ic">🕳️</span><span><b>Black holes</b> are dead space. Nothing goes in, and the cells next to them burst sooner.</span></li>
+        <li><span class="ic">🏆</span><span><b>Lose every orb and you're out</b> (after your first turn). Last colour in the sky wins.</span></li>
+      </ul>
+      <p class="tip">Tip: two loaded cells side by side are a race — whoever adds the next orb takes both. A cell that's one short of bursting glows and trembles.</p>`
+  });
+
+  // ---------------- canvas ----------------
+  const wrap = document.getElementById('board'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const shareEl = document.getElementById('share'), pop = document.getElementById('pop'), flashEl = document.getElementById('flash');
+  let W = 0, H = 0, DPR = 1, CS = 30, OX = 0, OY = 0;
+  let G = null;            // the game shown (T.g or the demo)
+  // what is on screen: a copy of the board that replays each chain reaction wave by wave
+  let shown = null, lastMove = null, lastKey = null;
+  let queue = [], flying = [], sparks = [], rings = [], animUntil = 0;
+  function animating(){ return performance.now() < animUntil || queue.length>0 || flying.length>0; }
+
+  let dims = '';
+  function layout(){
+    if(G && dims!==G.W+'x'+G.H){
+      // the frame takes the board's shape (and never gets taller than the screen)
+      dims = G.W+'x'+G.H; const ratio = (G.W+0.3)/(G.H+1.9);
+      wrap.style.aspectRatio = ratio.toFixed(3); wrap.style.maxWidth = 'min(100%, calc(80vh * '+ratio.toFixed(3)+'))';
+    }
+    const r = wrap.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio||1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+    if(!G) return;
+    const top = 42, pad = 8, bottom = 44;     // room for the share bar on top and the turn chip below
+    CS = Math.min((W - pad*2)/G.W, (H - top - bottom)/G.H);
+    OX = (W - CS*G.W)/2; OY = top + (H - top - bottom - CS*G.H)/2;
+  }
+  window.addEventListener('resize', layout);
+  const cx = i=> OX + (i%G.W + 0.5)*CS, cy = i=> OY + (((i/G.W)|0) + 0.5)*CS;
+
+  function copyBoard(g){ return {owner:g.owner.slice(), orbs:g.orbs.slice(), pulse:new Array(g.W*g.H).fill(0), flash:new Array(g.W*g.H).fill(0)}; }
+
+  function ingest(g, key, q){
+    const mv = g.moveNo||0, fx = g.fx;
+    if(key===lastKey && mv===lastMove) return;
+    const sameBoard = shown && shown.owner.length===g.owner.length;
+    if(key!==lastKey || !fx || fx.n!==mv || mv!==lastMove+1 || !sameBoard || queue.length){
+      shown = copyBoard(g); lastKey = key; lastMove = mv; queue = []; flying = []; layout(); paintShare(g); return;
+    }
+    lastMove = mv;
+    const snd = q ? quiet : loud, now = performance.now();
+    // 1) the new orb
+    queue.push({at: now, run(){ shown.orbs[fx.i]++; shown.owner[fx.i] = fx.p; shown.pulse[fx.i] = performance.now(); snd.place(fx.p); rings.push({i:fx.i, t0:performance.now(), p:fx.p, small:true}); }});
+    // 2) each wave of bursts
+    let t = now + 260;
+    (fx.waves||[]).forEach((w, k)=>{
+      const gap = Math.max(95, 300 - k*22);
+      queue.push({at: t, run(){
+        snd.wave(k);
+        w.c.forEach(i=>{
+          shown.orbs[i] -= g.cap[i]; if(shown.orbs[i]<=0){ shown.orbs[i] = 0; shown.owner[i] = -1; }
+          rings.push({i, t0:performance.now(), p:fx.p});
+          R.neighbors(g.W, g.H, g.voids, i).forEach(j=> flying.push({from:i, to:j, t0:performance.now(), dur: Math.min(gap*0.9, 230), p:fx.p}));
+          for(let s=0;s<6;s++){ const a = Math.random()*6.283, v = 0.6+Math.random()*1.6; sparks.push({x:cx(i), y:cy(i), vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, p:fx.p}); }
+        });
+        if(!q && k===0) SG.vibrate(15);
+      }});
+      t += gap;
+    });
+    // 3) settle on the real board (also covers very long chains that were cut short)
+    queue.push({at: t + 120, run(){
+      const before = shown.owner.slice();
+      shown.owner = g.owner.slice(); shown.orbs = g.orbs.slice();
+      shown.owner.forEach((o,i)=>{ if(o!==before[i] && o>=0) shown.flash[i] = performance.now(); });
+      paintShare(g);
+      const chain = fx.chain||0;
+      if(chain>=6){ snd.nova(); if(!q) SG.vibrate([50,40,90,40,140]); shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
+      else if(chain>=3){ shake(false); if(fx.stolen>=4) shout('CHAIN ×'+chain, fx.stolen+' captured', fx.p); }
+      if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); }
+      prevOut = g.out.slice();
+    }});
+    animUntil = t + 500;
+  }
+  let prevOut = [];
+  function shout(big, small, p){
+    const cols = T.g ? T.colors() : COLORS;
+    pop.innerHTML = big+(small ? '<small>'+small+'</small>' : '');
+    pop.style.textShadow = '0 0 34px '+cols[p]+', 0 0 12px '+cols[p]+', 0 4px 0 rgba(0,0,0,.35)';
+    pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
+  }
+  function shake(big){ wrap.classList.remove('shake','big'); void wrap.offsetWidth; wrap.classList.add('shake'); if(big) wrap.classList.add('big'); }
+  function burstFlash(i){ flashEl.style.setProperty('--fx', (cx(i)/W*100)+'%'); flashEl.style.setProperty('--fy', (cy(i)/H*100)+'%'); flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
+
+  function paintShare(g){
+    const cols = T.g ? T.colors() : COLORS, cnt = R.counts(g), total = cnt.reduce((a,b)=>a+b, 0);
+    if(!total){ shareEl.innerHTML = '<i style="flex:1;color:var(--paper-dim);font-weight:600">Nobody has claimed a star yet</i>'; return; }
+    const best = Math.max.apply(null, cnt);
+    shareEl.innerHTML = cnt.map((v,p)=> v ? `<i class="${v===best && g.n>1 ? 'lead':''}" style="flex-grow:${v};background:${cols[p]}">${v}</i>` : '').join('');
+  }
+
+  // ---------------- input ----------------
+  let hover = -1;
+  function cellAt(x, y){
+    if(!G) return -1;
+    const c = Math.floor((x-OX)/CS), r = Math.floor((y-OY)/CS);
+    if(c<0 || r<0 || c>=G.W || r>=G.H) return -1;
+    return r*G.W + c;
+  }
+  cv.addEventListener('pointermove', e=>{ const rc = cv.getBoundingClientRect(); hover = cellAt(e.clientX-rc.left, e.clientY-rc.top); });
+  cv.addEventListener('pointerleave', ()=>{ hover = -1; });
+  cv.addEventListener('click', e=>{
+    ac();
+    if(!G || T.g!==G || !T.canAct()) return;
+    if(animating()) return;
+    const rc = cv.getBoundingClientRect(), i = cellAt(e.clientX-rc.left, e.clientY-rc.top);
+    if(i<0) return;
+    if(G.voids[i]){ loud.deny(); T.flash('That\'s a black hole — nothing goes in.'); return; }
+    if(G.owner[i]>=0 && G.owner[i]!==G.cur){ loud.deny(); T.flash('That star belongs to someone else. Take it with a burst!'); return; }
+    const err = T.play({t:'place', i});
+    if(err){ loud.deny(); T.flash(err); }
+  });
+
+  // ---------------- attract mode ----------------
+  let demo = null, demoKey = 0, demoNext = 0;
+  function demoTick(now){
+    if(!demo){ demo = R.setup(4, {}); demoKey++; G = demo; ingest(demo, 'demo'+demoKey, true); demoNext = now + 1200; return; }
+    if(now<demoNext || animating()) return;
+    if(R.winner(demo)){ demo = null; demoNext = now+2500; return; }
+    const m = AI.pick(demo, R.turn(demo), 'normal'); if(m) R.applyMove(demo, m);
+    ingest(demo, 'demo'+demoKey, true);
+    demoNext = now + 380;
+  }
+
+
+  // little bar at the bottom of the board: whose move it is (handy on phones, where the panel is below)
+  const hud = document.getElementById('hud');
+  function paintHud(t, extra){
+    if(!t.g || t.phase!=='play'){ hud.innerHTML = ''; hud.classList.remove('mine'); return; }
+    const p = t.turnSeat(), col = t.colors()[p], nm = t.names()[p], mine = t.canAct();
+    const html = '<i class="dot" style="background:'+col+';color:'+col+'"></i><span>'+(mine ? 'Your move'+(extra||'') : SG.escapeHtml(nm)+(t.isBotSeat(p) ? ' is thinking…' : '’s move'))+'</span>'+(mine && extra && extra.indexOf('2/2')>=0 ? '<button id="hudEnd">End turn</button>' : '');
+    if(hud.innerHTML!==html){ hud.innerHTML = html; const b = document.getElementById('hudEnd'); if(b) b.onclick = ()=>{ t.play({t:'end'}); }; }
+    hud.classList.toggle('mine', mine);
+  }
+
+  function sync(t){
+    if(t.g){ G = t.g; ingest(G, (t.state && t.state.gamesPlayed)+'|'+t.mode+'|'+G.seed, false); }
+    else if(G!==demo){ demo = null; }
+  }
+
+  // ---------------- drawing ----------------
+  const stars = []; for(let i=0;i<140;i++) stars.push({x:Math.random(), y:Math.random(), r:Math.random()*1.2+0.2, t:Math.random()*7});
+  function rgba(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
+  function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+  function orb(x, y, rad, col){
+    const g = ctx.createRadialGradient(x - rad*0.35, y - rad*0.35, rad*0.1, x, y, rad);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.35, col); g.addColorStop(1, rgba(col, 0.15));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill();
+  }
+
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!T.g) demoTick(now);
+    while(queue.length && queue[0].at <= now){ const q = queue.shift(); try{ q.run(); }catch(e){ console.error(e); } }
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    // stars
+    stars.forEach(s=>{ ctx.globalAlpha = 0.2 + 0.5*Math.pow(Math.sin(now/1100 + s.t), 2); ctx.fillStyle = '#dfe4ff'; ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r, 0, 6.283); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    const g = G; if(!g || !shown) return;
+    if(!CS || CS<5) layout();
+    const cols = T.g ? T.colors() : COLORS;
+    const mine = T.g===g && T.canAct() && !animating();
+    const T_ = g.W*g.H;
+    for(let i=0;i<T_;i++){
+      const x = OX + (i%g.W)*CS, y = OY + ((i/g.W)|0)*CS, c = CS, inset = c*0.06;
+      if(g.voids[i]){
+        // black hole: dark core with a turning accretion ring
+        const mx = x+c/2, my = y+c/2;
+        const hg = ctx.createRadialGradient(mx, my, c*0.05, mx, my, c*0.5);
+        hg.addColorStop(0, '#000'); hg.addColorStop(0.55, '#000'); hg.addColorStop(0.7, 'rgba(185,140,224,.55)'); hg.addColorStop(1, 'rgba(185,140,224,0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(mx, my, c*0.5, 0, 6.283); ctx.fill();
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(now/900 + i); ctx.scale(1, 0.42);
+        ctx.strokeStyle = 'rgba(255,200,140,.55)'; ctx.lineWidth = c*0.05; ctx.beginPath(); ctx.arc(0, 0, c*0.36, 0, 4.2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(160,140,255,.45)'; ctx.lineWidth = c*0.03; ctx.beginPath(); ctx.arc(0, 0, c*0.43, 3, 6); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      const own = shown.owner[i], n = shown.orbs[i], cap = g.cap[i], col = own>=0 ? cols[own] : null;
+      const loaded = own>=0 && n===cap-1;
+      // cell
+      ctx.fillStyle = col ? rgba(col, 0.12 + 0.10*n/cap) : 'rgba(150,160,255,.055)';
+      rr(x+inset, y+inset, c-inset*2, c-inset*2, c*0.16); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = col ? rgba(col, 0.45 + (loaded ? 0.3*Math.sin(now/160)**2 : 0)) : 'rgba(255,255,255,.08)'; ctx.stroke();
+      const fl = shown.flash[i] ? (now - shown.flash[i])/600 : 1;
+      if(fl<1){ ctx.fillStyle = 'rgba(255,255,255,'+(0.35*(1-fl))+')'; rr(x+inset, y+inset, c-inset*2, c-inset*2, c*0.16); ctx.fill(); }
+      // hover hint
+      if(mine && i===hover && (own<0 || own===g.cur)){ ctx.strokeStyle = rgba(cols[g.cur], 0.9); ctx.lineWidth = 2; rr(x+inset+1, y+inset+1, c-inset*2-2, c-inset*2-2, c*0.15); ctx.stroke(); }
+      // capacity dots (filled = orbs held)
+      for(let k=0;k<cap;k++){
+        const dx = x + c*0.17 + k*c*0.1, dy = y + c*0.17;
+        ctx.fillStyle = k<n ? (col || '#fff') : 'rgba(255,255,255,.18)';
+        ctx.beginPath(); ctx.arc(dx, dy, c*0.028, 0, 6.283); ctx.fill();
+      }
+      if(!n) continue;
+      // orbs circling the centre; a loaded cell spins fast and trembles
+      const mx = x+c/2 + (loaded ? (Math.random()-0.5)*c*0.04 : 0), my = y+c/2 + (loaded ? (Math.random()-0.5)*c*0.04 : 0);
+      const spin = now/(loaded ? 260 : 1300) + i;
+      const pr = shown.pulse[i] ? Math.max(0, 1-(now-shown.pulse[i])/350) : 0;
+      const orad = c*(n===1 ? 0.16 : n===2 ? 0.13 : 0.115)*(1+pr*0.4);
+      if(loaded){ ctx.fillStyle = rgba(col, 0.18 + 0.12*Math.sin(now/120)**2); ctx.beginPath(); ctx.arc(x+c/2, y+c/2, c*0.38, 0, 6.283); ctx.fill(); }
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = loaded ? 16 : 8;
+      if(n===1) orb(mx, my, orad, col);
+      else for(let k=0;k<n;k++){ const a = spin + k*6.283/n, d = c*(n===2 ? 0.14 : 0.17); orb(mx + Math.cos(a)*d, my + Math.sin(a)*d, orad, col); }
+      ctx.restore();
+    }
+    // burst rings
+    rings = rings.filter(r=>{
+      const t = (now - r.t0)/(r.small ? 300 : 520); if(t>=1) return false;
+      ctx.strokeStyle = rgba(cols[r.p], (1-t)*0.9); ctx.lineWidth = (r.small ? 2 : 4)*(1-t)+1;
+      ctx.beginPath(); ctx.arc(cx(r.i), cy(r.i), CS*(r.small ? 0.2+0.25*t : 0.25+0.7*t), 0, 6.283); ctx.stroke();
+      return true;
+    });
+    // orbs in flight
+    flying = flying.filter(f=>{
+      const t = Math.min(1, (now - f.t0)/f.dur);
+      const x0 = cx(f.from), y0 = cy(f.from), x1 = cx(f.to), y1 = cy(f.to);
+      const e = 1-Math.pow(1-t, 2), x = x0 + (x1-x0)*e, y = y0 + (y1-y0)*e;
+      ctx.save(); ctx.shadowColor = cols[f.p]; ctx.shadowBlur = 14; orb(x, y, CS*0.12, cols[f.p]); ctx.restore();
+      if(t>=1){ shown.orbs[f.to]++; shown.owner[f.to] = f.p; shown.flash[f.to] = now; return false; }
+      return true;
+    });
+    // sparks
+    sparks = sparks.filter(s=>{
+      s.x += s.vx*CS*0.05; s.y += s.vy*CS*0.05; s.vx *= 0.94; s.vy *= 0.94; s.life -= 0.03;
+      if(s.life<=0) return false;
+      ctx.fillStyle = rgba(cols[s.p], s.life); ctx.beginPath(); ctx.arc(s.x, s.y, CS*0.03*s.life+0.5, 0, 6.283); ctx.fill();
+      return true;
+    });
+  }
+  requestAnimationFrame(frame);
+
+  // poster mode for the home page picture: ?poster
+  if(/[?&]poster/.test(location.search)){
+    // a wide board, filled like a game in full swing
+    let rnd = 11; const rand = ()=> (rnd = (rnd*16807)%2147483647)/2147483647;
+    const s = R.setup(4, {seed: 424242}); s.W = 14; s.H = 8;
+    s.voids = []; for(let i=0;i<s.W*s.H;i++) s.voids.push([17, 24, 47, 64, 87, 94].indexOf(i)>=0 ? 1 : 0);
+    s.cap = []; s.owner = []; s.orbs = [];
+    for(let i=0;i<s.W*s.H;i++){
+      s.cap.push(s.voids[i] ? 0 : R.neighbors(s.W, s.H, s.voids, i).length);
+      const c = i%s.W, r = (i/s.W)|0, zone = (c<7 ? 0 : 1) + (r<4 ? 0 : 2);
+      const own = s.voids[i] || rand()<0.3 ? -1 : (rand()<0.75 ? zone : Math.floor(rand()*4));
+      s.owner.push(own); s.orbs.push(own<0 ? 0 : 1 + Math.floor(rand()*(s.cap[i]-1)));
+    }
+    demoTick = ()=>{}; G = s; shown = copyBoard(s); dims = s.W+'x'+s.H;
+    const st = document.createElement('style'); st.textContent = 'body{padding:0!important;overflow:hidden} .wrap>header, .panel-col, .sg-tools, .overlay, .chat-fab, .sn-share{display:none!important} main{display:block!important} .board-col{max-width:none!important;width:100vw;height:100vh;position:fixed;left:0;top:0;z-index:5} .board-wrap{aspect-ratio:auto!important;max-height:none!important;width:100vw;height:100vh;border-radius:0!important;border:0!important}';
+    document.head.appendChild(st);
+    setTimeout(layout, 60);
+  }
+})();
+</script>
+</body>
+</html>

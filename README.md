@@ -10,6 +10,8 @@ Board games you can play in your browser — no installs, no sign-ups. Make a ro
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| 🧱 | **[Brink](games/brink/)** | 2–4 | Two steps a turn on a floating platform. Line your pieces up to shove rivals over the edge, and get off the cracks before the ring crumbles. Last one standing wins. |
+| 🌟 | **[Supernova](games/supernova/)** | 2–4 | Add one orb a turn. Overload a star and it bursts into its neighbours and steals them, which can set off a whole chain reaction. Last colour on the board wins. |
 | 💎 | **[Gem Merchants](games/merchants/)** | 2–4 | Collect gems, buy cards that make your next purchases cheaper, and attract nobles. First to 15 prestige triggers the final round. |
 | 🗼 | **[Ascent](games/ascent/)** | 2–3 | Climb three storeys or be the last builder standing. Move, build, and out-think your rivals on a 3D tower board. |
 | 🌿 | **[Hedgerow](games/hedgerow/)** | 2–4 | Race your pawn across the garden — or drag hedges onto the board to slow everyone else down. You can never trap a player completely. |
@@ -29,9 +31,12 @@ shared/
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
+  sg-table.js         the whole "table" around a standard-shape game: menu, same-device setup, online
+                      rooms, lobby, seats, timer, computer seats, rematch, win overlay, rules sheet
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
+  brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only)
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
@@ -60,6 +65,19 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
 5. Add a card to `index.html` and a 1312×784 picture in `images/`.
+
+### The quick way: `SG.table`
+
+Brink and Supernova are built on `shared/sg-table.js`. The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table.js` and `games/brink/index.html`.
+
+Their computer players live in `ai.js` next to `logic.js` and run in Node too, so they can be measured by self-play:
+
+| Game | Normal vs Easy | Hard vs Normal |
+|---|---|---|
+| Brink (2 players) | 98% | 70% |
+| Supernova (2 players) | 87% | 77% |
+
+Brink's turn order shifts one seat every round. Without that, the last player in a round always got the final word before the edge crumbled, and won far too often.
 
 ## The standard game shape
 
