@@ -355,8 +355,9 @@
 
   // Sweeps a few expired rooms (and their private role docs) whenever someone creates a room.
 
-  function createRoom(){
+  async function createRoom(){
     if(!fbDb) return;
+    deviceId = await SG.signIn();          // seats are keyed by the signed-in uid (see firestore.rules)
     SG.sweepOldRooms(ROOMS, doc=>{ [0,1].forEach(i=> fbDb.collection(PRIVATE).doc(doc.id+'_'+i).delete().catch(()=>{})); });
     roomCode = genRoomCode();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
@@ -364,6 +365,7 @@
     resetClientBits();
     state = freshState();
     state.expireAt = expireTs();
+    state.owner = deviceId;                // the creator may set the room up before taking a seat
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -372,8 +374,9 @@
     });
   }
 
-  function joinRoom(code){
+  async function joinRoom(code){
     if(!fbDb || !code) return;
+    deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';

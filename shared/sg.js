@@ -14,7 +14,12 @@
   SG.newId = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); };
   SG.ROOM_TTL_MS = 60*60*1000;
 
+  // Online, the id is the Firebase Anonymous Auth uid (see SG.signIn) so the Firestore rules can check
+  // that a seat, a chat line or a reaction really belongs to whoever wrote it. Offline / same-device
+  // games keep using a random id stored on this device.
+  SG.uid = null;
   SG.getDeviceId = function(){
+    if(SG.uid) return SG.uid;
     let id = null;
     try{ id = localStorage.getItem('sg_device_id'); }catch(e){}
     if(!id){
@@ -96,7 +101,29 @@
       }
     }catch(e){ console.warn('App Check failed to start', e); }
     SG.db = firebase.firestore();
+    SG.signIn();
     return SG.db;
+  };
+  // Signs this browser in anonymously (once; the uid is remembered by the browser, so a reload keeps
+  // the same seat). Resolves to the id to use for seats. If sign-in fails (e.g. Anonymous Auth not
+  // enabled yet in the Firebase console) it falls back to the device id so the games keep working
+  // with the old rules.
+  let signInP = null;
+  SG.signIn = function(){
+    if(signInP) return signInP;
+    if(!window.firebase || !firebase.auth){ signInP = Promise.resolve(SG.getDeviceId()); return signInP; }
+    signInP = new Promise(resolve=>{
+      const auth = firebase.auth();
+      const unsub = auth.onAuthStateChanged(user=>{
+        if(user){ unsub(); SG.uid = user.uid; resolve(user.uid); return; }
+        auth.signInAnonymously().catch(err=>{
+          unsub();
+          console.warn('Anonymous sign-in failed — using the device id instead', err);
+          resolve(SG.getDeviceId());
+        });
+      });
+    });
+    return signInP;
   };
   SG.expireTs = function(){ return firebase.firestore.Timestamp.fromMillis(Date.now() + SG.ROOM_TTL_MS); };
   SG.genRoomCode = function(){
