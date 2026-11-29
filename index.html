@@ -322,8 +322,8 @@
 
 <nav class="marquee" aria-label="Jump to a game">
   <div class="track">
-    <a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a>
-    <a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a>
+    <a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/brink/">Brink</a><a href="games/supernova/">Supernova</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a>
+    <a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/brink/" aria-hidden="true" tabindex="-1">Brink</a><a href="games/supernova/" aria-hidden="true" tabindex="-1">Supernova</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a>
   </div>
 </nav>
 
@@ -339,6 +339,7 @@
         <button class="chip on" data-f="all">All games</button>
         <button class="chip" data-f="quick">Quick (≤10 min)</button>
         <button class="chip" data-f="strategy">Strategy</button>
+        <button class="chip" data-f="tactical">Tactical</button>
         <button class="chip" data-f="classic">Classic</button>
         <button class="chip" data-f="hidden">Hidden info</button>
         <button class="chip" data-f="3d">3D</button>
@@ -359,6 +360,17 @@
         </div>
       </a>
 
+      <a class="game rv" href="games/brink/" data-t="strategy tactical" data-name="Brink">
+        <div class="art"><img src="images/brink.jpg" alt="Brink crumbling platform with pieces" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+        <div class="body">
+          <h2>Brink</h2>
+          <p>Two steps a turn on a floating platform. Line up your pieces, shove rivals over the edge — and get off the cracks before the ring crumbles. Last one standing wins.</p>
+          <div class="tags"><span class="tag">Tactical</span><span class="tag">Push your luck</span><span class="tag">15 min</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
       <a class="game rv" style="--d:.08s" href="games/embers/" data-t="strategy quick" data-name="Embers">
         <div class="art"><img src="images/embers.jpg" alt="Embers board with burnt squares" width="1312" height="784" loading="lazy">
           <div class="meta"><span class="pill new">NEW</span><span class="pill">10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
@@ -366,6 +378,17 @@
           <h2>Embers</h2>
           <p>Slide a piece like a queen, then set a square on fire. The field shrinks every turn — wall your rival in before they wall in you. Nothing is captured, nothing is luck.</p>
           <div class="tags"><span class="tag">Abstract</span><span class="tag">Territory</span><span class="tag">Quick</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/supernova/" data-t="strategy tactical" data-name="Supernova">
+        <div class="art"><img src="images/supernova.jpg" alt="Supernova star grid with chain reactions" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+        <div class="body">
+          <h2>Supernova</h2>
+          <p>Add one orb a turn. Overload a star and it bursts into its neighbours, stealing them — and maybe setting off the next one. One move can flip the whole sky.</p>
+          <div class="tags"><span class="tag">Chain reactions</span><span class="tag">Territory</span><span class="tag">10 min</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
@@ -538,7 +561,7 @@
 </script>
 <script>
 (function(){
-  var NAMES={livewire:'Live Wire',embers:'Embers',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess'}, st={};
+  var NAMES={livewire:'Live Wire',embers:'Embers',brink:'Brink',supernova:'Supernova',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess'}, st={};
   try{ st = JSON.parse(localStorage.getItem('sg_stats')||'{}')||{}; }catch(e){}
   var keys = Object.keys(st).filter(function(k){ return st[k] && st[k].played; });
   if(!keys.length) return;
