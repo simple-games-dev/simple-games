@@ -12,6 +12,10 @@ Board games you can play in your browser — no installs, no sign-ups. Make a ro
 |---|---|---|---|
 | ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
 | 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
+| 🧱 | **[Brink](games/brink/)** | 2–4 | Two steps a turn on a floating platform. Line your pieces up to shove rivals over the edge, and get off the cracks before the ring crumbles. Last one standing wins. |
+| 🌟 | **[Supernova](games/supernova/)** | 2–4 | Add one orb a turn. Overload a star and it bursts into its neighbours and steals them, which can set off a whole chain reaction. Last colour on the board wins. |
+| 🎲 | **[Liar's Cove](games/liars-cove/)** | 2–6 | Everyone rolls in secret, then bids on how many of a face are under *all* the cups (stars are wild). Raise, call "Liar!" or call "Spot on!". Wrong calls cost a die; the last pirate with dice wins. Based on the traditional tavern dice game. |
+| 💼 | **[Honor Among Thieves](games/heist/)** | 3–6 | The Boss splits each job's loot; the whole crew votes in secret. No deal shrinks the loot and passes the hat. One double-cross per game steals from the Boss, but two on the same deal bring the cops. Secret grudges add a bonus. Most gold wins. |
 | 💎 | **[Gem Merchants](games/merchants/)** | 2–4 | Collect gems, buy cards that make your next purchases cheaper, and attract nobles. First to 15 prestige triggers the final round. |
 | 🗼 | **[Ascent](games/ascent/)** | 2–3 | Climb three storeys or be the last builder standing. Move, build, and out-think your rivals on a 3D tower board. |
 | 🌿 | **[Hedgerow](games/hedgerow/)** | 2–4 | Race your pawn across the garden — or drag hedges onto the board to slow everyone else down. You can never trap a player completely. |
@@ -31,17 +35,24 @@ shared/
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
+  sg-table*.js        the whole "table" around a standard-shape game: menu, same-device setup, online
+                      rooms, lobby, seats, timer, computer seats, rematch (three flavours, listed below)
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
   livewire/  embers/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
+  brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
+  liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
 ```
 
 ```
-shared/sg-table.js    the whole table around a board for standard-shape games: menus, rooms, lobby, seats, timer, bots, rematch
+shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers): menus, rooms, lobby, seats, timer, bots, rematch
+shared/sg-table-multi.js  the same for 2–4 player turn-based games (Brink, Supernova): adds colours, chat, reactions, stats, How-to-play sheet
+shared/sg-table-party.js  the same for party games (Liar's Cove, Honor Among Thieves): same-device play with a
+                      "pass the device" screen for secrets, simultaneous moves, online rooms + lobby, computer players, timers, rematch
 shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rematch vote, stats, app install
 manifest.webmanifest  \ makes the site installable ("Add to home screen")
 sw.js                 /  and lets the last pages you saw open offline
@@ -68,6 +79,19 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
 5. Add a card to `index.html` and a 1312×784 picture in `images/`.
+
+### The quick way for 2–4 players: `SG.table` from sg-table-multi.js
+
+Brink and Supernova are built on `shared/sg-table-multi.js` (Live Wire and Embers use the two-player `shared/sg-table.js`, the party games use `shared/sg-table-party.js`; all three expose `SG.table`, and a page loads exactly one). The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table-multi.js` and `games/brink/index.html`.
+
+Their computer players live in `ai.js` next to `logic.js` and run in Node too, so they can be measured by self-play:
+
+| Game | Normal vs Easy | Hard vs Normal |
+|---|---|---|
+| Brink (2 players) | 98% | 70% |
+| Supernova (2 players) | 87% | 77% |
+
+Brink's turn order shifts one seat every round. Without that, the last player in a round always got the final word before the edge crumbled, and won far too often.
 
 ## The standard game shape
 
@@ -121,7 +145,17 @@ See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version: paste your config int
 Some of these games are inspired by well-known board games. They're fan-made, free, unofficial projects and aren't affiliated with or endorsed by the original publishers. If you're a rights holder and want something changed, please open an issue.
 
 
-## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers)
+## Party games on sg-table-party.js (Liar's Cove, Honor Among Thieves)
+
+These two pages only draw the game. Everything else comes from `shared/sg-table-party.js`: pick a player count, fill empty seats with computer players, play on one device or in an online room. Their rules (`logic.js`) use `view(state, seat)` so each player only sees their own dice, grudge and vote, and the computer players only ever see what a person in their seat would see.
+
+- **Simultaneous moves.** Honor Among Thieves' votes happen all at once: `turn()` is `-1` during the vote and each move names its voter (`{t:'vote', p:2, v:'yes'}`). Online, every move goes through a Firestore transaction, so two players voting at the same moment can't overwrite each other.
+- **Same device.** With more than one person on one screen, a "pass the device, everyone else look away" screen hides the secrets between turns.
+- **Honest limit.** Like the rest of the site there is no server, so the whole room (including other players' dice) is in the room document. A player who opens the browser's developer tools could peek. Casual play is fine; a server (Cloud Functions) would be needed to make it cheat-proof.
+- **Firestore:** the rooms live in `liarRooms` and `heistRooms`, already added to `firestore.rules`. Republish the rules once.
+
+## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Brink, Supernova)
+
 
 Pick **Easy / Normal / Hard** under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
 

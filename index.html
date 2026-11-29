@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simple Games — board games, zero setup</title>
-<meta name="description" content="Eight hand-built strategy games you can play in the browser with friends. No install, no sign-up.">
+<meta name="description" content="Twelve hand-built board and party games you can play in the browser with friends. No install, no sign-up.">
 <meta name="theme-color" content="#06080F">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080F'/%3E%3Cpath d='M16 5l9 5.2v10.6L16 26l-9-5.2V10.2z' fill='none' stroke='%23F5B342' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='15.5' r='3' fill='%23F5B342'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,7 +310,7 @@
 
     <span class="eyebrow rv"><i></i>Free · Browser · Multiplayer</span>
     <h1 class="rv" style="--d:.08s">Game night,<br><em>zero setup.</em></h1>
-    <p class="lead rv" style="--d:.16s">Eight hand-built strategy games. Pick one, share a room code, and play with friends — across the table or across the world.</p>
+    <p class="lead rv" style="--d:.16s">Twelve hand-built board and party games. Pick one, share a room code, and play with friends — across the table or across the world.</p>
     <div class="cta rv" style="--d:.24s">
       <a class="btn primary" href="#games">Pick a game
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a>
@@ -322,8 +322,8 @@
 
 <nav class="marquee" aria-label="Jump to a game">
   <div class="track">
-    <a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a>
-    <a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a>
+    <a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/brink/">Brink</a><a href="games/supernova/">Supernova</a><a href="games/heist/">Honor Among Thieves</a><a href="games/liars-cove/">Liar's Cove</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a>
+    <a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/brink/" aria-hidden="true" tabindex="-1">Brink</a><a href="games/supernova/" aria-hidden="true" tabindex="-1">Supernova</a><a href="games/heist/" aria-hidden="true" tabindex="-1">Honor Among Thieves</a><a href="games/liars-cove/" aria-hidden="true" tabindex="-1">Liar's Cove</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a>
   </div>
 </nav>
 
@@ -338,12 +338,14 @@
       <div class="chips" id="chips" role="tablist" aria-label="Filter games">
         <button class="chip on" data-f="all">All games</button>
         <button class="chip" data-f="quick">Quick (≤10 min)</button>
+        <button class="chip" data-f="party">Party</button>
         <button class="chip" data-f="strategy">Strategy</button>
+        <button class="chip" data-f="tactical">Tactical</button>
         <button class="chip" data-f="classic">Classic</button>
         <button class="chip" data-f="hidden">Hidden info</button>
         <button class="chip" data-f="3d">3D</button>
       </div>
-      <div class="count" id="count">8 games</div>
+      <div class="count" id="count">12 games</div>
     </div>
 
     <main class="grid" id="grid">
@@ -359,6 +361,17 @@
         </div>
       </a>
 
+      <a class="game rv" href="games/brink/" data-t="strategy tactical" data-name="Brink">
+        <div class="art"><img src="images/brink.jpg" alt="Brink crumbling platform with pieces" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+        <div class="body">
+          <h2>Brink</h2>
+          <p>Two steps a turn on a floating platform. Line up your pieces, shove rivals over the edge — and get off the cracks before the ring crumbles. Last one standing wins.</p>
+          <div class="tags"><span class="tag">Tactical</span><span class="tag">Push your luck</span><span class="tag">15 min</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
       <a class="game rv" style="--d:.08s" href="games/embers/" data-t="strategy quick" data-name="Embers">
         <div class="art"><img src="images/embers.jpg" alt="Embers board with burnt squares" width="1312" height="784" loading="lazy">
           <div class="meta"><span class="pill new">NEW</span><span class="pill">10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
@@ -366,6 +379,39 @@
           <h2>Embers</h2>
           <p>Slide a piece like a queen, then set a square on fire. The field shrinks every turn — wall your rival in before they wall in you. Nothing is captured, nothing is luck.</p>
           <div class="tags"><span class="tag">Abstract</span><span class="tag">Territory</span><span class="tag">Quick</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/supernova/" data-t="strategy tactical" data-name="Supernova">
+        <div class="art"><img src="images/supernova.jpg" alt="Supernova star grid with chain reactions" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+        <div class="body">
+          <h2>Supernova</h2>
+          <p>Add one orb a turn. Overload a star and it bursts into its neighbours, stealing them — and maybe setting off the next one. One move can flip the whole sky.</p>
+          <div class="tags"><span class="tag">Chain reactions</span><span class="tag">Territory</span><span class="tag">10 min</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/heist/" data-t="party hidden" data-name="Honor Among Thieves">
+        <div class="art"><img src="images/heist.jpg" alt="A case of gold bars, a fedora and a dagger" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill">Party · Secret votes</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6</span></div></div>
+        <div class="body">
+          <h2>Honor Among Thieves</h2>
+          <p>The Boss splits the loot, the crew votes in secret. Haggle in the chat, nurse a secret grudge, and save your one double-cross for the perfect moment.</p>
+          <div class="tags"><span class="tag">Negotiation</span><span class="tag">Betrayal</span><span class="tag">15 min</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/liars-cove/" data-t="party hidden classic" data-name="Liar's Cove">
+        <div class="art"><img src="images/liars-cove.jpg" alt="Dice and a dice cup on a tavern table" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill">Party · Bluffing</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6</span></div></div>
+        <div class="body">
+          <h2>Liar's Cove</h2>
+          <p>Everyone rolls in secret, then bids on the dice under <em>all</em> the cups. Raise the bid, or call "Liar!" and lift the cups. Lose your dice and you walk the plank.</p>
+          <div class="tags"><span class="tag">Bluffing</span><span class="tag">Dice</span><span class="tag">10 min</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
@@ -538,7 +584,7 @@
 </script>
 <script>
 (function(){
-  var NAMES={livewire:'Live Wire',embers:'Embers',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess'}, st={};
+  var NAMES={livewire:'Live Wire',embers:'Embers',brink:'Brink',supernova:'Supernova','liars-cove':"Liar's Cove",heist:'Honor Among Thieves',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess'}, st={};
   try{ st = JSON.parse(localStorage.getItem('sg_stats')||'{}')||{}; }catch(e){}
   var keys = Object.keys(st).filter(function(k){ return st[k] && st[k].played; });
   if(!keys.length) return;
