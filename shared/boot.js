@@ -9,6 +9,7 @@
   w(base + 'firebase-config.js');
   if(libs.indexOf('firebase') !== -1){
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');
+    w('https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js');
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js');
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-check-compat.js');
   }

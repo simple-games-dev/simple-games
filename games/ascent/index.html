@@ -369,8 +369,9 @@
   // inside the free quota. Runs opportunistically whenever someone creates a
   // room — no scheduler, no billing, no server needed.
 
-  function createRoom(){
+  async function createRoom(){
     if(!fbDb) return;
+    deviceId = await SG.signIn();          // seats are keyed by the signed-in uid (see firestore.rules)
     SG.sweepOldRooms(ROOMS);
     roomCode = genRoomCode();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
@@ -378,6 +379,7 @@
     state = freshState(0);
     state.phase = 'lobby';
     state.expireAt = expireTs();
+    state.owner = deviceId;                // the creator may set the room up before taking a seat
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -386,8 +388,9 @@
     });
   }
 
-  function joinRoom(code){
+  async function joinRoom(code){
     if(!fbDb || !code) return;
+    deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';

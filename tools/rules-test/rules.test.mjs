@@ -1,0 +1,149 @@
+// Tests for ../../firestore.rules against the Firestore emulator.
+// Run:  cd tools/rules-test && npm install && npm test     (needs Java for the emulator)
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, arrayUnion, Timestamp, collection, query, where, limit, getDocs } from 'firebase/firestore';
+
+let env;
+const soon = () => Timestamp.fromMillis(Date.now() + 60 * 60 * 1000);
+const past = () => Timestamp.fromMillis(Date.now() - 60 * 1000);
+const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const seed = (path, data) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), data));
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-simple-games',
+    firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+const room = (over = {}) => ({ phase: 'lobby', owner: 'alice', seats: [null, null, null], seatNames: ['', '', ''], chat: [], log: [], expireAt: soon(), ...over });
+
+// ---------- creating ----------
+test('signed-in player can create a room they own', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'hedgeRooms/ABCDE'), room()));
+});
+test('signed-out clients are refused', async () => {
+  await assertFails(setDoc(doc(db(null), 'hedgeRooms/ABCDE'), room()));
+  await seed('hedgeRooms/ABCDE', room());
+  await assertFails(getDoc(doc(db(null), 'hedgeRooms/ABCDE')));
+});
+test('cannot create a room owned by someone else or with someone else seated', async () => {
+  await assertFails(setDoc(doc(db('mallory'), 'hedgeRooms/ABCDE'), room()));
+  await assertFails(setDoc(doc(db('alice'), 'hedgeRooms/ABCDE'), room({ seats: ['alice', 'bob', null] })));
+});
+test('create with bots and self seated is fine (list and chess map)', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'merchantRooms/AAAAA'), room({ seats: ['alice', 'bot1', 'bot2', null] })));
+  await assertSucceeds(setDoc(doc(db('alice'), 'tempoRooms/AAAAA'), room({ seats: { white: null, black: null }, pendingRandom: [] })));
+});
+test('unknown collections stay closed', async () => {
+  await assertFails(setDoc(doc(db('alice'), 'other/X'), room()));
+});
+test('expired room under the same code can be replaced', async () => {
+  await seed('hedgeRooms/ABCDE', room({ owner: 'old', seats: ['old', null, null], expireAt: past() }));
+  await assertSucceeds(setDoc(doc(db('alice'), 'hedgeRooms/ABCDE'), room()));
+});
+
+// ---------- joining ----------
+test('stranger can take one empty seat for themselves', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { seats: ['alice', 'bob', null], seatNames: ['A', 'Bob', ''], expireAt: soon() }));
+});
+test('stranger cannot kick a player, seat someone else, or take two seats', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  await assertFails(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { seats: ['bob', null, null], expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { seats: ['alice', 'carol', null], expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { seats: ['alice', 'bob', 'bob'], expireAt: soon() }));
+});
+test('stranger cannot claim a seat and change the game in the same write', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  await assertFails(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { seats: ['alice', 'bob', null], phase: 'gameover', expireAt: soon() }));
+});
+test('chess: stranger can take a free colour, not an occupied one', async () => {
+  await seed('tempoRooms/C', room({ seats: { white: 'alice', black: null }, seatNames: { white: 'A', black: '' }, pendingRandom: [] }));
+  await assertFails(updateDoc(doc(db('bob'), 'tempoRooms/C'), { 'seats.white': 'bob', expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'tempoRooms/C'), { 'seats.black': 'bob', 'seatNames.black': 'Bob', expireAt: soon() }));
+});
+test('chess: random-side queue accepts only yourself, and queued players can start the game', async () => {
+  await seed('tempoRooms/C', room({ seats: { white: null, black: null }, seatNames: { white: '', black: '' }, pendingRandom: [{ deviceId: 'alice', name: 'A' }] }));
+  await assertFails(updateDoc(doc(db('bob'), 'tempoRooms/C'), { pendingRandom: [{ deviceId: 'alice', name: 'A' }, { deviceId: 'carol', name: 'C' }], expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'tempoRooms/C'), { pendingRandom: [{ deviceId: 'alice', name: 'A' }, { deviceId: 'bob', name: 'B' }], expireAt: soon() }));
+  // bob (queued, not owner) presses Start: random seats are finalised
+  await assertSucceeds(updateDoc(doc(db('bob'), 'tempoRooms/C'), { seats: { white: 'bob', black: 'alice' }, pendingRandom: [], phase: 'playing', expireAt: soon() }));
+});
+
+// ---------- playing ----------
+test('seated player and owner can write game state; spectator cannot', async () => {
+  await seed('hedgeRooms/R', room({ owner: 'alice', seats: ['bob', 'carol', null], phase: 'playing' }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { phase: 'gameover', winner: 0, expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { turnTimerSeconds: 30, expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('mallory'), 'hedgeRooms/R'), { winner: 1, expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('mallory'), 'hedgeRooms/R'), { chat: arrayUnion({ from: 'mallory', text: 'hi' }), expireAt: soon() }));
+});
+test('players can chat and fill empty seats with bots; nobody can change the owner', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { chat: arrayUnion({ from: 'alice', text: 'hi' }), expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { seats: ['alice', 'bot1', 'bot2'], expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { owner: 'bob', expireAt: soon() }));
+});
+test('anyone in the room (incl. spectators) can react, but only as themselves', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', 'bob', null] }));
+  await assertSucceeds(updateDoc(doc(db('watcher'), 'hedgeRooms/R'), { reaction: { e: '🔥', by: 'watcher', t: 1, k: 'x' } }));
+  await assertFails(updateDoc(doc(db('watcher'), 'hedgeRooms/R'), { reaction: { e: '🔥', by: 'alice', t: 1, k: 'y' } }));
+});
+test('rematch vote by a seated player', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', 'bob', null] }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'hedgeRooms/R'), { 'rematchVotes.bob': 1 }));
+  await assertFails(updateDoc(doc(db('mallory'), 'hedgeRooms/R'), { 'rematchVotes.mallory': 1 }));
+});
+test('expiry and size limits still apply', async () => {
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  await assertFails(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { expireAt: Timestamp.fromMillis(Date.now() + 5 * 3600e3) }));
+  await assertFails(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { log: Array(101).fill('x'), expireAt: soon() }));
+});
+
+// ---------- cleanup ----------
+test('live rooms cannot be deleted; expired rooms can be swept', async () => {
+  await seed('hedgeRooms/LIVE', room());
+  await seed('hedgeRooms/OLD', room({ expireAt: past() }));
+  await assertFails(deleteDoc(doc(db('mallory'), 'hedgeRooms/LIVE')));
+  await assertSucceeds(getDocs(query(collection(db('mallory'), 'hedgeRooms'), where('expireAt', '<', Timestamp.now()), limit(20))));
+  await assertFails(getDocs(query(collection(db('mallory'), 'hedgeRooms'), limit(50))));
+  await assertSucceeds(deleteDoc(doc(db('mallory'), 'hedgeRooms/OLD')));
+});
+
+// ---------- Ghosts secret roles ----------
+const ghostRoom = (over = {}) => room({ seats: ['alice', 'bob'], seatNames: ['A', 'B'], ...over });
+const roles = () => ({ gameId: 'g1', types: { a1: 'good', a2: 'evil' }, expireAt: soon() });
+test('ghosts: only the seat owner writes their roles', async () => {
+  await seed('ghostRooms/G', ghostRoom());
+  await assertSucceeds(setDoc(doc(db('alice'), 'ghostPrivate/G_0'), roles()));
+  await assertFails(setDoc(doc(db('bob'), 'ghostPrivate/G_0'), roles()));
+  await assertFails(setDoc(doc(db('mallory'), 'ghostPrivate/G_1'), roles()));
+});
+test('ghosts: a seated player writes roles for a computer seat', async () => {
+  await seed('ghostRooms/G', ghostRoom({ seats: ['alice', 'bot1'] }));
+  await assertSucceeds(setDoc(doc(db('alice'), 'ghostPrivate/G_1'), roles()));
+  await assertFails(setDoc(doc(db('mallory'), 'ghostPrivate/G_1'), roles()));
+});
+test('ghosts: players can look up roles (needed for captures), strangers cannot', async () => {
+  await seed('ghostRooms/G', ghostRoom());
+  await seed('ghostPrivate/G_0', roles());
+  await assertSucceeds(getDoc(doc(db('bob'), 'ghostPrivate/G_0')));
+  await assertFails(getDoc(doc(db('mallory'), 'ghostPrivate/G_0')));
+});
+test('ghosts: roles are deletable only once they and their room have expired', async () => {
+  await seed('ghostRooms/G', ghostRoom());
+  await seed('ghostPrivate/G_0', { ...roles(), expireAt: past() });
+  await assertFails(deleteDoc(doc(db('mallory'), 'ghostPrivate/G_0')));
+  await seed('ghostRooms/G', ghostRoom({ expireAt: past() }));
+  await assertSucceeds(deleteDoc(doc(db('mallory'), 'ghostPrivate/G_0')));
+});
+test('ghosts: spectators see the roles once the game is over', async () => {
+  await seed('ghostRooms/G', ghostRoom({ phase: 'gameover' }));
+  await seed('ghostPrivate/G_0', roles());
+  await assertSucceeds(getDoc(doc(db('mallory'), 'ghostPrivate/G_0')));
+});

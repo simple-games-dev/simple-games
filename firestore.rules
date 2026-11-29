@@ -1,13 +1,37 @@
 rules_version = '2';
 
 // Simple Games — Firestore rules
-// Rooms are short-lived game documents. Anyone with a room code can read/play, but:
+//
+// Every browser signs in with Firebase Anonymous Auth, and its uid is the id written into the
+// room's seats. Because a uid can't be forged, the rules can tell who is who:
+//
+//  - members of a room (the creator, anyone seated, and chess "random side" joiners) can play:
+//    they may write game state, seats, chat and rematch votes;
+//  - everyone else holding the room code (spectators, people about to join) may only:
+//      * take ONE empty seat for themselves,
+//      * join the chess "random side" queue as themselves,
+//      * send an emoji reaction signed with their own uid;
+//  - seats can only ever name the writer, a computer player ("bot0".."bot5") or someone who was
+//    already there, so nobody can sit someone else down or impersonate them;
+//  - Ghosts' secret roles can only be written by the seat that owns them (or a member, for a
+//    computer seat) and are only readable by members of that room until the game is over.
+//
+// Unchanged from before:
 //  - only the known game collections are reachable (everything else is denied),
 //  - every room must carry an `expireAt` timestamp no more than 3 hours ahead,
 //  - rooms can only be deleted once they have expired (so the cleanup sweep works, but nobody can wipe live games),
 //  - collections can't be listed freely: only the small "expired rooms" sweep query is allowed.
+//
+// Limit: the game logic runs in the browsers, so a *seated* player could still write an illegal
+// move with developer tools. Stopping that needs a server (Cloud Functions) to check moves.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isRoomCol(col) {
+      return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms'];
+    }
 
     function validExpiry() {
       return request.resource.data.expireAt is timestamp
@@ -23,22 +47,113 @@ service cloud.firestore {
       return resource.data.expireAt < request.time;
     }
 
+    // ---- seats ----
+    // Seats are a list (most games) or a {white, black} map (chess).
+    function isBot(id) { return id is string && id.matches('bot[0-5]'); }
+    // A seat value nobody could object to: empty, a computer, or the writer.
+    function okNewSeat(v) { return v == null || isBot(v) || v == uid(); }
+    function slotFresh(n, i) { return i >= n.size() || okNewSeat(n[i]); }
+    // Seats of a brand-new room: only the writer and computers.
+    function freshSeats(s) {
+      return s is map
+        ? s.keys().hasOnly(['white','black']) && okNewSeat(s.get('white', null)) && okNewSeat(s.get('black', null))
+        : s is list && s.size() <= 6
+          && slotFresh(s,0) && slotFresh(s,1) && slotFresh(s,2) && slotFresh(s,3) && slotFresh(s,4) && slotFresh(s,5);
+    }
+    function seatedIn(s) {
+      return s is map ? (s.get('white', null) == uid() || s.get('black', null) == uid())
+                      : (s is list && s.hasAny([uid()]));
+    }
+    function pendingIn(d) {
+      let p = d.get('pendingRandom', []);
+      return p is list && ((p.size() > 0 && p[0].get('deviceId', null) == uid())
+                        || (p.size() > 1 && p[1].get('deviceId', null) == uid()));
+    }
+    function isMember(d) {
+      return d.get('owner', null) == uid() || seatedIn(d.get('seats', [])) || pendingIn(d);
+    }
+
+    // Non-members: one empty seat -> me, every other seat untouched.
+    function slotClaim(o, n, i) { return i >= n.size() || n[i] == o[i] || (o[i] == null && n[i] == uid()); }
+    function claimsOneSeat(o, n) {
+      return !seatedIn(o) && (
+        (o is map && n is map && n.keys().hasOnly(['white','black'])
+          && ((o.get('white', null) == null && n.get('white', null) == uid() && n.get('black', null) == o.get('black', null))
+           || (o.get('black', null) == null && n.get('black', null) == uid() && n.get('white', null) == o.get('white', null))))
+        ||
+        (o is list && n is list && n.size() == o.size() && n.size() <= 6
+          && n.removeAll([uid()]).size() == n.size() - 1
+          && slotClaim(o,n,0) && slotClaim(o,n,1) && slotClaim(o,n,2) && slotClaim(o,n,3) && slotClaim(o,n,4) && slotClaim(o,n,5))
+      );
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function strangerWrite() {
+      let o = resource.data;
+      let n = request.resource.data;
+      let keys = changed();
+      return
+        // take an empty seat
+        (keys.hasOnly(['seats','seatNames','seatColors','expireAt']) && 'seats' in keys
+          && claimsOneSeat(o.get('seats', []), n.get('seats', [])))
+        // chess: join the "random side" queue as myself
+        || (keys.hasOnly(['pendingRandom','expireAt']) && !pendingIn(o) && !seatedIn(o.get('seats', {}))
+          && n.pendingRandom is list && n.pendingRandom.size() == o.get('pendingRandom', []).size() + 1
+          && n.pendingRandom.size() <= 2
+          && n.pendingRandom[n.pendingRandom.size() - 1].deviceId == uid())
+        // emoji reaction (spectators can react too)
+        || (keys.hasOnly(['reaction','expireAt']) && n.reaction is map && n.reaction.get('by', null) == uid());
+    }
+
     // ---- game rooms ----
     match /{col}/{room} {
-      allow get: if col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms'];
+      allow get: if signedIn() && isRoomCol(col);
       // used by the opportunistic sweep: where('expireAt','<',now).limit(20)
-      allow list: if col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms']
-                  && request.query.limit <= 20;
-      allow create, update: if col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms']
-                            && validExpiry() && sane();
-      allow delete: if col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms']
-                    && expired();
+      allow list: if signedIn() && isRoomCol(col) && request.query.limit <= 20;
+
+      allow create: if signedIn() && isRoomCol(col) && validExpiry() && sane()
+                    && request.resource.data.owner == uid()
+                    && freshSeats(request.resource.data.get('seats', []));
+
+      allow update: if signedIn() && isRoomCol(col) && validExpiry() && sane() && (
+                      // an expired room left behind under the same code may be replaced like a new one
+                      (expired() && request.resource.data.owner == uid()
+                        && freshSeats(request.resource.data.get('seats', [])))
+                      // players: anything except the room's owner field
+                      || (isMember(resource.data) && !('owner' in changed()))
+                      // everyone else: join / react only
+                      || strangerWrite()
+                    );
+
+      allow delete: if signedIn() && isRoomCol(col) && expired();
     }
 
     // ---- Ghosts: each seat's secret roles (document id is <room>_<seat>) ----
     // Single-document reads only — never listable, so nobody can dump everyone's secrets in one query.
     match /ghostPrivate/{docId} {
-      allow get, create, update, delete: if true;
+      function roomPath() { return /databases/$(database)/documents/ghostRooms/$(docId.split('_')[0]); }
+      function seatNo() { return int(docId.split('_')[1]); }
+      function roomData() { return get(roomPath()).data; }
+      function ownsSeat() {
+        let s = roomData().get('seats', []);
+        let i = seatNo();
+        return s is list && i >= 0 && i < s.size()
+            && (s[i] == uid() || (isBot(s[i]) && seatedIn(s)));
+      }
+      function validPrivate() {
+        return request.resource.data.keys().hasOnly(['gameId','types','expireAt'])
+            && request.resource.data.types is map && request.resource.data.types.size() <= 16
+            && validExpiry();
+      }
+
+      // players need this to resolve captures; once the game is over everyone may see the reveal
+      allow get: if signedIn() && docId.split('_').size() == 2
+                 && exists(roomPath()) && (isMember(roomData()) || roomData().get('phase', '') == 'gameover');
+      allow create, update: if signedIn() && docId.split('_').size() == 2
+                            && exists(roomPath()) && ownsSeat() && validPrivate();
+      // cleanup sweep: only once both the roles and their room are dead
+      allow delete: if signedIn() && expired()
+                    && (!exists(roomPath()) || roomData().expireAt < request.time);
       allow list: if false;
     }
   }
