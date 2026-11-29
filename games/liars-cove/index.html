@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liar's Cove</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table.js"></script>
+<script src="logic.js"></script>
+<style>
+  :root{ --wood:#5a3720; --wood-2:#3b2313; --felt:#0f4d4a; --felt-2:#0a3433; --gold:#F5C451; }
+  .board-col{max-width:600px;}
+  .tavern{position:relative; width:100%; aspect-ratio:1/0.92; border-radius:var(--radius-md); overflow:hidden; border:1px solid var(--hair);
+    background:radial-gradient(120% 80% at 50% 0%, #1a1f3a 0%, #090c18 70%);
+    box-shadow:0 30px 70px -28px rgba(0,0,0,.9), 0 0 80px -30px rgba(245,179,66,.35), inset 0 1px 0 rgba(255,255,255,.07);}
+  .lantern{position:absolute; top:-40px; left:50%; width:70%; height:60%; transform:translateX(-50%); pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,190,90,.20), transparent 70%); animation:flicker 4s ease-in-out infinite;}
+  @keyframes flicker{0%,100%{opacity:.9;} 40%{opacity:1;} 45%{opacity:.75;} 60%{opacity:.95;}}
+  .table-top{position:absolute; left:9%; right:9%; top:15%; bottom:15%; border-radius:50%;
+    background:radial-gradient(ellipse at 50% 40%, #17706a 0%, var(--felt) 45%, var(--felt-2) 100%);
+    box-shadow:0 0 0 10px var(--wood), 0 0 0 13px var(--wood-2), 0 26px 40px rgba(0,0,0,.6), inset 0 0 50px rgba(0,0,0,.55);}
+  .table-top::after{content:""; position:absolute; inset:9%; border-radius:50%; border:1.5px dashed rgba(245,196,81,.18);}
+  .center{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; width:56%; z-index:3;}
+  .center .lbl{font:600 11px 'Space Grotesk',sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:rgba(255,255,255,.55);}
+  .bidbig{display:flex; align-items:center; justify-content:center; gap:10px; margin:6px 0 4px; font:700 clamp(30px,8vw,46px)/1 'Space Grotesk',sans-serif; color:#fff; text-shadow:0 4px 18px rgba(0,0,0,.5);}
+  .bidbig .x{font-size:.55em; opacity:.6;}
+  .bidbig.pop{animation:bidpop .45s var(--ease);}
+  @keyframes bidpop{0%{transform:scale(.6); opacity:0;} 60%{transform:scale(1.12);} 100%{transform:scale(1); opacity:1;}}
+  .center .by{font-size:12.5px; color:rgba(255,255,255,.75);}
+  .center .tot{margin-top:6px; font-size:11.5px; color:rgba(255,255,255,.5);}
+
+  /* dice */
+  .die{--s:30px; width:var(--s); height:var(--s); border-radius:calc(var(--s)*.2); background:linear-gradient(145deg,#fffdf6,#e7dcc6);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.14), 0 3px 6px rgba(0,0,0,.4); display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr);
+    padding:calc(var(--s)*.14); flex:none; position:relative;}
+  .die i{width:calc(var(--s)*.19); height:calc(var(--s)*.19); border-radius:50%; background:#1d1a2b; place-self:center; box-shadow:inset 0 1px 1px rgba(255,255,255,.3);}
+  .die.star{background:linear-gradient(145deg,#ffe58f,#e2a52c); display:flex; align-items:center; justify-content:center; color:#6b3c00; font-size:calc(var(--s)*.62); line-height:1;}
+  .die.hid{background:linear-gradient(145deg,#2a3356,#161c33); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 6px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.35); font:700 calc(var(--s)*.5) 'Space Grotesk',sans-serif;}
+  .die.lost{opacity:.18; filter:grayscale(1);}
+  .die.match{box-shadow:0 0 0 2px var(--gold), 0 0 16px rgba(245,196,81,.9);}
+  .die.dim{opacity:.35;}
+  .die.shake{animation:shake .7s ease-in-out;}
+  @keyframes shake{0%,100%{transform:none;} 15%{transform:translate(-3px,-6px) rotate(-18deg);} 30%{transform:translate(4px,2px) rotate(14deg);} 45%{transform:translate(-2px,-4px) rotate(-9deg);} 60%{transform:translate(3px,1px) rotate(7deg);} 80%{transform:translate(0,-2px) rotate(-3deg);}}
+
+  /* seats */
+  .seat{position:absolute; transform:translate(-50%,-50%); width:clamp(78px,22%,118px); text-align:center; z-index:4; transition:filter .3s;}
+  .seat .av{width:44px; height:44px; margin:0 auto 4px; border-radius:50%; display:flex; align-items:center; justify-content:center; font:700 18px 'Space Grotesk',sans-serif; color:#0b0e1a;
+    box-shadow:0 0 0 3px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.5); position:relative;}
+  .seat .nm{font:600 12px 'Space Grotesk',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 6px rgba(0,0,0,.8);}
+  .seat .cup{display:flex; flex-wrap:wrap; justify-content:center; gap:3px; margin-top:4px; min-height:18px;}
+  .seat .cup .die{--s:15px;}
+  .seat.turn .av{animation:turnglow 1.3s ease-in-out infinite;}
+  @keyframes turnglow{0%,100%{box-shadow:0 0 0 3px #fff, 0 0 18px 4px var(--c);} 50%{box-shadow:0 0 0 3px #fff, 0 0 30px 10px var(--c);}}
+  .seat.out{filter:grayscale(1) opacity(.45);}
+  .seat .bub{position:absolute; left:50%; top:-12px; transform:translate(-50%,-100%); background:#fff; color:#141827; border-radius:12px; padding:4px 8px; font:700 13px 'Space Grotesk',sans-serif;
+    display:flex; align-items:center; gap:5px; white-space:nowrap; box-shadow:0 6px 16px rgba(0,0,0,.5); animation:bidpop .4s var(--ease);}
+  .seat .bub::after{content:""; position:absolute; left:50%; bottom:-5px; transform:translateX(-50%) rotate(45deg); width:10px; height:10px; background:#fff;}
+  .seat .bub .die{--s:16px;}
+  .seat .bub.call{background:#F0614F; color:#fff;} .seat .bub.call::after{background:#F0614F;}
+  .seat .think{position:absolute; right:-4px; top:-4px; background:#1e2440; border:1px solid var(--hair); border-radius:10px; padding:1px 6px; font-size:11px;}
+  .seat .think b{display:inline-block; animation:dots 1.2s infinite;} .seat .think b:nth-child(2){animation-delay:.2s;} .seat .think b:nth-child(3){animation-delay:.4s;}
+  @keyframes dots{0%,100%{opacity:.2;} 50%{opacity:1;}}
+  .seat .delta{position:absolute; left:50%; top:10px; transform:translateX(-50%); font:800 20px 'Space Grotesk',sans-serif; animation:floatup 2s ease-out forwards; pointer-events:none; text-shadow:0 2px 8px rgba(0,0,0,.8);}
+  .seat .delta.minus{color:#ff7b6b;} .seat .delta.plus{color:#7dffc2;}
+  @keyframes floatup{0%{opacity:0; transform:translate(-50%,10px) scale(.6);} 20%{opacity:1; transform:translate(-50%,-6px) scale(1.2);} 100%{opacity:0; transform:translate(-50%,-46px) scale(1);}}
+  .seat.loser .av{animation:hit .6s ease-in-out 3;}
+  @keyframes hit{0%,100%{transform:none;} 30%{transform:translateX(-5px);} 60%{transform:translateX(5px);}}
+
+  /* reveal banner */
+  .reveal{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; text-align:center; width:min(78%,360px); padding:14px 16px; border-radius:16px;
+    background:rgba(8,10,20,.88); border:1px solid rgba(245,196,81,.45); box-shadow:0 20px 50px rgba(0,0,0,.6); animation:revpop .35s var(--ease); backdrop-filter:blur(6px); cursor:pointer;}
+  @keyframes revpop{0%{transform:translate(-50%,-50%) scale(.6); opacity:0;} 60%{transform:translate(-50%,-50%) scale(1.06);} 100%{transform:translate(-50%,-50%) scale(1); opacity:1;}}
+  .reveal h3{margin:0 0 4px; font:700 22px 'Space Grotesk',sans-serif; letter-spacing:.5px;}
+  .reveal .cnt{font:800 46px/1 'Space Grotesk',sans-serif; color:var(--gold); margin:6px 0;}
+  .reveal .cnt small{font-size:14px; color:rgba(255,255,255,.6); font-weight:600;}
+  .reveal p{margin:4px 0 0; font-size:13px; color:rgba(255,255,255,.85); line-height:1.4;}
+  .reveal .tap{margin-top:8px; font-size:11px; opacity:.5;}
+
+  /* my tray */
+  .tray{margin-top:14px; padding:14px; border-radius:var(--radius-md); border:1px solid var(--hair); background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), var(--panel-glass);}
+  .tray h3{margin:0 0 10px; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--paper-dim); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .mydice{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; min-height:52px; align-items:center;}
+  .mydice .die{--s:48px;}
+  .mydice.peek .die{cursor:pointer;}
+  .hint{font-size:12px; color:var(--paper-dim); text-align:center; margin:10px 0 0; min-height:16px;}
+  .controls{margin-top:12px; display:flex; flex-direction:column; gap:10px;}
+  .qrow{display:flex; align-items:center; justify-content:center; gap:12px;}
+  .qrow button{width:44px; height:44px; padding:0; font-size:22px; border-radius:50%;}
+  .qrow .q{font:700 34px 'Space Grotesk',sans-serif; min-width:56px; text-align:center;}
+  .frow{display:flex; gap:8px; justify-content:center;}
+  .frow button{padding:6px; border-radius:12px; background:rgba(255,255,255,.04); border:2px solid transparent;}
+  .frow button .die{--s:38px;}
+  .frow button.on{border-color:var(--accent); background:rgba(245,179,66,.12); box-shadow:0 0 18px -4px rgba(245,179,66,.7);}
+  .frow button:disabled{opacity:.25;}
+  .arow{display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;}
+  .arow button{padding:13px 8px; font-size:15px;}
+  .btn-liar{background:linear-gradient(180deg,#ff6f5e,#d8453b) !important; color:#fff !important; border-color:transparent !important;}
+  .btn-spot{background:linear-gradient(180deg,#7b86ff,#5561e0) !important; color:#fff !important; border-color:transparent !important;}
+  .waitline{text-align:center; font-size:13px; color:var(--paper-dim); padding:6px 0 2px;}
+  .pill-odds{font:600 11px 'Inter',sans-serif; letter-spacing:0; text-transform:none; padding:3px 8px; border-radius:99px; background:rgba(255,255,255,.06); color:var(--paper);}
+  .idle{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; z-index:5; text-align:center; padding:20px;}
+  .idle .dice-row{display:flex; gap:10px;} .idle .die{--s:42px; animation:bob 2.6s ease-in-out infinite;}
+  .idle .die:nth-child(2){animation-delay:.3s;} .idle .die:nth-child(3){animation-delay:.6s;} .idle .die:nth-child(4){animation-delay:.9s;} .idle .die:nth-child(5){animation-delay:1.2s;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(0);} 50%{transform:translateY(-10px) rotate(8deg);}}
+  .idle h3{margin:0; font:700 22px 'Space Grotesk',sans-serif;} .idle p{margin:0; color:rgba(255,255,255,.7); font-size:13.5px; max-width:300px;}
+  .res-row{display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--hair); font-size:14px;}
+  .res-row .chip{width:12px; height:12px;} .res-row .r{margin-left:auto; color:var(--paper-dim); font-size:12px;}
+  @media (max-width:640px){ .seat .av{width:36px; height:36px; font-size:15px;} .seat .cup .die{--s:12px;} .mydice .die{--s:42px;} .frow button .die{--s:32px;} .frow{gap:5px;} .tavern{aspect-ratio:1/1.02;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Liar's <span>Cove</span></h1>
+      <p class="tagline">Shake your cup, bid big, and call the liar before they call you.</p>
+    </div>
+    <button class="secondary" id="newGameBtn">New game</button>
+  </header>
+
+  <main>
+    <div class="board-col">
+      <div class="tavern" id="tblStage"><div class="lantern"></div><div class="table-top"></div><div id="seats"></div><div class="center" id="center"></div><div id="revealBox"></div><div id="idleBox"></div></div>
+      <div class="tray hidden" id="tray">
+        <h3><span id="trayTitle">Your cup</span><span class="pill-odds hidden" id="odds"></span></h3>
+        <div class="mydice" id="mydice"></div>
+        <div class="controls" id="controls"></div>
+        <p class="hint" id="hint"></p>
+      </div>
+    </div>
+
+    <div class="panel-col" id="tblSide">
+      <div class="card hidden" id="turnCard">
+        <h2 id="turnLabel">Round 1</h2>
+        <div class="turn-row"><div class="chip" id="turnChip"></div><div class="turn-name" id="turnName"></div><div class="turn-timer hidden" id="turnTimer"></div></div>
+        <p class="turn-instruction" id="turnInstr"></p>
+      </div>
+      <div class="card hidden" id="logCard"><h2>Tavern talk</h2><div class="log" id="log"></div></div>
+      <div class="card">
+        <details>
+          <summary>How to play</summary>
+          <p>Everyone rolls their dice in secret. Bids are about <b>all</b> the dice on the table, not just yours: "five fours" means "there are at least five 4s among everybody's dice".</p>
+          <p><b>Stars ★ are wild</b>: every star counts as whatever face is being bid. You can't bid on stars themselves.</p>
+          <p>On your turn, either <b>raise</b> (more dice, or the same number of a higher face), call <b>Liar!</b> (you think the last bid is too high), or call <b>Spot on!</b> (you think it is exactly right).</p>
+          <p>Then all cups lift. Call Liar and the bid was true? You lose a die. It was false? The bidder loses one. Spot on and you're right: you win a die back. Wrong: you lose one.</p>
+          <p>Lose all your dice and you're out. The last pirate with dice wins.</p>
+        </details>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const L = LiarsCove, esc = SG.escapeHtml;
+  const $ = id=>document.getElementById(id);
+  const PIPS = {1:[], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]};
+  function die(f, cls, size){
+    cls = cls||''; const st = size ? ` style="--s:${size}px"` : '';
+    if(!f) return `<div class="die hid ${cls}"${st}>?</div>`;
+    if(f===1) return `<div class="die star ${cls}"${st}>★</div>`;
+    let h = ''; for(let i=0;i<9;i++) h += PIPS[f].includes(i) ? '<i></i>' : '<span></span>';
+    return `<div class="die ${cls}"${st}>${h}</div>`;
+  }
+  const word = (q,f)=> L.bidText({q,f});
+
+  let selQ = 1, selF = 2, selKey = null;
+  let revealUntil = 0, revealShown = null, revealTimer = null, lastRound = null, lastMoves = -1, lastBidKey = null;
+  let lastCtx = null;
+
+  const table = SG.table({
+    R: L, collection: 'liarRooms', countWord: 'pirates', defaultCount: 4,
+    colors: ['#F0614F','#3FD9A0','#F5B342','#7B86FF','#E077B0','#46D2F0'],
+    botNames: ['Salty Sal 🤖','One-Eyed Jo 🤖','Barnacle Bea 🤖','Captain Crook 🤖','Rum Runner 🤖','Old Gil 🤖'],
+    options: [{key:'dice', label:'Dice each', values:[0,3,4,5], labels:[n=>'Auto ('+(n<=3?5:n===4?4:3)+')','3','4','5'], def:0}],
+    paused: ()=> Date.now() < revealUntil,
+    render, idle, result,
+    tick(){ if(revealUntil && Date.now() > revealUntil){ revealUntil = 0; clearReveal(); table.render(); } }
+  });
+
+  function idle(stage, info){
+    $('seats').innerHTML = ''; $('center').innerHTML = ''; $('revealBox').innerHTML = '';
+    const lobby = info.room && info.room.phase==='lobby';
+    $('idleBox').innerHTML = `<div class="idle"><div class="dice-row">${die(1)}${die(6)}${die(3)}${die(5)}${die(2)}</div>
+      <h3>${lobby ? 'Gathering the crew…' : 'Pull up a barrel'}</h3><p>${lobby ? 'Pick the seats on the right. Empty seats get a computer pirate.' : 'A tavern dice game of nerve and nonsense for 2–6 pirates. Play here against the computer, or online with friends.'}</p></div>`;
+  }
+
+  function seatPos(i, n, base){
+    const a = Math.PI/2 + (i - base) * 2*Math.PI/n, narrow = window.innerWidth <= 640;
+    return {x: 50 + (narrow ? 36 : 40)*Math.cos(a), y: 50 + 39*Math.sin(a)};
+  }
+
+  function render(c){
+    lastCtx = c;
+    ['turnCard','logCard','tray'].forEach(id=> $(id).classList.toggle('hidden', !c));
+    if(!c) return;
+    $('idleBox').innerHTML = '';
+    const v = c.view, n = c.n, me = c.viewer;
+    const base = me>=0 ? me : 0;
+    const t = L.turn(v);
+    // a new reveal arrived: show it for a few seconds
+    if(v.reveal && revealShown !== c.room.gamesPlayed+':'+v.reveal.round){
+      revealShown = c.room.gamesPlayed+':'+v.reveal.round;
+      if(lastMoves>=0) startReveal(c);
+    }
+    const revealing = Date.now() < revealUntil;
+    // new round: shake the dice
+    const newRound = lastRound!==null && lastRound!==(c.room.gamesPlayed+':'+v.round);
+    lastRound = c.room.gamesPlayed+':'+v.round;
+    // seats
+    let sh = '';
+    const rv = revealing ? v.reveal : null;
+    for(let i=0;i<n;i++){
+      const p = v.players[i], pos = seatPos(i, n, base), col = c.colors[i];
+      const cls = ['seat']; if(!p.alive && !(rv && rv.loser===i)) cls.push('out'); if(!revealing && t===i && !c.over) cls.push('turn');
+      if(rv && rv.loser===i) cls.push('loser');
+      let cup = '';
+      if(rv){
+        const d = (rv.dice[i]||{}).d || [];
+        cup = d.map(x=> die(x, (x===rv.bid.f||x===1) ? 'match' : 'dim')).join('');
+      } else if(p.alive){
+        cup = p.dice.map(x=> die(i===me ? x : 0)).join('') ;
+        for(let k=p.count;k<v.startDice;k++) cup += die(0,'lost');
+      }
+      let bub = '';
+      if(!revealing && v.bid && v.bid.p===i && !c.over) bub = `<div class="bub">${v.bid.q} ×${die(v.bid.f)}</div>`;
+      if(rv && rv.caller===i) bub = `<div class="bub call">${rv.call==='liar'?'Liar!':'Spot on!'}</div>`;
+      const thinking = !revealing && !c.over && c.isBot(i) && t===i ? '<div class="think"><b>•</b><b>•</b><b>•</b></div>' : '';
+      const delta = rv && rv.loser===i ? '<div class="delta minus">−1 🎲</div>' : rv && rv.gainer===i ? '<div class="delta plus">+1 🎲</div>' : '';
+      const initial = esc((c.names[i]||'?').replace(/[^\p{L}\p{N}]/gu,'').charAt(0).toUpperCase() || '?');
+      sh += `<div class="${cls.join(' ')}" style="left:${pos.x}%; top:${pos.y}%; --c:${col}">${bub}<div class="av" style="background:${col}">${initial}${thinking}</div>
+        <div class="nm">${esc(c.names[i])}${i===me?' (you)':''}</div><div class="cup">${cup}</div>${delta}</div>`;
+    }
+    $('seats').innerHTML = sh;
+    // center
+    const tot = L.totalDice(v);
+    const bidKey = v.bid ? v.round+':'+v.bid.q+':'+v.bid.f : null;
+    if(rv){
+      $('center').innerHTML = '';
+    } else if(c.over){
+      $('center').innerHTML = `<div class="lbl">Game over</div><div class="bidbig">🏴‍☠️</div><div class="by">${esc(c.names[c.over.seats[0]])} rules the cove</div>`;
+    } else if(v.bid){
+      $('center').innerHTML = `<div class="lbl">Current bid</div><div class="bidbig ${bidKey!==lastBidKey?'pop':''}">${v.bid.q}<span class="x">×</span>${die(v.bid.f,'',44)}</div>
+        <div class="by" style="color:${c.colors[v.bid.p]}">by ${esc(c.names[v.bid.p])}</div><div class="tot">${tot} dice on the table · ★ are wild</div>`;
+    } else {
+      $('center').innerHTML = `<div class="lbl">Round ${v.round}</div><div class="bidbig" style="font-size:22px">No bid yet</div><div class="by">${esc(c.names[t])} opens</div><div class="tot">${tot} dice on the table · ★ are wild</div>`;
+    }
+    if(bidKey!==lastBidKey && bidKey && lastMoves>=0) table.sound('tick');
+    lastBidKey = bidKey;
+    if(newRound) table.sound('rattle');
+    // tray
+    renderTray(c, v, me, t, revealing, newRound);
+    // turn card + log
+    $('turnLabel').textContent = c.over ? 'Game over' : 'Round '+v.round;
+    if(!c.over && t>=0){ $('turnChip').style.background = c.colors[t]; $('turnName').textContent = c.names[t]; }
+    else { $('turnChip').style.background = 'transparent'; $('turnName').textContent = c.over ? c.names[c.over.seats[0]]+' wins' : ''; }
+    $('turnInstr').textContent = c.over ? 'Play again from the box, or start a new game.' : c.canAct(t) ? 'Your move: raise the bid, or call it.' : c.isBot(t) ? c.names[t]+' is eyeing the table…' : 'Waiting for '+c.names[t]+'.';
+    let shown = v.log;
+    if(revealing){ for(let k=v.log.length-1;k>=0;k--) if(/ calls /.test(v.log[k].text)){ shown = v.log.slice(0, k); break; } }   // no spoilers while the cups lift
+    $('log').innerHTML = shown.slice(-14).map(e=>`<div class="${e.win?'win':''}">${esc(e.text)}</div>`).join('');
+    $('log').scrollTop = -$('log').scrollHeight;   // the log runs newest-first (column-reverse)
+    lastMoves = c.moves;
+  }
+
+  function renderTray(c, v, me, t, revealing, newRound){
+    const tray = $('tray');
+    if(me<0){
+      $('trayTitle').textContent = c.mode==='online' ? 'Spectating' : 'Cups are closed';
+      $('mydice').innerHTML = '<div class="waitline">Only the pirate at the table sees their own dice.</div>';
+      $('controls').innerHTML = ''; $('hint').textContent = ''; $('odds').classList.add('hidden');
+      return;
+    }
+    const p = v.players[me];
+    $('trayTitle').textContent = p.alive ? 'Your cup ('+p.count+' '+(p.count===1?'die':'dice')+')' : 'You are out';
+    $('mydice').innerHTML = p.alive ? p.dice.map(x=>die(x, newRound?'shake':'')).join('') : '<div class="waitline">Out of dice. Watch the rest fight it out!</div>';
+    const canAct = c.canAct(me) && !revealing && !c.over;
+    const ctl = $('controls');
+    if(!canAct){
+      ctl.innerHTML = c.over ? '' : `<div class="waitline">${revealing ? 'Cups are up…' : t>=0 ? (c.isBot(t) ? esc(c.names[t])+' is thinking…' : 'Waiting for '+esc(c.names[t])+'…') : ''}</div>`;
+      $('hint').textContent = p.alive && !c.over ? 'Stars ★ count as every face.' : '';
+      $('odds').classList.add('hidden');
+      return;
+    }
+    // default selection: the smallest raise
+    const key = c.room.gamesPlayed+':'+c.moves;
+    if(selKey!==key){
+      selKey = key;
+      if(v.bid){ selQ = v.bid.q; selF = v.bid.f; if(selF<6) selF++; else { selQ++; selF = bestFace(p); } }
+      else { selQ = Math.max(1, Math.round(L.totalDice(v)/4)); selF = bestFace(p); }
+      fixSel(v);
+    }
+    paintControls(c, v, p);
+  }
+  function bestFace(p){ let b = 2, bc = -1; for(let f=2;f<=6;f++){ const k = p.dice.filter(d=>d===f).length; if(k>bc || (k===bc && f>b)){ bc = k; b = f; } } return b; }
+  function fixSel(v){
+    const tot = L.totalDice(v);
+    selQ = Math.max(1, Math.min(tot, selQ));
+    if(!L.higher(selQ, selF, v.bid)){
+      for(let f=selF; f<=6; f++) if(L.higher(selQ, f, v.bid)){ selF = f; return; }
+      for(let f=2; f<=6; f++) if(L.higher(selQ, f, v.bid)){ selF = f; return; }
+      if(selQ<tot){ selQ++; fixSel(v); }
+    }
+  }
+  function paintControls(c, v, p){
+    const tot = L.totalDice(v), ok = L.higher(selQ, selF, v.bid) && selQ<=tot;
+    let fr = '';
+    for(let f=2;f<=6;f++) fr += `<button data-f="${f}" class="${f===selF?'on':''}" ${L.higher(selQ,f,v.bid)?'':'disabled'} aria-label="${f}s">${die(f)}</button>`;
+    const canRaise = L.legalMoves(v).some(m=>m.t==='bid');
+    $('controls').innerHTML = `
+      ${canRaise ? `<div class="qrow"><button class="secondary" data-q="-1" aria-label="Fewer">−</button><div class="q">${selQ}</div><button class="secondary" data-q="1" aria-label="More">+</button></div>
+      <div class="frow">${fr}</div>` : ''}
+      <div class="arow" style="${v.bid?'':'grid-template-columns:1fr'}">
+        ${canRaise ? `<button id="bidBtn" ${ok?'':'disabled'}>${v.bid?'Raise to':'Bid'} ${ok?word(selQ,selF):''}</button>` : '<button disabled>No higher bid</button>'}
+        ${v.bid ? '<button class="btn-liar" id="liarBtn">Liar!</button><button class="btn-spot" id="spotBtn">Spot on!</button>' : ''}
+      </div>`;
+    // odds helper: how likely is the selected bid (and the current one) given my dice
+    const unknown = tot - p.count;
+    const mine = f=> p.dice.filter(d=>d===f||d===1).length;
+    const pr = (q,f)=> Math.round(100*L.pAtLeast(unknown, q - mine(f), 1/3));
+    const od = $('odds');
+    if(ok){ od.textContent = 'Your bid: '+pr(selQ,selF)+'% likely'; od.classList.remove('hidden'); } else od.classList.add('hidden');
+    $('hint').innerHTML = v.bid
+      ? `You hold ${mine(v.bid.f)} that count for ${esc(word(v.bid.q, v.bid.f))}. On the odds alone it's ${pr(v.bid.q, v.bid.f)}% true.`
+      : `You hold ${mine(selF)} for ${esc(L.faceName(selF, 2))} (stars included). Expect about ${(mine(selF) + unknown/3).toFixed(1)} on the table.`;
+  }
+  $('controls').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b || !lastCtx) return;
+    const v = lastCtx.view;
+    if(b.dataset.q){ selQ += +b.dataset.q; const tot = L.totalDice(v); selQ = Math.max(1, Math.min(tot, selQ)); if(!L.higher(selQ, selF, v.bid)) fixSel(v); paintControls(lastCtx, v, v.players[lastCtx.viewer]); return; }
+    if(b.dataset.f){ selF = +b.dataset.f; paintControls(lastCtx, v, v.players[lastCtx.viewer]); return; }
+    if(b.id==='bidBtn'){ table.sound('slam'); lastCtx.send({t:'bid', q:selQ, f:selF}); return; }
+    if(b.id==='liarBtn'){ lastCtx.send({t:'liar'}); return; }
+    if(b.id==='spotBtn'){ lastCtx.send({t:'spot'}); return; }
+  });
+
+  function startReveal(c){
+    const rv = c.view.reveal;
+    revealUntil = Date.now() + 4200;
+    table.sound('drum');
+    const me = c.viewer;
+    let k = 0;
+    const box = $('revealBox');
+    const title = rv.call==='liar' ? `${esc(c.names[rv.caller])}: “Liar!”` : `${esc(c.names[rv.caller])}: “Spot on!”`;
+    box.innerHTML = `<div class="reveal" id="revealCard"><h3>${title}</h3><p>on ${rv.bid.q} × ${esc(L.faceName(rv.bid.f, rv.bid.q))}</p>
+      <div class="cnt"><span id="revCnt">0</span><small> found</small></div><p id="revTxt" style="opacity:0">${esc(rv.text)}</p><div class="tap">tap to continue</div></div>`;
+    clearInterval(revealTimer);
+    const step = Math.max(70, Math.min(220, 1300 / Math.max(1, rv.count)));
+    setTimeout(()=>{
+      revealTimer = setInterval(()=>{
+        if(k>=rv.count){
+          clearInterval(revealTimer);
+          const t = $('revTxt'); if(t) t.style.opacity = 1;
+          if(me>=0 && rv.loser===me){ table.sound('bad'); SG.vibrate([80,40,80]); }
+          else if(me>=0 && rv.gainer===me) table.sound('good');
+          else table.sound('reveal');
+          return;
+        }
+        k++; const el = $('revCnt'); if(el) el.textContent = k; table.sound('tick');
+      }, step);
+    }, 500);
+    box.onclick = ()=>{ revealUntil = 1; };
+  }
+  function clearReveal(){ clearInterval(revealTimer); $('revealBox').innerHTML = ''; }
+
+  function result(c){
+    const g = c.g, rows = g.players.map((p,i)=>({i, p})).sort((a,b)=> (b.p.count - a.p.count));
+    const order = [c.over.seats[0]];
+    // the order players were knocked out, read back from the log isn't kept, so show dice left
+    return `<p style="margin:0 0 8px;color:var(--paper-dim);font-size:13px;">${esc(c.names[c.over.seats[0]])} kept their nerve to the last die.</p>` +
+      rows.map(r=>`<div class="res-row"><span class="chip" style="background:${c.colors[r.i]}"></span>${esc(c.names[r.i])}<span class="r">${r.i===order[0]?'🏆 winner':'out'}</span></div>`).join('');
+  }
+
+  if(/[?&]debug/.test(location.search)) window.__lc = {table, get ctx(){ return lastCtx; }};
+})();
+</script>
+</body>
+</html>

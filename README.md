@@ -10,6 +10,8 @@ Board games you can play in your browser — no installs, no sign-ups. Make a ro
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| 🎲 | **[Liar's Cove](games/liars-cove/)** | 2–6 | Everyone rolls in secret, then bids on how many of a face are under *all* the cups (stars are wild). Raise, call "Liar!" or call "Spot on!". Wrong calls cost a die; the last pirate with dice wins. Based on the traditional tavern dice game. |
+| 💼 | **[Honor Among Thieves](games/heist/)** | 3–6 | The Boss splits each job's loot; the whole crew votes in secret. No deal shrinks the loot and passes the hat. One double-cross per game steals from the Boss, but two on the same deal bring the cops. Secret grudges add a bonus. Most gold wins. |
 | 💎 | **[Gem Merchants](games/merchants/)** | 2–4 | Collect gems, buy cards that make your next purchases cheaper, and attract nobles. First to 15 prestige triggers the final round. |
 | 🗼 | **[Ascent](games/ascent/)** | 2–3 | Climb three storeys or be the last builder standing. Move, build, and out-think your rivals on a 3D tower board. |
 | 🌿 | **[Hedgerow](games/hedgerow/)** | 2–4 | Race your pawn across the garden — or drag hedges onto the board to slow everyone else down. You can never trap a player completely. |
@@ -32,12 +34,15 @@ shared/
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
+  liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), built on sg-table.js
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
 ```
 
 ```
+shared/sg-table.js    a whole table for any game in the standard shape: home screen, same-device play with a
+                      "pass the device" screen for secrets, online rooms + lobby, computer players, timers, rematch
 shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rematch vote, stats, app install
 manifest.webmanifest  \ makes the site installable ("Add to home screen")
 sw.js                 /  and lets the last pages you saw open offline
@@ -112,6 +117,15 @@ See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version: paste your config int
 
 Some of these games are inspired by well-known board games. They're fan-made, free, unofficial projects and aren't affiliated with or endorsed by the original publishers. If you're a rights holder and want something changed, please open an issue.
 
+
+## Party games on sg-table.js (Liar's Cove, Honor Among Thieves)
+
+These two pages only draw the game. Everything else comes from `shared/sg-table.js`: pick a player count, fill empty seats with computer players, play on one device or in an online room. Their rules (`logic.js`) use `view(state, seat)` so each player only sees their own dice, grudge and vote, and the computer players only ever see what a person in their seat would see.
+
+- **Simultaneous moves.** Honor Among Thieves' votes happen all at once: `turn()` is `-1` during the vote and each move names its voter (`{t:'vote', p:2, v:'yes'}`). Online, every move goes through a Firestore transaction, so two players voting at the same moment can't overwrite each other.
+- **Same device.** With more than one person on one screen, a "pass the device, everyone else look away" screen hides the secrets between turns.
+- **Honest limit.** Like the rest of the site there is no server, so the whole room (including other players' dice) is in the room document. A player who opens the browser's developer tools could peek. Casual play is fine; a server (Cloud Functions) would be needed to make it cheat-proof.
+- **Firestore:** the rooms live in `liarRooms` and `heistRooms`, already added to `firestore.rules`. Republish the rules once.
 
 ## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent)
 
