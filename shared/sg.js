@@ -24,6 +24,66 @@
     return id;
   };
 
+  // ---------- the standard game shape (see "The standard game shape" in README.md) ----------
+  // A game's rules live in its own logic.js as one plain object:
+  //   { id, title, minPlayers, maxPlayers,
+  //     setup(n, opts)            -> state        brand new game, plain JSON (it goes into Firestore as is)
+  //     turn(state)               -> seat | -1    whose move it is; -1 = anyone may act, or nobody (game over)
+  //     legalMoves(state, seat)   -> [move]       every move that seat may make right now (plain objects)
+  //     applyMove(state, move, seat) -> error | undefined   changes state in place
+  //     winner(state)             -> null | {seats:[...], text}   null while the game goes on;
+  //                                                seats:[] = nobody won (a draw, or a co-op team loss)
+  //     view(state, seat)?        -> what that seat may see (optional, for hidden information)
+  //     isLegal(state, move, seat)? -> bool (optional, for moves that can't all be listed, like typing a code) }
+  // Rules are pure: no DOM, no Firebase, no Date.now(), no names. The page owns those.
+  SG.rules = {
+    REQUIRED: ['setup','turn','legalMoves','applyMove','winner'],
+    // throws if a rules object is missing a piece; returns it so you can write  const R = SG.rules.check(Foo)
+    check(game){
+      const miss = SG.rules.REQUIRED.filter(k=> typeof (game && game[k])!=='function');
+      if(miss.length) throw new Error((game && game.id || 'game')+' is missing '+miss.join(', '));
+      return game;
+    },
+    // two moves are the same when they have the same keys and values (key order doesn't matter)
+    sameMove(a, b){
+      if(a===b) return true;
+      if(!a || !b || typeof a!=='object' || typeof b!=='object') return false;
+      const ka = Object.keys(a), kb = Object.keys(b);
+      return ka.length===kb.length && ka.every(k=> b.hasOwnProperty(k) && (a[k]===b[k] || SG.rules.sameMove(a[k], b[k])));
+    },
+    // the one door every move goes through: game over? whose turn? legal? then apply
+    play(game, state, move, seat){
+      if(game.winner(state)) return 'The game is over.';
+      const t = game.turn(state);
+      if(t>=0 && seat!==t) return 'Not your turn.';
+      const ok = game.isLegal ? game.isLegal(state, move, seat) : game.legalMoves(state, seat).some(m=> SG.rules.sameMove(m, move));
+      if(!ok) return 'That move is not allowed.';
+      return game.applyMove(state, move, seat);
+    },
+    // a random legal move (turn timer ran out, Easy computer player, tests); null if there is none
+    randomMove(game, state, seat, rnd){
+      const all = game.legalMoves(state, seat);
+      return all.length ? all[Math.floor((rnd||Math.random)()*all.length)] : null;
+    },
+    // play a whole game headless. pick(state, seat, moves) chooses a move (default: random).
+    // Returns {state, plies, result}; result is winner(state) or null if maxPlies ran out.
+    playout(game, n, opts, o){
+      o = o || {};
+      const state = game.setup(n, opts || {}), max = o.maxPlies || 1000;
+      let plies = 0;
+      while(!game.winner(state) && plies<max){
+        const seat = game.turn(state);
+        const moves = game.legalMoves(state, seat);
+        if(!moves.length) break;
+        const m = o.pick ? o.pick(state, seat, moves) : moves[Math.floor(Math.random()*moves.length)];
+        const err = SG.rules.play(game, state, m, seat);
+        if(err) throw new Error(game.id+': legal move refused at ply '+plies+': '+err);
+        plies++;
+      }
+      return {state, plies, result: game.winner(state)};
+    }
+  };
+
   // ---------- Firebase ----------
   SG.db = null;
   SG.initFirestore = function(){
