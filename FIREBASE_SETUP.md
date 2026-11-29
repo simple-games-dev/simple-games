@@ -5,17 +5,35 @@ Create the project (e.g. `simple-games`), add a **Web app**, create a **Firestor
 `firebaseConfig` it shows you into **`shared/firebase-config.js`** (replace the `FIREBASE_CONFIG` block).
 That one file is the only place the config lives — all six games read it, so there is nothing else to change.
 
-## 1. Turn on Anonymous sign-in
-Firebase console → Build → **Authentication** → Get started → Sign-in method → **Anonymous** → Enable → Save.
-Players never see a login: each browser silently gets its own id, and the rules use it to make sure
-only the people sitting at a table can play it (see the top of `firestore.rules`).
+## 1. Turn on sign-in (Google + email/password)
+Login is required: nothing on the site opens until the visitor is signed in **and** you have approved them.
+Firebase console → Build → **Authentication** → Sign-in method:
+- **Email/Password** → Enable (leave "Email link" off) → Save.
+- **Google** → Enable → pick a support email → Save.
+- **Anonymous** → **Disable** (it was used before; the rules no longer accept anonymous players).
+
+Authentication → **Settings**:
+- **User account linking** → keep **"Link accounts that use the same email"** (the default). This is what
+  makes one email address = one account, whether the person uses Google or a password.
+- **Authorized domains** → make sure `simple-games-dev.github.io` is listed (add it if not). Google
+  sign-in is refused on any address not in this list.
+- Optional: **Templates** → Email address verification → set the sender name to "Simple Games".
+
+How it works: password accounts must click the link in a verification email first (so nobody can
+use someone else's address). Then the site files one application, `applications/<email>`, with
+status `pending`. Your approval script (step 6) emails it to you; you press Approve or Reject; the
+waiting screen opens by itself. An email address can only ever file one application, so a rejected
+address can't ask again.
 
 ## 2. Publish the rules
 Firebase console → Build → Firestore Database → **Rules** → paste `firestore.rules` → **Publish**.
 
-Order matters when upgrading: publish the new site first, check that "Create a room" still works,
-then publish the rules. (Rooms that were open at that moment lose their seats, because seats are now
-keyed by the sign-in id; just create a new room.)
+Order when switching on login (do it in one sitting, it takes a few minutes):
+1. Step 1 above (sign-in methods).
+2. Publish the rules. From this moment the old site can't reach rooms any more, which is intended.
+3. Merge the pull request so the site with the sign-in screen goes live.
+4. Set up the approval script (step 6), then open the site yourself, sign in, and approve your own
+   application from the email. Open rooms from before the switch are lost; just create new ones.
 
 To check the rules locally before publishing (needs Node and Java):
 `cd tools/rules-test && npm install && npm test`.
@@ -27,7 +45,7 @@ open "Browser key (auto created by Firebase)":
   - `https://simple-games-dev.github.io/*`
   - `http://localhost:*/*` (only while developing; remove later)
 - **API restrictions → Restrict key**, allow only: Cloud Firestore API, Firebase App Check API,
-  Firebase Installations API, Token Service API, Identity Toolkit API (needed for anonymous sign-in).
+  Firebase Installations API, Token Service API, Identity Toolkit API (needed for sign-in).
 Save. Changes take a few minutes. If a game stops connecting, check the browser console for a
 "referer not allowed" or "API not enabled" message and adjust.
 
@@ -40,3 +58,26 @@ Then paste the reCAPTCHA **site key** into `APP_CHECK_SITE_KEY` in `shared/fireb
 
 ## 5. Budget alert
 Google Cloud Console → Billing → Budgets & alerts → set a small monthly budget with email alerts.
+
+## 6. Owner approval (Google Apps Script, free)
+The site can't send email itself, so a small script in **your own Google account** does it. It is
+free (no Blaze plan) and the owner address never appears in the website: mail goes to whichever
+account runs the script.
+
+Do this signed in to the Google account that should receive the applications, which must also be an
+**Owner** of the Firebase project (Firebase console → Project settings → Users and permissions).
+1. Go to **script.google.com** → New project. Name it "Simple Games approvals".
+2. Project Settings (gear) → tick **Show "appsscript.json" manifest file in editor**.
+3. Back in the editor, replace the contents of `Code.gs` and `appsscript.json` with the files from
+   `tools/approval-script/`. Add an HTML file named **`Page`** (＋ → HTML) and paste `Page.html`.
+   Check `PROJECT_ID` at the top of `Code.gs` matches Project settings → Project ID.
+4. **Deploy → New deployment** → type **Web app** → Execute as **Me** → Who has access **Only myself**
+   → Deploy. Approve the permissions it asks for (Firestore, send email, run on a timer).
+5. In the function menu pick **`setup`** → Run. It starts a check every minute and logs which address
+   will get the emails.
+6. Test: sign up on the site with another address. Within about a minute you get an email
+   "… wants to join"; its button opens your private approvals page (Approve / Reject / Revoke).
+
+If the log shows "Cloud Firestore API has not been used in project …", the Google account running
+the script isn't an Owner/Editor of the Firebase project; add it under Project settings → Users and permissions.
+Free Gmail can send 100 emails a day from scripts, far more than this needs.

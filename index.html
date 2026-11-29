@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simple Games — board games, zero setup</title>
-<meta name="description" content="Twelve hand-built board and party games you can play in the browser with friends. No install, no sign-up.">
+<meta name="description" content="Twelve hand-built board and party games you can play in the browser with friends. No install, invite-only.">
 <meta name="theme-color" content="#06080F">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080F'/%3E%3Cpath d='M16 5l9 5.2v10.6L16 26l-9-5.2V10.2z' fill='none' stroke='%23F5B342' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='15.5' r='3' fill='%23F5B342'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="images/icon-192.png">
 <meta name="theme-color" content="#06080F">
+<script src="shared/boot.js" data-libs="firebase,nogame"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -316,7 +317,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a>
       <a class="btn ghost" href="#how">How it works</a>
     </div>
-    <div class="perks rv" style="--d:.32s"><span>No install</span><span>No sign-up</span><span>Online rooms + same-screen play</span><span>Works on phones</span></div>
+    <div class="perks rv" style="--d:.32s"><span>No install</span><span>Invite-only</span><span>Online rooms + same-screen play</span><span>Works on phones</span></div>
   </header>
 </div>
 
@@ -514,7 +515,7 @@
       <p>The boring parts are handled once and shared by every game, so each one just feels right.</p>
     </div>
     <div class="feats">
-      <div class="feat rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Instant</h3><p>Opens in a second. No install, no sign-up, no waiting for friends to download anything.</p></div>
+      <div class="feat rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Instant</h3><p>Opens in a second. No install, no waiting for friends to download anything. Sign in once and you’re in.</p></div>
       <div class="feat rv" style="--d:.07s"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h3>Chat &amp; GIFs</h3><p>Talk trash in real time. The same chat, with GIFs, lives in every game.</p></div>
       <div class="feat rv" style="--d:.14s"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Turn timers</h3><p>Optional per-turn clocks keep games moving, and chess gets a proper clock with increments.</p></div>
       <div class="feat rv" style="--d:.21s"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div><h3>Any screen</h3><p>Phone, tablet or desktop. Drag to rotate the 3D boards and pinch to zoom.</p></div>
@@ -531,6 +532,7 @@
   <footer>
     <span>© Simple Games · Plain HTML, no tracking, no ads.</span>
     <span><a href="https://github.com/simple-games-dev" target="_blank" rel="noopener">github.com/simple-games-dev</a></span>
+    <span id="acct" hidden></span>
   </footer>
   <p class="legal">Some of these games are inspired by well-known board games. They are fan-made, free, unofficial projects and are not affiliated with or endorsed by the original publishers.</p>
 </div>
@@ -598,6 +600,16 @@
   document.getElementById('recGrid').innerHTML = html;
   document.getElementById('record').hidden = false;
 })();
+</script>
+<script>
+/* signed-in account + sign out (the sign-in gate itself lives in shared/sg-auth.js) */
+if(window.SGAuth) SGAuth.ready.then(function(u){
+  var el = document.getElementById('acct'); if(!u || !el) return;
+  el.textContent = 'Signed in as ' + u.email + ' \u00b7 ';
+  var b = document.createElement('a'); b.href = '#'; b.textContent = 'Sign out';
+  b.addEventListener('click', function(e){ e.preventDefault(); SGAuth.signOut(); });
+  el.appendChild(b); el.hidden = false;
+});
 </script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>

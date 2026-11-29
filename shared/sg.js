@@ -14,7 +14,7 @@
   SG.newId = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); };
   SG.ROOM_TTL_MS = 60*60*1000;
 
-  // Online, the id is the Firebase Anonymous Auth uid (see SG.signIn) so the Firestore rules can check
+  // Online, the id is the signed-in Firebase Auth uid (see SG.signIn) so the Firestore rules can check
   // that a seat, a chat line or a reaction really belongs to whoever wrote it. Offline / same-device
   // games keep using a random id stored on this device.
   SG.uid = null;
@@ -94,34 +94,22 @@
   SG.initFirestore = function(){
     if(SG.db) return SG.db;
     if(typeof FIREBASE_CONFIGURED==='undefined' || !FIREBASE_CONFIGURED || !window.firebase) return null;
-    firebase.initializeApp(FIREBASE_CONFIG);
-    try{
-      if(typeof APP_CHECK_SITE_KEY!=='undefined' && APP_CHECK_SITE_KEY && firebase.appCheck){
-        firebase.appCheck().activate(APP_CHECK_SITE_KEY, true);
-      }
-    }catch(e){ console.warn('App Check failed to start', e); }
+    if(window.SGAuth && SGAuth.app) SGAuth.app(); else firebase.initializeApp(FIREBASE_CONFIG);
     SG.db = firebase.firestore();
     SG.signIn();
     return SG.db;
   };
-  // Signs this browser in anonymously (once; the uid is remembered by the browser, so a reload keeps
-  // the same seat). Resolves to the id to use for seats. If sign-in fails (e.g. Anonymous Auth not
-  // enabled yet in the Firebase console) it falls back to the device id so the games keep working
-  // with the old rules.
+  // Waits for the sign-in gate (shared/sg-auth.js): resolves to the signed-in, owner-approved user's
+  // uid, which is the id used for seats (the Firestore rules check it). Without a Firebase project it
+  // falls back to the device id so local / same-device play still works.
   let signInP = null;
   SG.signIn = function(){
     if(signInP) return signInP;
-    if(!window.firebase || !firebase.auth){ signInP = Promise.resolve(SG.getDeviceId()); return signInP; }
-    signInP = new Promise(resolve=>{
-      const auth = firebase.auth();
-      const unsub = auth.onAuthStateChanged(user=>{
-        if(user){ unsub(); SG.uid = user.uid; resolve(user.uid); return; }
-        auth.signInAnonymously().catch(err=>{
-          unsub();
-          console.warn('Anonymous sign-in failed — using the device id instead', err);
-          resolve(SG.getDeviceId());
-        });
-      });
+    if(!window.SGAuth){ signInP = Promise.resolve(SG.getDeviceId()); return signInP; }
+    signInP = SGAuth.ready.then(user=>{
+      if(!user) return SG.getDeviceId();
+      SG.uid = user.uid;
+      return user.uid;
     });
     return signInP;
   };
