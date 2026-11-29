@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Embers</title>
+<meta name="description" content="Slide, then set a square on fire. Wall your rival in before they wall in you. A quick territory game for two.">
+<meta name="theme-color" content="#06080F">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../images/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js" data-libs="firebase"></script>
+<script src="../../shared/sg-table.js"></script>
+<script src="logic.js"></script>
+<script src="ai.js"></script>
+<style>
+  .em-wrap{position:relative; width:100%; padding:12px; border-radius:22px; border:1px solid var(--hair);
+    background:radial-gradient(120% 90% at 50% 0%, #1E1626 0%, #0B0910 70%);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 70px -28px rgba(0,0,0,.9), 0 0 90px -30px rgba(255,120,40,.35), inset 0 1px 0 rgba(255,255,255,.07);
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;}
+  .em-board{position:relative; width:100%; aspect-ratio:1/1; border-radius:12px; overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 10px 30px -10px #000;}
+  .em-grid{position:absolute; inset:0; display:grid;}
+  .sq{position:relative; background:#2A2433; transition:background .2s;}
+  .sq.dark{background:#231E2B;}
+  .sq .lbl{position:absolute; font:600 9px 'Space Grotesk',sans-serif; color:rgba(255,255,255,.22); pointer-events:none;}
+  .sq .lbl.f{right:3px; bottom:2px;} .sq .lbl.r{left:3px; top:2px;}
+  .sq.terr0{box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--p0) 16%, transparent);}
+  .sq.terr1{box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--p1) 16%, transparent);}
+
+  /* burnt ground: charcoal with cracks that glow, then slowly cool */
+  .sq.burnt{background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,.025) 0 2px, transparent 2px 7px),
+      radial-gradient(circle at 50% 60%, #2A1410 0%, #110B0E 65%);
+    box-shadow:inset 0 0 14px rgba(0,0,0,.95), inset 0 0 0 1px rgba(255,110,40,.18);}
+  .sq.burnt::before{content:""; position:absolute; inset:14%; border-radius:30%;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,150,60,.55) 0 6%, transparent 7%),
+      radial-gradient(circle at 70% 60%, rgba(255,110,40,.5) 0 5%, transparent 6%),
+      radial-gradient(circle at 45% 75%, rgba(255,190,90,.45) 0 4%, transparent 5%),
+      radial-gradient(circle at 60% 25%, rgba(255,90,30,.4) 0 4%, transparent 5%);
+    filter:blur(.4px); animation:emGlow 3.2s ease-in-out infinite; opacity:.8;}
+  .sq.burnt.hot::before{opacity:1; animation:emGlow 1.1s ease-in-out infinite;}
+  .sq.burnt.hot{background:radial-gradient(circle at 50% 55%, #5A1F0E, #1A0D0B 70%);}
+  @keyframes emGlow{50%{filter:blur(.4px) brightness(1.7);}}
+
+  .sq.reach::after{content:""; position:absolute; left:50%; top:50%; width:26%; height:26%; transform:translate(-50%,-50%);
+    border-radius:50%; background:var(--cur); opacity:.75; box-shadow:0 0 10px var(--cur);}
+  .sq.reach{cursor:pointer;}
+  .sq.reach:hover{background:color-mix(in srgb, var(--cur) 22%, #2A2433);}
+  .sq.target{cursor:pointer;}
+  .sq.target::after{content:""; position:absolute; inset:30%; border-radius:50%;
+    background:radial-gradient(circle, #FFD27A 0 25%, #FF7A2A 55%, transparent 72%); opacity:.55; animation:emTarget 1.2s ease-in-out infinite;}
+  .sq.target:hover::after{opacity:1; inset:18%;}
+  @keyframes emTarget{50%{opacity:.25; transform:scale(.8);}}
+
+  .em-pieces{position:absolute; inset:0; pointer-events:none;}
+  .pc{position:absolute; display:grid; place-items:center; transition:left .38s cubic-bezier(.3,.9,.3,1), top .38s cubic-bezier(.3,.9,.3,1); pointer-events:none;}
+  .pc .tok{width:72%; height:72%; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.75) 0 8%, var(--c) 34%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+    box-shadow:0 5px 10px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), 0 0 0 2px rgba(255,255,255,.18);
+    transition:transform .2s, box-shadow .2s;}
+  .pc .tok svg{position:absolute; inset:18%; width:64%; height:64%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}
+  .pc.mine .tok{cursor:pointer;}
+  .pc.movable .tok{box-shadow:0 5px 10px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35), 0 0 0 3px var(--c), 0 0 16px var(--c); animation:emBob 1.8s ease-in-out infinite;}
+  .pc.sel .tok{transform:scale(1.12); box-shadow:0 8px 16px rgba(0,0,0,.6), 0 0 0 3px #fff, 0 0 22px var(--c);}
+  .pc.ghost{opacity:.55;}
+  .pc.stuck .tok{filter:grayscale(.75) brightness(.7);}
+  .pc.stuck::after{content:"✕"; position:absolute; font:700 14px 'Space Grotesk',sans-serif; color:#fff; text-shadow:0 1px 3px #000;}
+  @keyframes emBob{50%{transform:translateY(-3%);}}
+
+  .ember{position:absolute; width:10%; height:10%; border-radius:50%; pointer-events:none; z-index:5;
+    background:radial-gradient(circle, #fff 0 15%, #FFD27A 30%, #FF6A1A 60%, transparent 72%);
+    transition:left .32s ease-in, top .32s ease-in;}
+  .burst{position:absolute; pointer-events:none; z-index:4; display:grid; place-items:center;}
+  .burst i{position:absolute; width:14%; height:14%; border-radius:50%; background:radial-gradient(circle,#FFE2A0,#FF7A2A 60%,transparent 70%);
+    animation:emSpark .7s ease-out forwards;}
+  .burst b{position:absolute; inset:0; border-radius:20%; background:radial-gradient(circle, rgba(255,200,100,.9), rgba(255,90,20,.6) 45%, transparent 70%); animation:emFlash .6s ease-out forwards;}
+  @keyframes emSpark{0%{transform:translate(0,0) scale(1); opacity:1;} 100%{transform:translate(var(--dx),var(--dy)) scale(.3); opacity:0;}}
+  @keyframes emFlash{0%{transform:scale(.3); opacity:1;} 100%{transform:scale(1.5); opacity:0;}}
+  .smoke{position:absolute; pointer-events:none; z-index:3; width:8%; height:8%; border-radius:50%; background:rgba(200,190,210,.25); filter:blur(4px);
+    animation:emSmoke 2.4s ease-out forwards;}
+  @keyframes emSmoke{0%{transform:translateY(0) scale(.6); opacity:.0;} 20%{opacity:.6;} 100%{transform:translateY(-140%) scale(2.2); opacity:0;}}
+
+  .em-bar{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:var(--paper-dim);}
+  .em-bar button{padding:6px 12px; font-size:12px;}
+  .em-bar .burn-count b{color:#FF9A4A;}
+  @media (prefers-reduced-motion:reduce){ .pc{transition:none;} .ember{transition:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Em<span>bers</span></h1>
+      <p class="tagline">Slide, then set a square on fire. Last one who can move wins.</p>
+    </div>
+    <button class="secondary" id="newGameBtn">New game</button>
+  </header>
+  <main>
+    <div class="board-col">
+      <div class="em-wrap">
+        <div class="em-board" id="board"><div class="em-grid" id="grid"></div><div class="em-pieces" id="pieces"></div></div>
+        <div class="em-bar"><span class="burn-count" id="burnCount"></span><button class="secondary" id="terrBtn" title="Shade the squares each side reaches first">Show territory</button></div>
+      </div>
+    </div>
+    <div class="panel-col" id="panel"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const E = Embers;
+  const boardEl = document.getElementById('board'), gridEl = document.getElementById('grid'), piecesEl = document.getElementById('pieces');
+  const FLAME = '<svg viewBox="0 0 24 24"><path fill="rgba(255,255,255,.92)" d="M12 2c1 3.2-1.6 4.6-1.6 7.3 0 1.3.9 2.3 2 2.3 1.6 0 2.3-1.5 1.8-3.3 2.4 1.6 3.8 4 3.8 6.5A6 6 0 0 1 12 21a6 6 0 0 1-6-6c0-4.7 4.3-6.6 6-13z"/></svg>';
+  let table = null, sqs = [], built = 0, flip = false, N = 8;
+  let sel = null;          // {r,c} the piece I picked up
+  let pending = null;      // {move} chosen destination, waiting for the burn
+  let showTerr = false;
+  let pieceEls = [];       // [{el, p, r, c}]
+  let lastSeen = null;     // cells we drew last time
+  let seenSeq = -1;
+
+  const view = (r,c)=> flip ? [N-1-r, N-1-c] : [r,c];
+
+  function build(n){
+    N = n;
+    gridEl.style.gridTemplateColumns = `repeat(${n},1fr)`; gridEl.style.gridTemplateRows = `repeat(${n},1fr)`;
+    gridEl.innerHTML = ''; sqs = [];
+    for(let vr=0; vr<n; vr++) for(let vc=0; vc<n; vc++){
+      const d = document.createElement('div');
+      d.className = 'sq' + ((vr+vc)%2 ? ' dark' : '');
+      d.dataset.vr = vr; d.dataset.vc = vc;
+      gridEl.appendChild(d); sqs.push(d);
+    }
+    piecesEl.innerHTML = ''; pieceEls = []; lastSeen = null;
+    built = n + (flip ? 100 : 0);
+  }
+  function sqAt(r,c){ const n = N, [vr,vc] = view(r,c); return sqs[vr*n+vc]; }
+  function pct(r,c){ const n = N, [vr,vc] = view(r,c); return [vc*100/n, vr*100/n]; }
+
+  // ---------- drawing ----------
+  function draw(s, ui){
+    const colors = ui.colors;
+    boardEl.style.setProperty('--p0', colors[0]); boardEl.style.setProperty('--p1', colors[1]);
+    if(!s){
+      flip = false;
+      if(built!==8){ build(8); }
+      // a still life for the menu
+      const demo = E.setup(2, {size:8}); [[3,3],[4,5],[2,6],[5,2]].forEach(([r,c])=> demo.cells[r*8+c] = 2);
+      paint({size:8, cells:demo.cells, current:0, phase:'move'}, colors, false, -1);
+      document.getElementById('burnCount').textContent = '';
+      return;
+    }
+    flip = ui.viewSeat===1;
+    const n = s.size;
+    if(built!==n + (flip ? 100 : 0)) build(n);
+    const can = ui.myTurn && !ui.over;
+    if(!can || s.moveSeq!==seenSeq){ sel = null; pending = null; }   // a move happened (maybe the timer's): drop half-made choices
+    seenSeq = s.moveSeq;
+    boardEl.style.setProperty('--cur', colors[ui.turn>=0 ? ui.turn : 0]);
+    paint(s, colors, can, ui.turn);
+    const burnt = s.cells.filter(v=> v===2).length, free = s.cells.filter(v=> v===-1).length;
+    document.getElementById('burnCount').innerHTML = `<b>${burnt}</b> burnt · ${free} still green`;
+  }
+
+  // the board as it would look with my pending move made (so I can choose the burn)
+  function viewState(s){
+    if(!pending) return s;
+    const v = JSON.parse(JSON.stringify(s)); E.applyMove(v, pending); return v;
+  }
+
+  function paint(s0, colors, can, turn){
+    const s = viewState(s0), n = s.size;
+    const terr = showTerr && table && table.state ? EmbersAI.territory(s) : null;
+    let reach = new Set(), targets = new Set();
+    if(can && s.phase==='move' && sel){
+      E.rays(s, sel.r, sel.c).forEach(t=> reach.add(t.r*n+t.c));
+    }
+    if(can && s.phase==='burn'){
+      E.legalMoves(s).forEach(m=> targets.add(m.r*n+m.c));
+    }
+    const hotSet = new Set();
+    if(s0.lastBurn) hotSet.add(s0.lastBurn.r*n + s0.lastBurn.c);
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+      const i = r*n+c, d = sqAt(r,c), v = s.cells[i], [vr,vc] = view(r,c);
+      let cls = 'sq' + ((vr+vc)%2 ? ' dark' : '');
+      if(v===2) cls += ' burnt' + (hotSet.has(i) ? ' hot' : '');
+      if(reach.has(i)) cls += ' reach';
+      if(targets.has(i)) cls += ' target';
+      if(terr && terr[i]>=0) cls += ' terr'+terr[i];
+      if(d.className!==cls) d.className = cls;
+      let lbl = '';
+      if(vr===n-1) lbl += `<span class="lbl f">${String.fromCharCode(97+c)}</span>`;
+      if(vc===0) lbl += `<span class="lbl r">${n-r}</span>`;
+      if(d._lbl!==lbl){ d.innerHTML = lbl; d._lbl = lbl; }
+    }
+    // burns since last time: a burst of fire and some smoke
+    if(lastSeen && lastSeen.length===s0.cells.length && table && table.state){
+      for(let i=0;i<s0.cells.length;i++) if(s0.cells[i]===2 && lastSeen[i]!==2) burst((i/n)|0, i%n);
+    }
+    lastSeen = (table && table.state) ? s0.cells.slice() : null;
+    placePieces(s, colors, can, turn);
+  }
+
+  // Pieces keep their own elements so a move slides across the board instead of blinking.
+  function placePieces(s, colors, can, turn){
+    const n = s.size, want = [];
+    for(let i=0;i<s.cells.length;i++){ const v = s.cells[i]; if(v===0 || v===1) want.push({p:v, r:(i/n)|0, c:i%n}); }
+    const keep = [], unused = pieceEls.slice();
+    want.forEach(w=>{
+      const k = unused.findIndex(e=> e.p===w.p && e.r===w.r && e.c===w.c);
+      if(k>=0){ keep.push([unused[k], w]); unused.splice(k,1); w.done = true; }
+    });
+    want.filter(w=> !w.done).forEach(w=>{
+      const k = unused.findIndex(e=> e.p===w.p);
+      let e;
+      if(k>=0){ e = unused[k]; unused.splice(k,1); } else {
+        e = {el: document.createElement('div')}; e.el.innerHTML = `<div class="tok">${FLAME}</div>`; piecesEl.appendChild(e.el);
+      }
+      keep.push([e, w]);
+    });
+    unused.forEach(e=> e.el.remove());
+    pieceEls = keep.map(([e, w])=>{
+      e.p = w.p; e.r = w.r; e.c = w.c;
+      const [x,y] = pct(w.r, w.c);
+      e.el.style.left = x+'%'; e.el.style.top = y+'%'; e.el.style.width = e.el.style.height = (100/n)+'%';
+      e.el.style.setProperty('--c', colors[w.p]);
+      const stuck = !E.rays(s, w.r, w.c).length;
+      const mine = can && s.phase==='move' && w.p===turn;
+      const movable = mine && !stuck && !sel;
+      const isSel = sel && sel.r===w.r && sel.c===w.c;
+      const isPend = pending && pending.r===w.r && pending.c===w.c;
+      e.el.className = 'pc' + (mine ? ' mine' : '') + (movable ? ' movable' : '') + ((isSel || isPend) ? ' sel' : '') + (stuck && table && table.state ? ' stuck' : '');
+      return e;
+    });
+  }
+
+  function burst(r, c){
+    const n = N, [x,y] = pct(r,c), w = 100/n;
+    const b = document.createElement('div'); b.className = 'burst';
+    b.style.cssText = `left:${x}%; top:${y}%; width:${w}%; height:${w}%;`;
+    let h = '<b></b>';
+    for(let k=0;k<9;k++){ const a = k/9*Math.PI*2, dist = 60+Math.random()*80; h += `<i style="--dx:${(Math.cos(a)*dist).toFixed(0)}%;--dy:${(Math.sin(a)*dist).toFixed(0)}%;animation-delay:${(Math.random()*.08).toFixed(2)}s"></i>`; }
+    b.innerHTML = h; boardEl.appendChild(b); setTimeout(()=> b.remove(), 900);
+    for(let k=0;k<3;k++){
+      const sm = document.createElement('div'); sm.className = 'smoke';
+      sm.style.cssText = `left:${x + w*(.3+Math.random()*.3)}%; top:${y + w*.3}%; animation-delay:${(.15+k*.25).toFixed(2)}s`;
+      boardEl.appendChild(sm); setTimeout(()=> sm.remove(), 3200);
+    }
+  }
+  // the ember flies from the piece to the square, then the burn is played
+  function throwEmber(from, to, done){
+    const n = N, [x1,y1] = pct(from.r, from.c), [x2,y2] = pct(to.r, to.c), off = (100/n - 10)/2;
+    const e = document.createElement('div'); e.className = 'ember';
+    e.style.left = (x1+off)+'%'; e.style.top = (y1+off)+'%';
+    boardEl.appendChild(e);
+    SG.tone(500, .3, 'sine', .03, 0, 1200);
+    requestAnimationFrame(()=> requestAnimationFrame(()=>{ e.style.left = (x2+off)+'%'; e.style.top = (y2+off)+'%'; }));
+    setTimeout(()=>{ e.remove(); done(); }, 330);
+  }
+
+  // ---------- input ----------
+  boardEl.addEventListener('click', e=>{
+    const d = e.target.closest('.sq'); if(!d || !table || !table.myTurn || table.over) return;
+    const s = table.state, n = s.size;
+    let r = +d.dataset.vr, c = +d.dataset.vc; if(flip){ r = n-1-r; c = n-1-c; }
+    const v = viewState(s);
+    if(v.phase==='move'){
+      if(v.cells[r*n+c]===s.current){                                     // pick up / swap / put down
+        if(sel && sel.r===r && sel.c===c) sel = null;
+        else if(E.rays(v, r, c).length){ sel = {r,c}; SG.tone(660, .06, 'triangle', .05); }
+        else { SG.sfx && SG.sfx.error(); }
+        table.render(); return;
+      }
+      if(sel && E.rays(v, sel.r, sel.c).some(t=> t.r===r && t.c===c)){
+        pending = {t:'move', fr:sel.r, fc:sel.c, r, c}; sel = null;
+        SG.noise(.18, .05, 0, 500); SG.tone(240, .14, 'sine', .04, 0, 160);
+        table.render(); return;
+      }
+      if(sel){ sel = null; table.render(); }
+      return;
+    }
+    if(v.phase==='burn'){
+      if(pending && r===pending.r && c===pending.c){ pending = null; table.render(); return; }   // undo the slide
+      if(!E.legalMoves(v).some(m=> m.r===r && m.c===c)) return;
+      const mv = pending, from = {r:mv.r, c:mv.c};
+      throwEmber(from, {r,c}, ()=>{
+        pending = null;
+        if(table.act(mv)) return;
+        table.act({t:'burn', r, c});
+      });
+    }
+  });
+  document.getElementById('terrBtn').addEventListener('click', e=>{
+    showTerr = !showTerr; e.currentTarget.textContent = showTerr ? 'Hide territory' : 'Show territory'; e.currentTarget.classList.toggle('secondary', !showTerr);
+    table.render();
+  });
+
+  function sound(s, move, seat){
+    if(move.t==='move'){ SG.noise(.16, .045, 0, 500); return; }
+    SG.noise(.35, .09, 0, 900); SG.noise(.5, .05, .08, 2500); SG.tone(110, .25, 'sine', .08, 0, 60);
+    if(SG.vibrate) SG.vibrate(18);
+  }
+
+  table = SG.table({
+    game: E, id:'embers', rooms:'emberRooms',
+    colors: ['#3FD9A0','#B98CE0'],
+    sides: ['moves first','second'],
+    options: [{key:'size', label:'Field', choices:[[6,'6×6 · blitz'],[8,'8×8 · classic'],[10,'10×10 · epic']], def:8}],
+    panel: document.getElementById('panel'),
+    howto: `<p><b>Your turn has two steps.</b> 1) Slide one of your torch-bearers any distance in a straight line, in any of the 8 directions, like a chess queen. It can't jump over or land on anything. 2) From where it lands, it throws an ember along a straight line the same way. That square burns for the rest of the game.</p>
+      <p><b>Win:</b> nobody is ever captured. If you can't move any of your torch-bearers at the start of your turn, you lose. Wall your rival in!</p>
+      <p><b>Tip:</b> the board slowly splits into separate pockets. Make sure your pockets are bigger. "Show territory" shades the squares each side would reach first.</p>
+      <p>You can undo a slide by tapping the piece again, right up until you throw the ember.</p>`,
+    draw, sound, botStepMs: 700,
+    instruction: (s)=>{
+      if(pending) return 'Now throw an ember: tap a glowing square in a straight line from your piece. Tap the piece to undo the slide.';
+      if(sel) return 'Slide it to a dotted square, or tap it again to put it back.';
+      return 'Pick one of your glowing torch-bearers.';
+    },
+    status: (s, i)=>{
+      let reach = 0; E.pieces(s, i).forEach(q=>{ reach += E.rays(s, q.r, q.c).length; });
+      const stuck = E.pieces(s, i).filter(q=> !E.rays(s, q.r, q.c).length).length;
+      return `${reach} squares in reach${stuck ? ' · '+stuck+' boxed in' : ''}`;
+    },
+    result: (s, ui)=> ({title: `${ui.name(s.winner)} wins`, text: `${ui.name(1-s.winner)} was walled in after ${s.cells.filter(v=>v===2).length} squares burned.`}),
+    bot: (s, level)=>{ const t = EmbersAI.choose(s, level); return t ? [t.move, t.burn] : null; }
+  });
+})();
+</script>
+</body>
+</html>
