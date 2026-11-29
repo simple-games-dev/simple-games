@@ -2,8 +2,16 @@ rules_version = '2';
 
 // Simple Games — Firestore rules
 //
-// Every browser signs in with Firebase Anonymous Auth, and its uid is the id written into the
-// room's seats. Because a uid can't be forged, the rules can tell who is who:
+// Login is required. Players sign in with Google or email + password (Firebase Auth). An account
+// may only touch game rooms once
+//  - its email address is verified (Google addresses always are; password accounts click a link), and
+//  - the owner has approved its application: applications/<email>.status == 'approved'.
+// Each email address can file exactly ONE application (the document id is the email, it can only be
+// created, never changed or deleted from the site). Approving / rejecting is done by the owner's Apps
+// Script (tools/approval-script) with Google credentials, which bypass these rules.
+//
+// The signed-in uid is the id written into the room's seats. Because a uid can't be forged, the
+// rules can tell who is who:
 //
 //  - members of a room (the creator, anyone seated, and chess "random side" joiners) can play:
 //    they may write game state, seats, chat and rematch votes;
@@ -29,6 +37,16 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() {
+      return signedIn() && request.auth.token.get('email', null) is string
+          && request.auth.token.get('email_verified', false) == true;
+    }
+    // A verified account whose application the owner approved. Used for everything in the games.
+    function approved() {
+      return verified()
+          && get(/databases/$(database)/documents/applications/$(myEmail())).data.get('status', '') == 'approved';
+    }
     function isRoomCol(col) {
       return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms'];
     }
@@ -105,17 +123,35 @@ service cloud.firestore {
         || (keys.hasOnly(['reaction','expireAt']) && n.reaction is map && n.reaction.get('by', null) == uid());
     }
 
+    // ---- applications to join (one per email address) ----
+    match /applications/{email} {
+      // you may watch your own application (the waiting screen listens to it)
+      allow get: if verified() && email == myEmail();
+      // file it once, as yourself, in the "pending" state; the owner's script does the rest
+      allow create: if verified() && email == myEmail()
+                    && request.resource.data.keys().hasOnly(['email','uid','name','provider','status','notified','createdAt'])
+                    && request.resource.data.email == email
+                    && request.resource.data.uid == uid()
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 60
+                    && request.resource.data.provider in ['google.com','password']
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.notified == false
+                    && request.resource.data.createdAt == request.time;
+      // nobody on the site can change, withdraw, re-file or browse applications
+      allow update, delete, list: if false;
+    }
+
     // ---- game rooms ----
     match /{col}/{room} {
-      allow get: if signedIn() && isRoomCol(col);
+      allow get: if approved() && isRoomCol(col);
       // used by the opportunistic sweep: where('expireAt','<',now).limit(20)
-      allow list: if signedIn() && isRoomCol(col) && request.query.limit <= 20;
+      allow list: if approved() && isRoomCol(col) && request.query.limit <= 20;
 
-      allow create: if signedIn() && isRoomCol(col) && validExpiry() && sane()
+      allow create: if approved() && isRoomCol(col) && validExpiry() && sane()
                     && request.resource.data.owner == uid()
                     && freshSeats(request.resource.data.get('seats', []));
 
-      allow update: if signedIn() && isRoomCol(col) && validExpiry() && sane() && (
+      allow update: if approved() && isRoomCol(col) && validExpiry() && sane() && (
                       // an expired room left behind under the same code may be replaced like a new one
                       (expired() && request.resource.data.owner == uid()
                         && freshSeats(request.resource.data.get('seats', [])))
@@ -125,7 +161,7 @@ service cloud.firestore {
                       || strangerWrite()
                     );
 
-      allow delete: if signedIn() && isRoomCol(col) && expired();
+      allow delete: if approved() && isRoomCol(col) && expired();
     }
 
     // ---- Ghosts: each seat's secret roles (document id is <room>_<seat>) ----
@@ -147,12 +183,12 @@ service cloud.firestore {
       }
 
       // players need this to resolve captures; once the game is over everyone may see the reveal
-      allow get: if signedIn() && docId.split('_').size() == 2
+      allow get: if approved() && docId.split('_').size() == 2
                  && exists(roomPath()) && (isMember(roomData()) || roomData().get('phase', '') == 'gameover');
-      allow create, update: if signedIn() && docId.split('_').size() == 2
+      allow create, update: if approved() && docId.split('_').size() == 2
                             && exists(roomPath()) && ownsSeat() && validPrivate();
       // cleanup sweep: only once both the roles and their room are dead
-      allow delete: if signedIn() && expired()
+      allow delete: if approved() && expired()
                     && (!exists(roomPath()) || roomData().expireAt < request.time);
       allow list: if false;
     }

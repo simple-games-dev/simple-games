@@ -1,6 +1,6 @@
 # 🎲 Simple Games
 
-Board games you can play in your browser — no installs, no sign-ups. Make a room, send the code to a friend, and play. Or just pass one device around the table.
+Board games you can play in your browser — no installs. Invite-only: sign in with Google or email, and the owner approves each new account. Make a room, send the code to a friend, and play. Or just pass one device around the table.
 
 **▶ Play:** https://simple-games-dev.github.io/simple-games/
 

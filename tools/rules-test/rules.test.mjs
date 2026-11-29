@@ -3,12 +3,18 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, arrayUnion, Timestamp, collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, arrayUnion, Timestamp, collection, query, where, limit, getDocs, serverTimestamp } from 'firebase/firestore';
 
 let env;
 const soon = () => Timestamp.fromMillis(Date.now() + 60 * 60 * 1000);
 const past = () => Timestamp.fromMillis(Date.now() - 60 * 1000);
-const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+// Every test user signs in as <uid>@test.dev with a verified email; beforeEach approves them all
+// except the ones named in NOT_APPROVED (see the "login + approval" tests at the bottom).
+const emailOf = (uid) => uid + '@test.dev';
+const db = (uid, token = {}) => (uid
+  ? env.authenticatedContext(uid, { email: emailOf(uid), email_verified: true, ...token })
+  : env.unauthenticatedContext()).firestore();
+const APPROVED = ['alice', 'bob', 'carol', 'mallory', 'watcher', 'old'];
 const seed = (path, data) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), data));
 
 before(async () => {
@@ -18,7 +24,10 @@ before(async () => {
   });
 });
 after(() => env.cleanup());
-beforeEach(() => env.clearFirestore());
+beforeEach(async () => {
+  await env.clearFirestore();
+  for (const u of APPROVED) await seed('applications/' + emailOf(u), { email: emailOf(u), uid: u, status: 'approved' });
+});
 
 const room = (over = {}) => ({ phase: 'lobby', owner: 'alice', seats: [null, null, null], seatNames: ['', '', ''], chat: [], log: [], expireAt: soon(), ...over });
 
@@ -146,4 +155,49 @@ test('ghosts: spectators see the roles once the game is over', async () => {
   await seed('ghostRooms/G', ghostRoom({ phase: 'gameover' }));
   await seed('ghostPrivate/G_0', roles());
   await assertSucceeds(getDoc(doc(db('mallory'), 'ghostPrivate/G_0')));
+});
+
+// ---------- login + approval ----------
+const application = (uid, over = {}) => ({ email: emailOf(uid), uid, name: 'Dana', provider: 'password', status: 'pending', notified: false, createdAt: serverTimestamp(), ...over });
+
+test('only approved, verified accounts reach the games', async () => {
+  await seed('hedgeRooms/R', room());
+  await seed('applications/' + emailOf('pending'), { email: emailOf('pending'), uid: 'pending', status: 'pending' });
+  await seed('applications/' + emailOf('nope'), { email: emailOf('nope'), uid: 'nope', status: 'rejected' });
+  await assertSucceeds(getDoc(doc(db('alice'), 'hedgeRooms/R')));
+  await assertFails(getDoc(doc(db('pending'), 'hedgeRooms/R')));
+  await assertFails(getDoc(doc(db('nope'), 'hedgeRooms/R')));
+  await assertFails(getDoc(doc(db('stranger'), 'hedgeRooms/R')));                       // never applied
+  await assertFails(getDoc(doc(db('alice', { email_verified: false }), 'hedgeRooms/R'))); // email not confirmed
+  await assertFails(setDoc(doc(db('pending'), 'hedgeRooms/NEW'), room({ owner: 'pending' })));
+  // an anonymous session (no email) is refused, even with an "approved" record lying around
+  const anon = env.authenticatedContext('anon', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(getDoc(doc(anon, 'hedgeRooms/R')));
+});
+test('a verified user can file one pending application for their own email', async () => {
+  await assertSucceeds(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana')));
+  await assertSucceeds(getDoc(doc(db('dana'), 'applications/' + emailOf('dana'))));
+  // a second one for the same email is refused (that would be an update), as is withdrawing it
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana')));
+  await assertFails(deleteDoc(doc(db('dana'), 'applications/' + emailOf('dana'))));
+});
+test('a new account with an already-used email cannot apply again', async () => {
+  await seed('applications/' + emailOf('dana'), { email: emailOf('dana'), uid: 'dana', status: 'rejected' });
+  const again = db('dana2', { email: emailOf('dana') });
+  await assertFails(setDoc(doc(again, 'applications/' + emailOf('dana')), application('dana2', { email: emailOf('dana') })));
+});
+test('applicants cannot approve themselves or apply for someone else', async () => {
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana', { status: 'approved' })));
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana', { notified: true })));
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana', { extra: 1 })));
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('erin')), application('dana', { email: emailOf('erin') })));
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('erin', { email: emailOf('dana') })));
+  await seed('applications/' + emailOf('dana'), { email: emailOf('dana'), uid: 'dana', status: 'pending', notified: false });
+  await assertFails(updateDoc(doc(db('dana'), 'applications/' + emailOf('dana')), { status: 'approved' }));
+});
+test('unverified accounts cannot apply, and nobody can read or list other applications', async () => {
+  await assertFails(setDoc(doc(db('dana', { email_verified: false }), 'applications/' + emailOf('dana')), application('dana')));
+  await assertFails(getDoc(doc(db('mallory'), 'applications/' + emailOf('alice'))));
+  await assertFails(getDocs(query(collection(db('mallory'), 'applications'), limit(5))));
+  await assertFails(getDocs(query(collection(db('mallory'), 'applications'), where('status', '==', 'pending'))));
 });

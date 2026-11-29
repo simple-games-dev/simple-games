@@ -1,5 +1,6 @@
-/* Loads the settings file, the Firebase SDK (and Three.js for 3D games), then sg.js.
+/* Loads the settings file, the Firebase SDK and the sign-in gate (and Three.js for 3D games), then sg.js.
    Usage in a game page:  <script src="../../shared/boot.js" data-libs="firebase,three"></script>
+   The home page uses data-libs="firebase,nogame": the sign-in gate only, without the game helpers.
    Scripts are written synchronously so they run in order before the game's own code. */
 (function(){
   var me = document.currentScript;
@@ -12,11 +13,13 @@
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js');
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js');
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-check-compat.js');
+    w(base + 'sg-auth.js');   // login + owner approval gate: hides the page until the visitor is approved
   }
   if(libs.indexOf('three') !== -1){
     w('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
     w('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
   }
+  if(libs.indexOf('nogame') !== -1) return;
   w(base + 'sg.js');
   w(base + 'sg-live.js');
 })();
