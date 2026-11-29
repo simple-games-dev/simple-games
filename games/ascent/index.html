@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../shared/sg.css">
 <script src="../../shared/boot.js" data-libs="firebase,three"></script>
+<script src="logic.js"></script>
 <style>
   .board{
     display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(5,1fr);
@@ -238,13 +239,12 @@
   const fbDb = SG.initFirestore();
 
 
-  function key(r,c){ return r+'_'+c; }
-
-  function freshBoard(){
-    const b = {};
-    for(let r=0;r<5;r++) for(let c=0;c<5;c++) b[key(r,c)] = {level:0, pawn:null};
-    return b;
-  }
+  // The rules live in logic.js (window.Ascent, the standard game shape). This page keeps only
+  // the screen: seats, selection, highlights, timers, the 3D board and the computer player.
+  const R = SG.rules.check(Ascent);
+  const key = Ascent.key, freshBoard = Ascent.emptyBoard, tileName = Ascent.tileName;
+  function pawnAt(r,c){ return state.board[key(r,c)].pawn; }
+  function validMovesForPawn(p, idx){ return Ascent.movesForPawn(state, p, idx); }
 
   function freshState(numPlayers){
     return {
@@ -272,46 +272,6 @@
       turnPhaseDeadline: null
     };
   }
-
-  function neighbors(r,c){
-    const out=[];
-    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
-      if(dr===0&&dc===0) continue;
-      const nr=r+dr, nc=c+dc;
-      if(nr>=0&&nr<5&&nc>=0&&nc<5) out.push({r:nr,c:nc});
-    }
-    return out;
-  }
-  function levelAt(r,c){ return state.board[key(r,c)].level; }
-  function pawnAt(r,c){ return state.board[key(r,c)].pawn; }
-
-  function validMovesForPawn(p, idx){
-    const pos = state.players[p].pawns[idx];
-    if(!pos) return [];
-    const curLevel = levelAt(pos.r,pos.c);
-    return neighbors(pos.r,pos.c).filter(({r,c})=>{
-      if(pawnAt(r,c)) return false;
-      const lvl = levelAt(r,c);
-      if(lvl>=4) return false;
-      if(lvl>curLevel+1) return false;
-      return true;
-    });
-  }
-  function validBuildTilesFrom(r,c){
-    return neighbors(r,c).filter(({r:nr,c:nc})=>{
-      if(pawnAt(nr,nc)) return false;
-      if(levelAt(nr,nc)>=4) return false;
-      return true;
-    });
-  }
-  function playerHasValidMove(p){
-    if(!state.players[p].alive) return false;
-    for(let idx=0; idx<2; idx++) if(validMovesForPawn(p, idx).length>0) return true;
-    return false;
-  }
-  function addLog(text, isWin){ state.log.push({text, win:!!isWin}); }
-  function tileName(r,c){ const cols='ABCDE'; return cols[c] + (r+1); }
-  function ordinal(n){ return n===1?'1st':n===2?'2nd':n===3?'3rd':n+'th'; }
 
   const ROOMS = 'ascentRooms';
 
@@ -344,21 +304,14 @@
     state = freshState(numPlayers);
     state.turnTimerSeconds = timerSeconds || 0;
     state.seatColors = SG.getLocalColors(colorizer.defaults, numPlayers);
-    for(let i=0;i<numPlayers;i++){
-      state.players.push({color:colorOf(state,i), name:PLAYER_NAMES[i], alive:true, pawns:[null,null]});
-    }
+    Object.assign(state, R.setup(numPlayers));
+    state.players.forEach((pl,i)=>{ pl.color = colorOf(state,i); pl.name = PLAYER_NAMES[i]; });
     if(localBotLevel){
       state.botLevel = localBotLevel;
       state.seats = ['local0', null, null];
       for(let i=1;i<numPlayers;i++){ state.seats[i] = 'bot'+i; state.players[i].name = SG.bots.name(i); }
       if(/[?&]botsonly/.test(location.search)){ state.seats[0] = 'bot0'; state.players[0].name = SG.bots.name(0); }   // test aid
     }
-    const seq=[];
-    for(let round=0; round<2; round++) for(let p=0;p<numPlayers;p++) seq.push(p);
-    state.placementSeq = seq;
-    state.placementIndex = 0;
-    state.phase = 'placement';
-    addLog('New site opened. Placement begins.');
     commit();
   }
 
@@ -447,21 +400,8 @@ function renameSeat(idx){
       SG.assignSeatColor(state, i, colorizer.defaults);
     }
     SG.assignSides(state, n);            // random sides the first game, then everyone moves up a seat
-    state.players = [];
-    for(let i=0;i<n;i++){
-      state.players.push({
-        color:colorOf(state,i),
-        name: state.seatNames[i] || PLAYER_NAMES[i],
-        alive:true, pawns:[null,null]
-      });
-    }
-    state.board = freshBoard();
-    const seq=[];
-    for(let round=0; round<2; round++) for(let p=0;p<n;p++) seq.push(p);
-    state.placementSeq = seq;
-    state.placementIndex = 0;
-    state.phase = 'placement';
-    addLog('New site opened. Placement begins.');
+    Object.assign(state, R.setup(n));
+    state.players.forEach((pl,i)=>{ pl.color = colorOf(state,i); pl.name = state.seatNames[i] || PLAYER_NAMES[i]; });
     commitSeats();                       // seats moved, so write them too (chat stays untouched)
   }
 
@@ -496,67 +436,30 @@ function renameSeat(idx){
   }
 
   // ---------- SHARED TURN LOGIC ----------
+  // Every move goes through SG.rules.play (game over? whose turn? legal?) and then Ascent.applyMove.
+  // What is left here is the screen's side: which pawn is picked up, what to highlight, the timer.
   function currentPlacementPlayer(){ return state.placementSeq[state.placementIndex]; }
-
-  function placePawn(r,c){
-    const p = currentPlacementPlayer();
-    if(pawnAt(r,c)) return;
-    const pawnIdx = state.players[p].pawns[0]===null ? 0 : 1;
-    state.players[p].pawns[pawnIdx] = {r,c};
-    state.board[key(r,c)].pawn = {p, idx:pawnIdx};
-    addLog(`${state.players[p].name} placed pawn ${pawnIdx===0?'A':'B'} at ${tileName(r,c)}.`);
-    state.placementIndex++;
-    if(state.placementIndex >= state.placementSeq.length){
-      state.phase='selectPawn';
-      beginTurnCycle(0);
-    }
-    commit();
-  }
-
-  function beginTurnCycle(startFrom){
-    let p = startFrom, loops = 0;
-    while(loops <= state.numPlayers){
-      if(state.players[p].alive){
-        if(playerHasValidMove(p)){
-          state.currentPlayer = p;
-          state.phase = 'selectPawn';
-          state.selectedPawnIdx = null;
-          state.validMoveTiles = [];
-          state.validBuildTiles = [];
-          state.movedPos = null;
-          resetPhaseDeadline();
-          return;
-        } else {
-          state.players[p].alive = false;
-          addLog(`${state.players[p].name} has no legal move and is out.`);
-          const aliveCount = state.players.filter(pl=>pl.alive).length;
-          if(aliveCount===1){
-            const winnerIdx = state.players.findIndex(pl=>pl.alive);
-            declareWin(winnerIdx, 'last builder standing');
-            return;
-          }
-        }
-      }
-      p = (p+1) % state.numPlayers;
-      loops++;
-    }
-  }
 
   function resetPhaseDeadline(){
     state.turnPhaseDeadline = state.turnTimerSeconds>0 ? (Date.now() + state.turnTimerSeconds*1000) : null;
   }
 
-  function declareWin(playerIdx, reason){
-    state.winner = playerIdx;
-    state.winReason = reason;
-    state.phase = 'gameover';
-    state.turnPhaseDeadline = null;
-    addLog(`${state.players[playerIdx].name} wins — ${reason}.`, true);
+  function play(move){
+    const err = SG.rules.play(R, state, move, R.turn(state));
+    if(err) return err;
+    state.selectedPawnIdx = state.phase==='selectBuild' ? move.pawn : null;
+    state.validMoveTiles = [];
+    state.validBuildTiles = state.phase==='selectBuild' ? R.legalMoves(state).map(m=>({r:m.r, c:m.c})) : [];
+    if(state.phase==='gameover') state.turnPhaseDeadline = null;
+    else if(state.phase!=='placement') resetPhaseDeadline();
+    commit();
   }
+  function placePawn(r,c){ play({t:'place', r, c}); }
+  function moveTo(r,c){ play({t:'move', pawn:state.selectedPawnIdx, r, c}); }
+  function buildAt(r,c){ play({t:'build', r, c}); }
 
   function selectPawn(idx){
-    const p = state.currentPlayer;
-    const moves = validMovesForPawn(p, idx);
+    const moves = validMovesForPawn(state.currentPlayer, idx);
     if(moves.length===0) return;
     state.selectedPawnIdx = idx;
     state.validMoveTiles = moves;
@@ -569,45 +472,6 @@ function renameSeat(idx){
     state.phase = 'selectPawn';
     commit();
   }
-
-  function moveTo(r,c){
-    const p = state.currentPlayer;
-    const idx = state.selectedPawnIdx;
-    const from = state.players[p].pawns[idx];
-    state.board[key(from.r,from.c)].pawn = null;
-    state.board[key(r,c)].pawn = {p, idx};
-    state.players[p].pawns[idx] = {r,c};
-    const newLevel = levelAt(r,c);
-    addLog(`${state.players[p].name} moved pawn ${idx===0?'A':'B'} to ${tileName(r,c)} (storey ${newLevel}).`);
-
-    if(newLevel>=3){
-      declareWin(p, `reached the ${ordinal(newLevel)} storey`);
-      commit();
-      return;
-    }
-    state.movedPos = {r,c};
-    const builds = validBuildTilesFrom(r,c);
-    if(builds.length===0){
-      addLog('No legal tile to build on. Turn passes.');
-      beginTurnCycle((p+1)%state.numPlayers);
-      commit();
-      return;
-    }
-    state.validBuildTiles = builds;
-    state.phase = 'selectBuild';
-    resetPhaseDeadline();
-    commit();
-  }
-
-  function buildAt(r,c){
-    const p = state.currentPlayer;
-    state.board[key(r,c)].level += 1;
-    const newLevel = state.board[key(r,c)].level;
-    addLog(`${state.players[p].name} built storey ${newLevel} at ${tileName(r,c)}${newLevel>=4?' — capped.':''}.`);
-    beginTurnCycle((p+1)%state.numPlayers);
-    commit();
-  }
-
 
   // ======================================================================
   // COMPUTER PLAYER
@@ -739,8 +603,7 @@ function renameSeat(idx){
     if(!t){ return; }
     selectPawn(t.idx);
     moveTo((t.m/5)|0, t.m%5);
-    if(state.phase==='selectBuild' && t.b>=0) buildAt((t.b/5)|0, t.b%5);
-    else if(state.phase==='selectBuild'){ const b = state.validBuildTiles[0]; if(b) buildAt(b.r, b.c); }
+    if(state.phase==='selectBuild' && (t.b<0 || play({t:'build', r:(t.b/5)|0, c:t.b%5}))) play(SG.rules.randomMove(R, state, p));
   }
   const botDrive = SG.bots.driver({
     active: ()=> !simulating && !!state && actorSeat()>=0 && isBotSeat(actorSeat()) && iAmBotHost(),
@@ -752,11 +615,10 @@ function renameSeat(idx){
     game: (levels, n)=>{
       simulating = true; mode = 'local';
       state = freshState(n); state.seatColors = SG.getLocalColors(colorizer.defaults, n);
-      for(let i=0;i<n;i++) state.players.push({color:colorOf(state,i), name:PLAYER_NAMES[i], alive:true, pawns:[null,null]});
+      Object.assign(state, R.setup(n));
+      state.players.forEach((pl,i)=>{ pl.color = colorOf(state,i); pl.name = PLAYER_NAMES[i]; });
       state.seats = []; for(let i=0;i<n;i++) state.seats[i] = 'bot'+i;
       state.botLevels = levels;
-      const seq=[]; for(let round=0; round<2; round++) for(let p=0;p<n;p++) seq.push(p);
-      state.placementSeq = seq; state.placementIndex = 0; state.phase = 'placement';
       let plies = 0;
       try{ while(state.phase!=='gameover' && plies<400){ botPlay(); plies++; } } finally { simulating = false; }
       return {winner: state.winner, plies, over: state.phase==='gameover', reason: state.winReason};
@@ -767,30 +629,14 @@ function renameSeat(idx){
   // Each phase (move, then build) gets its own fresh countdown — time never carries
   // over between them. If a player runs out of time, a random valid action is taken
   // for them so the game keeps moving.
-  function handleMoveTimeout(){
-    const p = state.currentPlayer;
-    const options = [];
-    for(let idx=0; idx<2; idx++){
-      validMovesForPawn(p, idx).forEach(m => options.push({idx, r:m.r, c:m.c}));
-    }
-    if(options.length===0) return; // shouldn't happen — beginTurnCycle already verified a move exists
-    const pick = options[Math.floor(Math.random()*options.length)];
-    addLog(`${state.players[p].name} ran out of time to move — a random move was made.`);
-    state.selectedPawnIdx = pick.idx;
-    moveTo(pick.r, pick.c);
+  function handleTimeout(what){
+    const p = state.currentPlayer, m = SG.rules.randomMove(R, state, p);
+    if(!m) return;   // can't happen: the rules only hand the turn to a player who can move
+    state.log.push({text:`${state.players[p].name} ran out of time to ${what} — a random ${what==='move'?'move was made':'tile was chosen'}.`, win:false});
+    play(m);
   }
-  function handleBuildTimeout(){
-    const p = state.currentPlayer;
-    const builds = state.validBuildTiles || [];
-    if(builds.length===0){
-      beginTurnCycle((p+1)%state.numPlayers);
-      commit();
-      return;
-    }
-    const pick = builds[Math.floor(Math.random()*builds.length)];
-    addLog(`${state.players[p].name} ran out of time to build — a random tile was chosen.`);
-    buildAt(pick.r, pick.c);
-  }
+  function handleMoveTimeout(){ handleTimeout('move'); }
+  function handleBuildTimeout(){ handleTimeout('build'); }
   function checkTurnTimeout(){
     if(!state || !state.turnPhaseDeadline) return;
     if(state.phase!=='selectPawn' && state.phase!=='selectMove' && state.phase!=='selectBuild') return;

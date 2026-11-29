@@ -31,6 +31,7 @@ shared/
   sg.css              shared look (navy/amber theme, chat panel, buttons)
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
+  ascent/logic.js     Ascent's rules in the standard game shape (see below)
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
@@ -41,6 +42,7 @@ shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rem
 manifest.webmanifest  \ makes the site installable ("Add to home screen")
 sw.js                 /  and lets the last pages you saw open offline
 tools/bot-tune.py     self-play tuner for the Gem Merchants computer player
+tools/check-rules.js  plays random games with any logic.js in the standard shape to catch rule bugs
 ```
 
 Everything is plain HTML/CSS/JS with no build step. Change `shared/sg.js` (chat, timer, rooms) or `shared/sg.css` once and every game gets it.
@@ -53,11 +55,50 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 
 ## Adding a new game
 
-1. Copy a small game's folder (e.g. `games/merchants/`) to `games/<new-name>/` and start from its `index.html`.
+1. Copy a small game's folder (e.g. `games/ascent/`) to `games/<new-name>/`. Write the rules in `logic.js` in the [standard game shape](#the-standard-game-shape), and keep `index.html` for the screen.
 2. Keep the three lines in `<head>` that pull in `../../shared/sg.css` and `../../shared/boot.js` (add `data-libs="firebase,three"` if you need 3D).
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
 5. Add a card to `index.html` and a 1312×784 picture in `images/`.
+
+## The standard game shape
+
+Every game's rules can be written the same way: one plain object in the game's `logic.js`, with no DOM, no Firebase, no clock and no player names in it. The page draws the board and sends moves in; the rules say what is allowed and what happens. Because every game answers the same five questions, shared code (turn timers, computer players, tests, and later a game editor) can work with any of them without knowing the rules.
+
+`games/ascent/logic.js` is the first game written this way. Its page now sends every move through it.
+
+```js
+const MyGame = {
+  id: 'mygame', title: 'My Game', minPlayers: 2, maxPlayers: 4,
+
+  setup(n, opts)              // -> state. A brand new game for n players. Plain JSON, so it can go into a Firestore room as is.
+  turn(state)                 // -> seat number whose move it is, or -1 when anyone may act (co-op, real time) or nobody (game over)
+  legalMoves(state, seat)     // -> list of moves that seat may make right now. A move is a small plain object, e.g. {t:'build', r:2, c:3}
+  applyMove(state, move, seat)// changes state in place. Returns an error message, or nothing when it worked
+  winner(state)               // -> null while the game goes on, else {seats:[0], text:'Player 1 wins — reached the 3rd storey.'}
+                              //    seats:[] means nobody won (a draw, or the team lost a co-op game)
+  view(state, seat)           // optional: the part of the state this seat may see, for games with hidden cards or pieces
+  isLegal(state, move, seat)  // optional: for moves that can't all be listed (typing a code). Used instead of searching legalMoves
+};
+```
+
+`shared/sg.js` has the helpers that work with any game in this shape, under `SG.rules`:
+
+| Helper | What it does |
+|---|---|
+| `SG.rules.check(game)` | Throws if one of the five functions is missing. Returns the game, so pages write `const R = SG.rules.check(Ascent)`. |
+| `SG.rules.play(game, state, move, seat)` | The one door every move goes through. Refuses it if the game is over, it isn't that seat's turn, or the move isn't in `legalMoves` (or `isLegal` says no). Otherwise calls `applyMove`. Returns an error message or nothing. |
+| `SG.rules.randomMove(game, state, seat)` | Any legal move. Used when the turn timer runs out, and handy for an Easy computer player. |
+| `SG.rules.playout(game, n, opts, {pick, maxPlies})` | Plays a whole game headless (random moves, or your own `pick`). For tests and for tuning computer players. |
+| `SG.rules.sameMove(a, b)` | Compares two moves by their contents. |
+
+Rules of thumb:
+
+- **Small moves.** One move is one decision a player makes. In Ascent a turn is two moves (`move`, then `build`), each with its own timer.
+- **Rules don't know names or time.** The page adds names and colours to the state after `setup`, and sets timer deadlines after a move. That keeps the rules testable in Node: `require('./games/ascent/logic.js')` works.
+- **The page may keep its own screen-only fields** in the same state (Ascent keeps the picked-up pawn and the highlighted tiles), as long as the rules never depend on them.
+- **Check your rules** with `node tools/check-rules.js games/<name>/logic.js`. It plays 300 random games per player count and fails if a game never ends or a legal move is refused.
+- **The co-op games** on the `backup-before-rollback` branch use the same idea with older names. Their `init(n, opts)` is `setup`, `act(g, action, seat)` is `applyMove`, and `g.over = {win, text}` is what `winner` reports. They can move over by renaming those two, adding `winner`, `turn` (always -1 for the real-time ones) and `legalMoves`, plus `isLegal` where a move is typed in (Lockdown's codes).
 
 ## Running it locally
 
