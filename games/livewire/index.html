@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Wire</title>
+<meta name="description" content="Wire your two sides together before your rival does. A one-minute-to-learn connection game for two.">
+<meta name="theme-color" content="#06080F">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../images/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js" data-libs="firebase"></script>
+<script src="../../shared/sg-table.js"></script>
+<script src="logic.js"></script>
+<script src="ai.js"></script>
+<style>
+  .lw-wrap{position:relative; width:100%; border-radius:22px; overflow:hidden; border:1px solid var(--hair);
+    background:radial-gradient(120% 90% at 50% 0%, #121A33 0%, #080C18 70%);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 70px -28px rgba(0,0,0,.9), 0 0 80px -30px rgba(70,210,240,.35), inset 0 1px 0 rgba(255,255,255,.07);
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;}
+  .lw-wrap::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;
+    background-image:radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size:18px 18px;}
+  .lw-wrap svg{display:block; width:100%; height:auto; position:relative;}
+  .lw-idle{position:absolute; inset:auto 0 14px 0; text-align:center; font-size:12px; color:var(--paper-dim); pointer-events:none;}
+
+  .hx{fill:#101A30; stroke:#22304F; stroke-width:1.2; transition:fill .15s;}
+  .lw.can .hx.empty{cursor:pointer;}
+  .lw.can.mouse .hx.empty:hover{fill:color-mix(in srgb, var(--cur) 28%, #101A30);}
+  .hx.pre{fill:color-mix(in srgb, var(--cur) 34%, #101A30); stroke:var(--cur); stroke-width:2; animation:lwPre 1s ease-in-out infinite;}
+  @keyframes lwPre{50%{stroke-opacity:.35;}}
+
+  .edge{stroke-linecap:round; fill:none; filter:url(#lwGlow);}
+  .edge.turn{animation:lwEdge 1.6s ease-in-out infinite;}
+  @keyframes lwEdge{50%{stroke-opacity:.45;}}
+
+  .wire{stroke-linecap:round; fill:none; opacity:.95;}
+  .wire.new{stroke-dasharray:var(--len); stroke-dashoffset:var(--len); animation:lwDraw .35s .08s ease-out forwards;}
+  @keyframes lwDraw{to{stroke-dashoffset:0;}}
+  .bridge{fill:none; stroke-dasharray:2 5; stroke-linecap:round; opacity:.45;}
+
+  .node{transform-box:fill-box; transform-origin:center;}
+  .node.new{animation:lwDrop .45s cubic-bezier(.2,1.6,.4,1) both;}
+  @keyframes lwDrop{0%{transform:scale(1.9); opacity:0;} 60%{opacity:1;} 100%{transform:scale(1);}}
+  .node .core{fill:rgba(255,255,255,.85);}
+  .ring{fill:none; stroke:#fff; stroke-width:2; transform-box:fill-box; transform-origin:center; animation:lwRing 1.8s ease-out infinite; pointer-events:none;}
+  @keyframes lwRing{0%{transform:scale(.7); opacity:.9;} 100%{transform:scale(1.5); opacity:0;}}
+  .spark{pointer-events:none; transform-box:fill-box; transform-origin:center; animation:lwSpark .5s ease-out forwards;}
+  @keyframes lwSpark{0%{transform:scale(.4); opacity:1;} 100%{transform:scale(2.6); opacity:0;}}
+
+  .flow{fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:6 14; animation:lwFlow .6s linear infinite; filter:url(#lwGlow); pointer-events:none;}
+  @keyframes lwFlow{to{stroke-dashoffset:-20;}}
+  .lit{animation:lwLit 1.2s ease-in-out infinite;}
+  @keyframes lwLit{50%{filter:brightness(1.6) drop-shadow(0 0 6px #fff);}}
+  @media (prefers-reduced-motion:reduce){ .flow,.lit,.ring,.edge.turn,.hx.pre{animation:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Live <span>Wire</span></h1>
+      <p class="tagline">Wire your two sides together before your rival does.</p>
+    </div>
+    <button class="secondary" id="newGameBtn">New game</button>
+  </header>
+  <main>
+    <div class="board-col"><div class="lw-wrap" id="board"></div></div>
+    <div class="panel-col" id="panel"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const L = LiveWire, SQ3 = Math.sqrt(3), NS = 'http://www.w3.org/2000/svg';
+  const boardEl = document.getElementById('board');
+  let svg = null, built = null;              // built = {size, orient, ...geometry}
+  let prev = null;                            // what we drew last time, to animate only what changed
+  let preview = -1, lastPointer = 'mouse';
+
+  // ---------- geometry ----------
+  // Cell (r,c) sits at x = (c + r/2)·w, y = 1.5·r·R before rotating. We turn the whole diamond so it
+  // fills the screen: lying flat on wide screens, standing up on phones.
+  function geometry(n){
+    const wide = boardEl.clientWidth >= 480 || window.innerWidth > window.innerHeight*1.1;   // phones in portrait get the tall diamond
+    const ang = (wide ? -30 : 60) * Math.PI/180, R = 20, w = SQ3*R;
+    const cos = Math.cos(ang), sin = Math.sin(ang);
+    const rot = (x,y)=> [x*cos - y*sin, x*sin + y*cos];
+    const pts = [];
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) pts.push(rot((c + r/2)*w, 1.5*r*R));
+    let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
+    pts.forEach(([x,y])=>{ minX=Math.min(minX,x); maxX=Math.max(maxX,x); minY=Math.min(minY,y); maxY=Math.max(maxY,y); });
+    const pad = R*2.3;
+    const corners = [];
+    for(let k=0;k<6;k++){ const a = (30 + 60*k)*Math.PI/180 + ang; corners.push([Math.cos(a)*R*0.97, Math.sin(a)*R*0.97]); }
+    return {n, wide, R, pts, corners, rot, ang,
+      vb: [minX-pad, minY-pad, (maxX-minX)+2*pad, (maxY-minY)+2*pad]};
+  }
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    if(parent) parent.appendChild(e);
+    return e;
+  }
+
+  function build(n){
+    const g = geometry(n);
+    boardEl.innerHTML = '';
+    svg = el('svg', {viewBox: g.vb.join(' '), class:'lw', role:'img', 'aria-label':'Live Wire board'});
+    svg.style.aspectRatio = (g.vb[2]/g.vb[3]).toFixed(4);     // lets the page lay out the right height straight away
+    boardEl.appendChild(svg);
+    const defs = el('defs', {}, svg);
+    defs.innerHTML = `<filter id="lwGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="lwSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      ${[0,1].map(p=>`<radialGradient id="lwNode${p}" cx="35%" cy="30%" r="75%"><stop offset="0" style="stop-color:#fff;stop-opacity:.9"/><stop offset=".28" style="stop-color:var(--p${p})"/><stop offset="1" style="stop-color:var(--p${p});stop-opacity:.75"/></radialGradient>`).join('')}`;
+    // the four sides: seat 0 owns rows 0 and n-1, seat 1 owns columns 0 and n-1
+    const P = (r,c)=> g.pts[r*n+c];
+    const edgeG = el('g', {}, svg);
+    const sides = [[0, [0,0],[0,n-1], [-1,0]], [0, [n-1,0],[n-1,n-1], [1,0]], [1, [0,0],[n-1,0], [0,-1]], [1, [0,n-1],[n-1,n-1], [0,1]]];
+    g.edges = sides.map(([p, a, b, out])=>{
+      // push the line outward from the board by about one cell
+      const [ax,ay] = P(a[0],a[1]), [bx,by] = P(b[0],b[1]);
+      const mid = P((n-1)/2|0, (n-1)/2|0);
+      const ux = (ax+bx)/2 - mid[0], uy = (ay+by)/2 - mid[1], ul = Math.hypot(ux,uy);
+      const off = g.R*1.55, ox = ux/ul*off, oy = uy/ul*off;
+      const sx = (bx-ax), sy = (by-ay), sl = Math.hypot(sx,sy), shrink = g.R*0.4;
+      const line = el('line', {x1:ax+ox+sx/sl*shrink, y1:ay+oy+sy/sl*shrink, x2:bx+ox-sx/sl*shrink, y2:by+oy-sy/sl*shrink,
+        class:'edge', style:`stroke:var(--p${p})`, 'stroke-width': g.R*0.42}, edgeG);
+      return {p, line};
+    });
+    g.cellG = el('g', {}, svg);
+    g.bridgeG = el('g', {}, svg);
+    g.wireG = el('g', {}, svg);
+    g.nodeG = el('g', {}, svg);
+    g.fxG = el('g', {}, svg);
+    const hexPts = ([x,y])=> g.corners.map(([cx,cy])=> (x+cx).toFixed(1)+','+(y+cy).toFixed(1)).join(' ');
+    g.cells = g.pts.map((pt, i)=> el('polygon', {points: hexPts(pt), class:'hx empty', 'data-i': i}, g.cellG));
+    svg.addEventListener('pointerdown', e=>{ lastPointer = e.pointerType || 'mouse'; svg.classList.toggle('mouse', lastPointer==='mouse'); });
+    svg.addEventListener('click', onClick);
+    built = Object.assign(g, {size:n});
+    prev = null;
+  }
+
+  // ---------- drawing ----------
+  let table = null;
+  function draw(s, ui){
+    const colors = ui.colors;
+    if(!s){
+      // idle: an empty 9×9 board as a backdrop
+      if(!built || built.size!==9 || built.idle!==true){ build(9); built.idle = true; }
+      setColors(colors, -1);
+      built.cells.forEach(c=> c.setAttribute('class','hx'));
+      built.nodeG.innerHTML = ''; built.wireG.innerHTML = ''; built.bridgeG.innerHTML = ''; built.fxG.innerHTML = '';
+      return;
+    }
+    const n = s.size, g0 = geometry(n);
+    if(!built || built.idle || built.size!==n || built.wide!==g0.wide) build(n);
+    const g = built, cells = s.cells, turn = ui.turn, can = ui.myTurn && !ui.over;
+    setColors(colors, turn);
+    svg.classList.toggle('can', can);
+    svg.classList.toggle('mouse', lastPointer==='mouse');
+    if(!can || cells[preview]!==-1) preview = -1;
+    const lit = new Set(s.winPath || []);
+    cells.forEach((v, i)=>{
+      g.cells[i].setAttribute('class', 'hx' + (v<0 ? ' empty' : '') + (i===preview ? ' pre' : ''));
+    });
+    // wires between touching nodes of the same colour
+    const prevCells = prev && prev.size===n ? prev.cells : null;
+    const fresh = new Set(); if(prevCells) cells.forEach((v,i)=>{ if(v>=0 && prevCells[i]!==v) fresh.add(i); });
+    const sig = cells.join()+'|'+s.winner+'|'+turn+'|'+colors.join()+'|'+ui.over;
+    if(prev && prev.sig===sig) return;
+    g.wireG.innerHTML = ''; g.nodeG.innerHTML = ''; g.bridgeG.innerHTML = ''; g.fxG.innerHTML = '';
+    const R = g.R;
+    for(let i=0;i<cells.length;i++){
+      const v = cells[i]; if(v<0) continue;
+      L.neighbors(s, i).forEach(j=>{
+        if(j<=i || cells[j]!==v) return;
+        const [x1,y1] = g.pts[i], [x2,y2] = g.pts[j], len = Math.hypot(x2-x1,y2-y1);
+        el('line', {x1,y1,x2,y2, class:'wire'+((fresh.has(i)||fresh.has(j)) ? ' new' : ''), style:`stroke:var(--p${v});--len:${len.toFixed(1)}`, 'stroke-width':R*0.42}, g.wireG);
+      });
+    }
+    // bridges: two of your nodes with two empty hexes between them are already safely joined — dotted line
+    if(s.winner===null || s.winner===undefined) for(let i=0;i<cells.length;i++){
+      const v = cells[i]; if(v<0) continue;
+      const nb = new Set(L.neighbors(s, i));
+      for(let j=i+1;j<cells.length;j++){
+        if(cells[j]!==v || nb.has(j)) continue;
+        const common = L.neighbors(s, j).filter(k=> nb.has(k));
+        if(common.length===2 && common.every(k=> cells[k]<0)){
+          const [x1,y1] = g.pts[i], [x2,y2] = g.pts[j];
+          el('line', {x1,y1,x2,y2, class:'bridge', style:`stroke:var(--p${v})`, 'stroke-width':R*0.16}, g.bridgeG);
+        }
+      }
+    }
+    // nodes
+    for(let i=0;i<cells.length;i++){
+      const v = cells[i]; if(v<0) continue;
+      const [x,y] = g.pts[i];
+      const node = el('g', {class:'node' + (fresh.has(i) ? ' new' : '') + (lit.has(i) ? ' lit' : '')}, g.nodeG);
+      el('circle', {cx:x, cy:y+R*0.12, r:R*0.66, fill:'rgba(0,0,0,.45)', filter:'url(#lwSoft)'}, node);
+      el('circle', {cx:x, cy:y, r:R*0.64, fill:`url(#lwNode${v})`, stroke:'rgba(255,255,255,.35)', 'stroke-width':1}, node);
+      el('circle', {cx:x, cy:y, r:R*0.2, class:'core'}, node);
+      if(fresh.has(i)) el('circle', {cx:x, cy:y, r:R*0.7, class:'spark', fill:'none', stroke:`var(--p${v})`, 'stroke-width':3}, g.fxG);
+    }
+    if(s.last && !lit.size){ const [x,y] = g.pts[s.last.r*n + s.last.c]; el('circle', {cx:x, cy:y, r:R*0.8, class:'ring'}, g.fxG); }
+    // the winning circuit: current runs from one side to the other
+    if(lit.size){
+      const path = s.winPath.map(i=> g.pts[i].map(v=>v.toFixed(1)).join(',')).join(' ');
+      el('polyline', {points:path, class:'flow', 'stroke-width':R*0.22}, g.fxG);
+    }
+    g.edges.forEach(e=> e.line.setAttribute('class', 'edge' + (!ui.over && e.p===turn ? ' turn' : '') + (lit.size && e.p===s.winner ? ' lit' : '')));
+    prev = {size:n, cells: cells.slice(), sig};
+  }
+  function setColors(colors, turn){
+    if(!svg) return;
+    svg.style.setProperty('--p0', colors[0]); svg.style.setProperty('--p1', colors[1]);
+    svg.style.setProperty('--cur', turn>=0 ? colors[turn] : 'transparent');
+  }
+
+  function onClick(e){
+    const t = e.target.closest && e.target.closest('[data-i]');
+    if(!t || !table || !table.myTurn || table.over) return;
+    const s = table.state, i = +t.getAttribute('data-i');
+    if(s.cells[i]!==-1) return;
+    // on touch screens the first tap only previews, so a fat finger never costs you the game
+    if(lastPointer!=='mouse' && preview!==i){
+      preview = i;
+      built.cells.forEach((c,k)=> c.classList.toggle('pre', k===i));
+      SG.tone(700, .05, 'sine', .04);
+      table.render();
+      return;
+    }
+    preview = -1;
+    table.act({t:'place', r:(i/s.size)|0, c:i%s.size});
+  }
+
+  // ---------- sound ----------
+  function sound(s, move, seat){
+    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); return; }
+    const base = seat===0 ? 392 : 523;
+    SG.tone(base, .09, 'triangle', .08); SG.tone(base*1.5, .12, 'sine', .05, .05);
+    SG.noise(.07, .05, 0, 3000);
+    if(s.winner!==null && s.winner!==undefined){
+      SG.noise(.4, .06, .1, 1500);
+      [0,1,2,3,4].forEach(k=> SG.tone(200+k*120, .12, 'square', .03, .1+k*.06, 900+k*200));
+    }
+    if(SG.vibrate) SG.vibrate(12);
+  }
+
+  table = SG.table({
+    game: L, id:'livewire', rooms:'wireRooms',
+    colors: ['#F5B342','#46D2F0'],
+    sides: ['moves first','may swap'],
+    options: [{key:'size', label:'Board size', choices:[[7,'7×7 · blitz'],[9,'9×9 · classic'],[11,'11×11 · epic']], def:9}],
+    panel: document.getElementById('panel'),
+    howto: `<p><b>Goal:</b> join your two glowing sides of the board with an unbroken chain of your nodes.</p>
+      <p><b>Your turn:</b> place one node on any empty hex. That's it. Nodes never move and are never captured.</p>
+      <p><b>No draws:</b> the hex grid can't fill up without someone getting through, so every game has a winner.</p>
+      <p><b>Swap:</b> going first is an edge, so after the very first node the second player may <i>swap</i> and take it as their own (mirrored to point their way). So open with something fair!</p>
+      <p><b>Tip:</b> two of your nodes with two empty hexes between them (dotted line) are already joined: if your rival takes one gap, take the other.</p>`,
+    draw, sound,
+    instruction: (s, ui)=>{
+      const sw = s.moveCount===1 && !s.swapped;
+      const tap = lastPointer==='mouse' ? 'Click an empty hex' : (preview>=0 ? 'Tap the glowing hex again to place it, or pick another' : 'Tap an empty hex');
+      return sw ? `${tap}, or press Swap to take the opening node as yours.` : `${tap} to place a node. Join your two glowing sides.`;
+    },
+    actions: (s)=> (s.moveCount===1 && !s.swapped) ? [{label:'⇄ Swap — take that node', move:{t:'swap'}, secondary:true}] : [],
+    status: (s, i)=>{
+      const count = s.cells.filter(v=> v===i).length;
+      return (i===0 ? 'first' : 'second') + ' · ' + count + ' node' + (count===1 ? '' : 's');
+    },
+    result: (s, ui)=> ({title: `${ui.name(s.winner)} closes the circuit`, text: `Connected side to side in ${s.moveCount} moves${s.swapped ? ' (after a swap)' : ''}.`}),
+    bot: (s, level)=> LiveWireAI.choose(s, level)
+  });
+})();
+</script>
+</body>
+</html>

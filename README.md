@@ -10,6 +10,8 @@ Board games you can play in your browser — no installs, no sign-ups. Make a ro
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
+| 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
 | 💎 | **[Gem Merchants](games/merchants/)** | 2–4 | Collect gems, buy cards that make your next purchases cheaper, and attract nobles. First to 15 prestige triggers the final round. |
 | 🗼 | **[Ascent](games/ascent/)** | 2–3 | Climb three storeys or be the last builder standing. Move, build, and out-think your rivals on a 3D tower board. |
 | 🌿 | **[Hedgerow](games/hedgerow/)** | 2–4 | Race your pawn across the garden — or drag hedges onto the board to slow everyone else down. You can never trap a player completely. |
@@ -32,12 +34,14 @@ shared/
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
+  livewire/  embers/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
 ```
 
 ```
+shared/sg-table.js    the whole table around a board for standard-shape games: menus, rooms, lobby, seats, timer, bots, rematch
 shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rematch vote, stats, app install
 manifest.webmanifest  \ makes the site installable ("Add to home screen")
 sw.js                 /  and lets the last pages you saw open offline
@@ -54,6 +58,10 @@ Shared by every game: chat with GIFs, the per-turn timer picker and countdown, r
 Per game: the rules, the board drawing, and anything unusual — Tempo has its own chess clock (not the turn timer), and Colonist keeps trade offers and move lines in the chat panel next to player messages.
 
 ## Adding a new game
+
+**The quick way (two-player games):** write `logic.js` in the standard shape, then make an `index.html` that loads `../../shared/sg-table.js` and calls `SG.table({...})` with your rules, a `draw(state, ui)` function and a `bot(state, level)` function. The table brings the menus, same-device setup, online rooms and lobby, seats and colours, the turn timer, computer players, rematch and the log. Live Wire and Embers are built this way; read the comment at the top of `shared/sg-table.js`.
+
+**By hand:**
 
 1. Copy a small game's folder (e.g. `games/ascent/`) to `games/<new-name>/`. Write the rules in `logic.js` in the [standard game shape](#the-standard-game-shape), and keep `index.html` for the screen.
 2. Keep the three lines in `<head>` that pull in `../../shared/sg.css` and `../../shared/boot.js` (add `data-libs="firebase,three"` if you need 3D).
@@ -113,7 +121,7 @@ See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version: paste your config int
 Some of these games are inspired by well-known board games. They're fan-made, free, unofficial projects and aren't affiliated with or endorsed by the original publishers. If you're a rights holder and want something changed, please open an issue.
 
 
-## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent)
+## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers)
 
 Pick **Easy / Normal / Hard** under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
 
@@ -134,6 +142,13 @@ The same Easy / Normal / Hard picker exists in **Hedgerow**, **Ghosts** and **As
 | Hedgerow | 100% | 80% |
 | Ghosts | 75% | 68% (Hard vs Easy 94%) |
 | Ascent | 100% | 85% |
+
+**Live Wire** uses Monte-Carlo tree search instead of a hand-written score: it plays thousands of quick random games from the position (Normal and Hard mend broken bridges inside those games, which makes them far more realistic) and picks the hex that wins most. Easy thinks for a moment, Normal for under a second, Hard up to about two seconds and also answers attacks on its bridges at once. **Embers** scores every whole turn (slide + burn) by territory (which squares each side reaches first), mobility and boxed-in pieces; Hard also checks your best reply to its top ten turns. Measured self-play on the classic boards (`games/*/ai.js` run headless in Node):
+
+| Game | Normal vs Easy | Hard vs Normal |
+|---|---|---|
+| Live Wire (9×9) | 80% | 85% |
+| Embers (8×8) | 90% | 100% (6 games) |
 
 In Ghosts the computer arranges and plays its own ghosts, but it never reads yours; it only sees what a human opponent would see.
 
