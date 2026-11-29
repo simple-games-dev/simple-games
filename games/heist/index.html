@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Honor Among Thieves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="logic.js"></script>
+<style>
+  :root{ --gold:#F5C451; --deal:#3FD9A0; --nodeal:#F0614F; --cross:#B98CE0; }
+  .board-col{max-width:600px;}
+  .hideout{position:relative; width:100%; aspect-ratio:1/0.95; border-radius:var(--radius-md); overflow:hidden; border:1px solid var(--hair);
+    background:radial-gradient(90% 70% at 50% 45%, #1d1a2a 0%, #0b0a12 75%);
+    box-shadow:0 30px 70px -28px rgba(0,0,0,.95), 0 0 80px -30px rgba(185,140,224,.35), inset 0 1px 0 rgba(255,255,255,.06);}
+  .lamp{position:absolute; left:50%; top:-8%; width:80%; height:75%; transform:translateX(-50%); pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,214,140,.22), rgba(255,214,140,.05) 60%, transparent 75%); animation:sway 6s ease-in-out infinite; transform-origin:50% 0;}
+  @keyframes sway{0%,100%{transform:translateX(-50%) rotate(-2deg);} 50%{transform:translateX(-50%) rotate(2deg);}}
+  .smoke{position:absolute; inset:0; pointer-events:none; opacity:.25; background:
+    radial-gradient(40% 20% at 20% 30%, rgba(255,255,255,.06), transparent 70%), radial-gradient(35% 18% at 80% 60%, rgba(255,255,255,.05), transparent 70%);
+    animation:smoke 18s linear infinite alternate;}
+  @keyframes smoke{to{transform:translateX(4%) translateY(-3%);}}
+  .tbl{position:absolute; left:12%; right:12%; top:20%; bottom:16%; border-radius:28px;
+    background:linear-gradient(160deg,#3a2a1e,#24170f); box-shadow:0 0 0 8px #15100b, 0 28px 40px rgba(0,0,0,.7), inset 0 0 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);}
+  .tbl::before{content:""; position:absolute; inset:7%; border-radius:18px; background:radial-gradient(ellipse at 50% 40%, #234138, #142722 80%); box-shadow:inset 0 0 30px rgba(0,0,0,.6);}
+  .jobs{position:absolute; left:10px; right:10px; top:10px; display:flex; gap:5px; justify-content:center; flex-wrap:wrap; z-index:5;}
+  .jobs .j{font:600 11px 'Space Grotesk',sans-serif; padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--hair); color:var(--paper-dim); white-space:nowrap;}
+  .jobs .j.now{background:rgba(245,196,81,.16); border-color:rgba(245,196,81,.6); color:#fff; box-shadow:0 0 14px -2px rgba(245,196,81,.6);}
+  .jobs .j.done{opacity:.35; text-decoration:line-through;}
+  .center{position:absolute; left:50%; top:57%; transform:translate(-50%,-50%); width:52%; text-align:center; z-index:3;}
+  .jobcard{display:inline-block; padding:12px 16px 10px; border-radius:14px; background:linear-gradient(170deg,#f6ecd2,#d9c9a0); color:#2b2114; box-shadow:0 12px 26px rgba(0,0,0,.55); transform:rotate(-2deg); min-width:150px;}
+  .jobcard.pop{animation:pop .5s var(--ease);}
+  @keyframes pop{0%{transform:rotate(-12deg) scale(.5); opacity:0;} 70%{transform:rotate(1deg) scale(1.06);} 100%{transform:rotate(-2deg) scale(1); opacity:1;}}
+  .jobcard .ic{font-size:34px; line-height:1.1;}
+  .jobcard .nm{font:700 14px 'Space Grotesk',sans-serif; margin:2px 0 4px;}
+  .jobcard .loot{font:800 26px/1 'Space Grotesk',sans-serif; color:#8a5a00;}
+  .jobcard .loot small{font-size:12px; font-weight:600; color:#6b5532;}
+  .heat{display:flex; gap:4px; justify-content:center; margin-top:6px;}
+  .heat i{width:9px; height:9px; border-radius:50%; background:rgba(0,0,0,.18);}
+  .heat i.on{background:#e0483e; box-shadow:0 0 6px #e0483e;}
+  .status{margin-top:10px; font-size:12.5px; color:rgba(255,255,255,.8); text-shadow:0 2px 6px #000;}
+  .seat{position:absolute; transform:translate(-50%,-50%); width:clamp(80px,22%,120px); text-align:center; z-index:4;}
+  .seat .av{width:46px; height:46px; margin:0 auto 4px; border-radius:50%; display:flex; align-items:center; justify-content:center; font:700 18px 'Space Grotesk',sans-serif; color:#0b0e1a; position:relative; box-shadow:0 0 0 3px rgba(0,0,0,.4), 0 6px 14px rgba(0,0,0,.55);}
+  .seat.boss .av::before{content:"🎩"; position:absolute; top:-20px; left:50%; transform:translateX(-50%) rotate(-8deg); font-size:24px; filter:drop-shadow(0 3px 3px rgba(0,0,0,.6));}
+  .seat.turn .av{animation:turnglow 1.3s ease-in-out infinite;}
+  @keyframes turnglow{0%,100%{box-shadow:0 0 0 3px #fff, 0 0 18px 4px var(--c);} 50%{box-shadow:0 0 0 3px #fff, 0 0 30px 10px var(--c);}}
+  .seat .nm{font:600 12px 'Space Grotesk',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 6px rgba(0,0,0,.9);}
+  .seat .gold{font:700 12px 'Space Grotesk',sans-serif; color:var(--gold); margin-top:1px;}
+  .seat .share{position:absolute; left:50%; top:-14px; transform:translate(-50%,-100%); padding:3px 9px; border-radius:10px; font:800 14px 'Space Grotesk',sans-serif; background:var(--gold); color:#3b2600; box-shadow:0 6px 14px rgba(0,0,0,.5); animation:pop2 .35s var(--ease); white-space:nowrap;}
+  .seat .share.zero{background:#3a3f55; color:#c9cde0;}
+  .seat .share.draft{background:transparent; color:var(--gold); border:1.5px dashed var(--gold);}
+  @keyframes pop2{from{transform:translate(-50%,-80%) scale(.4); opacity:0;} to{transform:translate(-50%,-100%) scale(1); opacity:1;}}
+  .seat .vc{position:absolute; right:-6px; top:-4px; width:24px; height:32px; border-radius:5px; font-size:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.6); transform-style:preserve-3d;}
+  .seat .vc.back{background:repeating-linear-gradient(45deg,#3a2f5a,#3a2f5a 4px,#2a2244 4px,#2a2244 8px); border:1px solid rgba(255,255,255,.2); animation:pop2b .3s;}
+  .seat .vc.wait{background:#1e2440; border:1px dashed rgba(255,255,255,.25); color:rgba(255,255,255,.5); font-size:11px;}
+  .seat .vc.yes{background:var(--deal); animation:flip .5s both;} .seat .vc.no{background:var(--nodeal); animation:flip .5s both;} .seat .vc.cross{background:var(--cross); animation:flip .5s both;}
+  @keyframes flip{from{transform:rotateY(180deg); opacity:.3;} to{transform:rotateY(0); opacity:1;}}
+  @keyframes pop2b{from{transform:scale(.3);} to{transform:scale(1);}}
+  .seat .delta{position:absolute; left:50%; top:4px; transform:translateX(-50%); font:800 20px 'Space Grotesk',sans-serif; color:var(--gold); animation:floatup 2.2s ease-out forwards; pointer-events:none; text-shadow:0 2px 8px #000;}
+  .seat .delta.stab{color:var(--cross);}
+  @keyframes floatup{0%{opacity:0; transform:translate(-50%,10px) scale(.6);} 20%{opacity:1; transform:translate(-50%,-6px) scale(1.2);} 100%{opacity:0; transform:translate(-50%,-50px) scale(1);}}
+  .seat .think{position:absolute; left:-6px; top:-4px; background:#1e2440; border:1px solid var(--hair); border-radius:10px; padding:1px 6px; font-size:11px;}
+  .seat .think b{display:inline-block; animation:dots 1.2s infinite;} .seat .think b:nth-child(2){animation-delay:.2s;} .seat .think b:nth-child(3){animation-delay:.4s;}
+  @keyframes dots{0%,100%{opacity:.2;} 50%{opacity:1;}}
+  .banner{position:absolute; left:50%; top:57%; transform:translate(-50%,-50%); z-index:7; text-align:center; width:min(80%,360px); padding:14px 16px; border-radius:16px;
+    background:rgba(8,8,16,.9); border:1px solid var(--hair); box-shadow:0 20px 50px rgba(0,0,0,.6); animation:stamp .45s var(--ease); cursor:pointer;}
+  .banner h3{margin:0; font:800 32px 'Space Grotesk',sans-serif; letter-spacing:1px;}
+  .banner p{margin:6px 0 0; font-size:13px; color:rgba(255,255,255,.85); line-height:1.45;}
+  .banner.deal{border-color:rgba(63,217,160,.6);} .banner.deal h3{color:var(--deal);}
+  .banner.nodeal{border-color:rgba(240,97,79,.6);} .banner.nodeal h3{color:var(--nodeal);}
+  .banner.bust{border-color:rgba(185,140,224,.7);} .banner.bust h3{color:var(--cross);}
+  @keyframes stamp{0%{transform:translate(-50%,-50%) scale(1.8) rotate(-6deg); opacity:0;} 60%{transform:translate(-50%,-50%) scale(.95) rotate(1deg); opacity:1;} 100%{transform:translate(-50%,-50%) scale(1);}}
+  .tray{margin-top:14px; padding:14px; border-radius:var(--radius-md); border:1px solid var(--hair); background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.01)), var(--panel-glass);}
+  .secrets{display:flex; gap:10px; margin-bottom:12px;}
+  .secret{flex:1; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.25); border:1px solid var(--hair); font-size:12.5px; line-height:1.4; position:relative; overflow:hidden;}
+  .secret b{display:block; font:700 11px 'Space Grotesk',sans-serif; letter-spacing:1.3px; text-transform:uppercase; color:var(--paper-dim); margin-bottom:3px;}
+  .secret .big{font:700 15px 'Space Grotesk',sans-serif;}
+  .secret.knife.used{opacity:.45;}
+  .secret::after{content:"TOP SECRET"; position:absolute; right:-24px; top:12px; transform:rotate(30deg); font:800 8px 'Space Grotesk',sans-serif; letter-spacing:1px; color:rgba(240,97,79,.5); border:1px solid rgba(240,97,79,.4); padding:1px 26px;}
+  .secret.knife::after{content:none;}
+  .tray h3{margin:0 0 8px; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--paper-dim); display:flex; justify-content:space-between;}
+  .split-row{display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:10px; background:rgba(255,255,255,.03); margin-top:5px;}
+  .split-row .chip{width:12px; height:12px;} .split-row .nm{flex:1; font-size:14px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .split-row .g{font-size:11px; color:var(--paper-dim);}
+  .split-row button{width:34px; height:34px; padding:0; border-radius:50%; font-size:18px;}
+  .split-row .amt{min-width:30px; text-align:center; font:700 18px 'Space Grotesk',sans-serif; color:var(--gold);}
+  .left{display:flex; justify-content:space-between; align-items:center; margin:10px 2px 8px; font-size:13px; color:var(--paper-dim);}
+  .left b{color:#fff; font:700 16px 'Space Grotesk',sans-serif;}
+  .presets{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;} .presets button{flex:1; padding:7px 6px; font-size:12px;}
+  .vote-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px;}
+  .vcard{padding:14px 8px 12px; border-radius:14px; border:2px solid transparent; text-align:center; cursor:pointer; color:#fff; transition:transform .15s var(--ease), box-shadow .2s;}
+  .vcard:hover{transform:translateY(-3px);}
+  .vcard .e{font-size:30px; display:block;} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
+  .vcard.yes{background:linear-gradient(170deg,#2fbf8b,#1c7d5b);} .vcard.no{background:linear-gradient(170deg,#e65a4b,#a73a30);} .vcard.cross{background:linear-gradient(170deg,#9f72d6,#6a45a8);}
+  .yourshare{text-align:center; margin:0 0 12px; font-size:14px;} .yourshare b{font:800 26px 'Space Grotesk',sans-serif; color:var(--gold); vertical-align:middle; margin:0 4px;}
+  .waitline{text-align:center; font-size:13px; color:var(--paper-dim); padding:6px 0;}
+  .crew .row{display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--hair); font-size:13.5px;}
+  .crew .row:last-child{border-bottom:0;} .crew .chip{width:12px; height:12px;} .crew .gold{margin-left:auto; color:var(--gold); font:700 14px 'Space Grotesk',sans-serif;}
+  .crew .tag{font-size:10.5px; padding:1px 6px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--paper-dim);}
+  .idle{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:6; text-align:center; padding:20px;}
+  .idle .big{font-size:52px; animation:bob 3s ease-in-out infinite;} @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg);} 50%{transform:translateY(-8px) rotate(4deg);}}
+  .idle h3{margin:0; font:700 22px 'Space Grotesk',sans-serif;} .idle p{margin:0; color:rgba(255,255,255,.7); font-size:13.5px; max-width:310px;}
+  .res{width:100%; border-collapse:collapse; font-size:13px;} .res td,.res th{padding:6px 4px; border-bottom:1px solid var(--hair); text-align:right;} .res td:first-child,.res th:first-child{text-align:left;}
+  .res th{font:600 10.5px 'Space Grotesk',sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--paper-dim);} .res .tot{font:800 15px 'Space Grotesk',sans-serif; color:var(--gold);}
+  @media (max-width:640px){
+    .seat .av{width:36px; height:36px; font-size:14px;} .seat .nm{font-size:11px;} .seat .gold{font-size:11px;}
+    .seat .share{font-size:12px; padding:2px 7px; top:-8px;} .seat .vc{width:20px; height:27px; font-size:12px;}
+    .hideout{aspect-ratio:1/1.25;} .tbl{top:18%; bottom:13%; left:8%; right:8%;}
+    .jobs .j{font-size:10px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px;}
+    .jobcard{min-width:118px; padding:9px 12px 8px;} .jobcard .ic{font-size:26px;} .jobcard .loot{font-size:22px;}
+    .secret{font-size:11.5px; padding:8px 10px;} .secret .big{font-size:14px;} .secret::after{display:none;}
+    .vcard{padding:10px 6px;} .vcard .e{font-size:24px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Honor Among <span>Thieves</span></h1>
+      <p class="tagline">Pull the job, split the loot, and keep one hand on your knife.</p>
+    </div>
+    <button class="secondary" id="newGameBtn">New game</button>
+  </header>
+
+  <main>
+    <div class="board-col">
+      <div class="hideout" id="tblStage"><div class="lamp"></div><div class="smoke"></div><div class="tbl"></div><div class="jobs" id="jobs"></div><div id="seats"></div><div class="center" id="center"></div><div id="bannerBox"></div><div id="idleBox"></div></div>
+      <div class="tray hidden" id="tray"></div>
+    </div>
+
+    <div class="panel-col" id="tblSide">
+      <div class="card hidden" id="turnCard">
+        <h2 id="turnLabel">Job 1</h2>
+        <div class="turn-row"><div class="chip" id="turnChip"></div><div class="turn-name" id="turnName"></div><div class="turn-timer hidden" id="turnTimer"></div></div>
+        <p class="turn-instruction" id="turnInstr"></p>
+      </div>
+      <div class="card hidden crew" id="crewCard"><h2>The crew</h2><div id="crew"></div></div>
+      <div class="card hidden" id="logCard"><h2>Word on the street</h2><div class="log" id="log"></div></div>
+      <div class="card">
+        <details>
+          <summary>How to play</summary>
+          <p>You're a crew of thieves pulling a string of jobs. Each job has a pile of loot, and the <b>Boss</b> 🎩 decides how to split it among <b>everyone</b>.</p>
+          <p>Then the whole crew votes in secret, all at once: <b>Deal</b> or <b>No deal</b>. At least half the crew (the Boss counts) must say Deal.</p>
+          <p><b>No deal?</b> The heat rises: the loot shrinks by 2 and the next thief becomes Boss for the same job.</p>
+          <p><b>Double-cross 🗡️</b> (once per game): counts as a Deal vote, but you steal 3 gold from the Boss's cut. If two or more thieves double-cross the same deal, the cops raid the hideout and <b>nobody</b> gets paid.</p>
+          <p><b>Secret grudge:</b> you have a rival only you know about. End the game with more gold than them and earn +4.</p>
+          <p>After the last job (always The Big One, 18 gold), the richest thief wins. Use the chat to haggle, promise and betray.</p>
+        </details>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  const H = Heist, esc = SG.escapeHtml;
+  const $ = id=>document.getElementById(id);
+  let lastCtx = null, draft = null, draftKey = null, draftTimer = null;
+  let bannerUntil = 0, lastShown = null, lastJobKey = null, lastMoves = -1, myVoteSent = null;
+
+  const table = SG.table({
+    R: H, collection: 'heistRooms', countWord: 'thieves', defaultCount: 5,
+    colors: ['#F0614F','#3FD9A0','#F5B342','#7B86FF','#E077B0','#46D2F0'],
+    botNames: ['Lucky Lou 🤖','Velvet Vic 🤖','Knuckles 🤖','The Professor 🤖','Fingers 🤖','Big Mo 🤖'],
+    botDelay: 1300,
+    paused: ()=> Date.now() < bannerUntil,
+    render, idle, result,
+    tick(){ if(bannerUntil && Date.now() > bannerUntil){ bannerUntil = 0; $('bannerBox').innerHTML = ''; table.render(); } }
+  });
+
+  function idle(stage, info){
+    ['seats','center','jobs','bannerBox'].forEach(id=> $(id).innerHTML = '');
+    const lobby = info.room && info.room.phase==='lobby';
+    $('idleBox').innerHTML = `<div class="idle"><div class="big">💼</div><h3>${lobby ? 'Assembling the crew…' : 'The city sleeps. You don\'t.'}</h3>
+      <p>${lobby ? 'Pick seats on the right. Empty chairs get a computer crook.' : 'A game of greed, promises and betrayal for 3–6 thieves. Best with friends and a busy chat.'}</p></div>`;
+  }
+
+  function seatPos(i, n, base){
+    const a = Math.PI/2 + (i - base) * 2*Math.PI/n, narrow = window.innerWidth <= 640;
+    return narrow ? {x: 50 + 39*Math.cos(a), y: 55 + 36*Math.sin(a)} : {x: 50 + 40*Math.cos(a), y: 56 + 34*Math.sin(a)};
+  }
+  const initial = s=> esc((s||'?').replace(/[^\p{L}\p{N}]/gu,'').charAt(0).toUpperCase() || '?');
+  const lastKey = (c, l)=> l ? c.room.gamesPlayed+':'+l.job+':'+l.loot+':'+l.votes.join('')+':'+l.boss : null;
+
+  function render(c){
+    lastCtx = c;
+    ['turnCard','crewCard','logCard','tray'].forEach(id=> $(id).classList.toggle('hidden', !c));
+    if(!c) return;
+    $('idleBox').innerHTML = '';
+    const v = c.view, n = c.n, me = c.viewer, base = me>=0 ? me : 0;
+    // a vote was just revealed
+    const lk = lastKey(c, v.last);
+    let fresh = false;
+    if(lk && lk!==lastShown){ fresh = lastMoves>=0; lastShown = lk; if(fresh) showBanner(c, v.last); }
+    const banner = Date.now() < bannerUntil ? v.last : null;
+    // the live draft (online, while the Boss is fiddling)
+    const rd = c.room.draft;
+    const liveDraft = v.phase==='propose' && rd && rd.k===c.room.gamesPlayed+':'+c.moves && rd.split && rd.split.length===n ? rd.split : null;
+    // jobs strip
+    $('jobs').innerHTML = v.jobs.map((j,i)=>`<span class="j ${i===v.job && v.phase!=='over'?'now':''} ${i<v.job?'done':''}">${j.icon} ${j.value}</span>`).join('');
+    // seats
+    let sh = '';
+    for(let i=0;i<n;i++){
+      const pos = seatPos(i, n, base), col = c.colors[i];
+      const cls = ['seat'];
+      if(v.phase!=='over' && i===v.boss && !banner) cls.push('boss');
+      if(banner && i===banner.boss) cls.push('boss');
+      const acting = !banner && v.phase!=='over' && c.pending.indexOf(i)!==-1;
+      if(acting && v.phase==='propose') cls.push('turn');
+      let share = '';
+      if(banner){ const amt = banner.split[i]; share = `<div class="share ${amt?'':'zero'}">${amt}</div>`; }
+      else if(v.phase==='vote') share = `<div class="share ${v.split[i]?'':'zero'}">${v.split[i]}</div>`;
+      else if(liveDraft && c.mySeat!==v.boss) share = `<div class="share draft">${liveDraft[i]}</div>`;
+      let vc = '';
+      if(banner){ const x = banner.votes[i]; vc = `<div class="vc ${x}" style="animation-delay:${i*0.12}s">${x==='yes'?'🤝':x==='no'?'✋':'🗡️'}</div>`; }
+      else if(v.phase==='vote'){ const x = v.votes[i]; vc = x===null ? '<div class="vc wait">…</div>' : (i===me ? `<div class="vc ${x}">${x==='yes'?'🤝':x==='no'?'✋':'🗡️'}</div>` : '<div class="vc back"></div>'); }
+      const thinking = acting && c.isBot(i) ? '<div class="think"><b>•</b><b>•</b><b>•</b></div>' : '';
+      let delta = '';
+      if(banner && fresh && banner.passed && !banner.bust && banner.paid && banner.paid[i]) delta = `<div class="delta ${banner.crosser===i?'stab':''}" style="animation-delay:${1.0+i*0.08}s; opacity:0">+${banner.paid[i]}</div>`;
+      sh += `<div class="${cls.join(' ')}" style="left:${pos.x}%; top:${pos.y}%; --c:${col}">${share}<div class="av" style="background:${col}">${initial(c.names[i])}${thinking}${vc}</div>
+        <div class="nm">${esc(c.names[i])}${i===me?' (you)':''}</div><div class="gold">💰 ${v.gold[i]}</div>${delta}</div>`;
+    }
+    $('seats').innerHTML = sh;
+    // centre
+    if(banner){
+      $('center').innerHTML = '';
+    } else if(v.phase==='over'){
+      $('center').innerHTML = `<div class="jobcard"><div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
+    } else {
+      const j = v.jobs[v.job], jk = c.room.gamesPlayed+':'+v.job;
+      let heat = ''; const maxTries = Math.ceil(j.value / H.HEAT); for(let k=0;k<Math.min(8,maxTries);k++) heat += `<i class="${k<v.tries?'on':''}"></i>`;
+      const st = v.phase==='propose'
+        ? (c.canAct(v.boss) ? 'You are the Boss. Split the loot below.' : esc(c.names[v.boss])+' is planning the split…')
+        : `Vote! ${H.need(n)} of ${n} must say Deal · ${v.votes.filter(x=>x!==null).length}/${n} in`;
+      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}"><div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
+      if(jk!==lastJobKey && lastJobKey!==null) table.sound('flip');
+      lastJobKey = jk;
+    }
+    renderTray(c, v, me, banner);
+    renderSide(c, v, me);
+    lastMoves = c.moves;
+  }
+
+  function showBanner(c, l){
+    bannerUntil = Date.now() + 4300;
+    table.sound('drum');
+    const nm = c.names;
+    let cls, title;
+    if(l.bust){ cls = 'bust'; title = '🚨 BUSTED'; }
+    else if(l.passed){ cls = 'deal'; title = '🤝 DEAL'; }
+    else { cls = 'nodeal'; title = '✋ NO DEAL'; }
+    const box = $('bannerBox');
+    box.innerHTML = '';
+    setTimeout(()=>{
+      if(Date.now() > bannerUntil) return;
+      box.innerHTML = `<div class="banner ${cls}"><h3>${title}</h3><p>${esc(l.text)}</p></div>`;
+      box.onclick = ()=>{ bannerUntil = 1; };
+      const me = c.viewer;
+      if(l.bust) table.sound('gasp');
+      else if(l.passed){ table.sound('coins'); if(l.crosser>=0) setTimeout(()=>table.sound('slam'), 300); }
+      else table.sound('bad');
+      if(me>=0 && l.crosser>=0 && l.boss===me) SG.vibrate([60,40,120]);
+    }, 900);
+  }
+
+  // ---------- my panel ----------
+  function renderTray(c, v, me, banner){
+    const tray = $('tray');
+    if(me<0){
+      tray.innerHTML = `<div class="waitline">${c.mode==='online' ? '👀 Spectating. Only seated thieves see their secrets.' : 'Hands off the table. The next thief is up.'}</div>`;
+      return;
+    }
+    const g = v.grudge[me];
+    let h = `<div class="secrets"><div class="secret"><b>Your grudge</b><span class="big" style="color:${c.colors[g]}">${esc(c.names[g])}</span><br>End with more gold than them: +${H.GRUDGE_BONUS}</div>
+      <div class="secret knife ${v.crossUsed[me]?'used':''}"><b>Double-cross</b><span class="big">${v.crossUsed[me] ? 'Used 🗡️' : 'Ready 🗡️'}</span><br>${v.crossUsed[me] ? 'Your knife is spent.' : 'Steal 3 from the Boss, once.'}</div></div>`;
+    if(v.phase==='over'){ tray.innerHTML = h; return; }
+    if(banner){ tray.innerHTML = h + '<div class="waitline">The votes are in…</div>'; return; }
+    if(v.phase==='propose' && c.canAct(me)){
+      const key = c.room.gamesPlayed+':'+c.moves;
+      if(draftKey!==key){ draftKey = key; draft = evenSplit(v, me); }
+      const left = v.loot - draft.reduce((a,b)=>a+b,0);
+      h += `<h3><span>Your plan for ${v.loot} gold</span><span>${H.need(c.n)} Deal votes needed</span></h3>
+        <div class="presets"><button class="secondary" data-pre="even">Even split</button><button class="secondary" data-pre="min">Just enough</button><button class="secondary" data-pre="all">All mine</button><button class="secondary" data-pre="clear">Clear</button></div>`;
+      for(let i=0;i<c.n;i++){
+        h += `<div class="split-row"><span class="chip" style="background:${c.colors[i]}"></span><span class="nm">${esc(c.names[i])}${i===me?' (you)':''} <span class="g">💰${v.gold[i]}</span></span>
+          <button class="secondary" data-d="-1" data-i="${i}" ${draft[i]<=0?'disabled':''}>−</button><span class="amt">${draft[i]}</span><button class="secondary" data-d="1" data-i="${i}" ${left<=0?'disabled':''}>+</button></div>`;
+      }
+      h += `<div class="left"><span>Left to hand out</span><b>${left}</b></div><button id="pitchBtn" style="width:100%" ${left!==0?'disabled':''}>${left===0?'Pitch the plan':'Hand out every coin first'}</button>`;
+      tray.innerHTML = h;
+      return;
+    }
+    if(v.phase==='vote'){
+      const mine = v.votes[me];
+      if(mine===null && c.canAct(me)){
+        const opts = H.voteOptions(v, me), share = v.split[me], bossCut = v.split[v.boss];
+        h += `<p class="yourshare">${me===v.boss ? 'Your own plan. You get' : esc(c.names[v.boss])+' offers you'}<b>${share}</b>gold</p><div class="vote-cards">
+          <div class="vcard yes" role="button" data-v="yes"><span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
+          <div class="vcard no" role="button" data-v="no"><span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
+          ${opts.includes('cross') ? `<div class="vcard cross" role="button" data-v="cross"><span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
+      } else {
+        const waiting = v.votes.filter(x=>x===null).length;
+        h += `<div class="waitline">${mine ? 'Your vote is in: <b>'+(mine==='yes'?'Deal 🤝':mine==='no'?'No deal ✋':'Double-cross 🗡️')+'</b>. ' : ''}Waiting for ${waiting} more…</div>`;
+      }
+      tray.innerHTML = h; return;
+    }
+    h += `<div class="waitline">${c.isBot(v.boss) ? esc(c.names[v.boss])+' is counting the loot…' : 'Waiting for '+esc(c.names[v.boss])+' to pitch a plan. Haggle in the chat!'}</div>`;
+    tray.innerHTML = h;
+  }
+  function evenSplit(v, me){
+    const n = v.n, d = []; for(let i=0;i<n;i++) d.push(Math.floor(v.loot/n));
+    d[me] += v.loot - Math.floor(v.loot/n)*n; return d;
+  }
+  function pushDraft(){
+    if(!lastCtx || lastCtx.mode!=='online') return;
+    clearTimeout(draftTimer);
+    const k = lastCtx.room.gamesPlayed+':'+lastCtx.moves, s = draft.slice();
+    draftTimer = setTimeout(()=> table.patch({draft:{k, split:s}}), 350);
+  }
+  $('tray').addEventListener('click', e=>{
+    const c = lastCtx; if(!c) return;
+    const v = c.view, me = c.viewer;
+    const b = e.target.closest('button,[data-v]'); if(!b) return;
+    if(b.dataset.d){
+      const i = +b.dataset.i, d = +b.dataset.d, left = v.loot - draft.reduce((a,x)=>a+x,0);
+      if(d>0 && left<=0) return; if(d<0 && draft[i]<=0) return;
+      draft[i] += d; table.sound(d>0?'coin':'tick'); renderTray(c, v, me, null); pushDraft(); return;
+    }
+    if(b.dataset.pre){
+      const n = v.n, p = b.dataset.pre;
+      if(p==='even') draft = evenSplit(v, me);
+      else if(p==='all'){ draft = new Array(n).fill(0); draft[me] = v.loot; }
+      else if(p==='clear'){ draft = new Array(n).fill(0); }
+      else if(p==='min'){ const m = H.bot(v, me, 'hard'); draft = m.split.slice(); }
+      table.sound('coins'); renderTray(c, v, me, null); pushDraft(); return;
+    }
+    if(b.id==='pitchBtn'){ table.sound('slam'); c.send({t:'propose', split:draft.slice()}); return; }
+    if(b.dataset.v){ table.sound(b.dataset.v==='cross'?'slam':'flip'); c.send({t:'vote', p:me, v:b.dataset.v}); return; }
+  });
+
+  function renderSide(c, v, me){
+    $('turnLabel').textContent = v.phase==='over' ? 'Game over' : 'Job '+(v.job+1)+' of '+v.jobs.length;
+    if(v.phase==='over'){ $('turnChip').style.background = 'transparent'; $('turnName').textContent = 'Final count'; $('turnInstr').textContent = 'Grudges are revealed in the results.'; }
+    else {
+      $('turnChip').style.background = c.colors[v.boss];
+      $('turnName').textContent = 'Boss: ' + c.names[v.boss];
+      $('turnInstr').textContent = v.phase==='propose' ? (c.canAct(v.boss) ? 'Split the loot and pitch your plan.' : 'The Boss is splitting the loot. Make your case in the chat.')
+        : (me>=0 && v.votes[me]===null ? 'Cast your secret vote.' : 'Waiting for the last votes.');
+    }
+    const lead = Math.max.apply(null, v.gold);
+    $('crew').innerHTML = v.gold.map((g,i)=>({g,i})).sort((a,b)=>b.g-a.g).map(({g,i})=>`<div class="row"><span class="chip" style="background:${c.colors[i]}"></span>${esc(c.names[i])}
+      ${i===me?'<span class="tag">you</span>':''}${i===v.boss && v.phase!=='over'?'<span class="tag">🎩 boss</span>':''}${v.crossUsed[i]?'<span class="tag">🗡️ used</span>':''}<span class="gold">${g}${g===lead && g>0?' 👑':''}</span></div>`).join('');
+    const showN = Date.now() < bannerUntil ? v.log.length - 2 : v.log.length;   // no spoilers before the banner
+    $('log').innerHTML = v.log.slice(0, Math.max(0, showN)).slice(-14).map(e=>`<div class="${e.win?'win':''}">${esc(e.text)}</div>`).join('');
+    $('log').scrollTop = -$('log').scrollHeight;   // newest-first (column-reverse)
+  }
+
+  function result(c){
+    const g = c.g, sc = H.scores(g);
+    const rows = g.gold.map((x,i)=>i).sort((a,b)=> sc[b]-sc[a]);
+    return `<table class="res"><tr><th>Thief</th><th>Gold</th><th>Grudge</th><th>Total</th></tr>` + rows.map(i=>{
+      const t = g.grudge[i], hit = g.gold[i] > g.gold[t];
+      return `<tr><td><span class="chip" style="background:${c.colors[i]};width:10px;height:10px;display:inline-block;margin-right:6px"></span>${esc(c.names[i])}</td><td>${g.gold[i]}</td>
+        <td title="Grudge against ${esc(c.names[t])}">${hit?'+'+H.GRUDGE_BONUS:'0'} <span style="opacity:.6">vs ${esc(c.names[t])}</span></td><td class="tot">${sc[i]}</td></tr>`;
+    }).join('') + '</table>';
+  }
+
+  if(/[?&]debug/.test(location.search)) window.__ht = {table, get ctx(){ return lastCtx; }};
+})();
+</script>
+</body>
+</html>
