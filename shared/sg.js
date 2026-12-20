@@ -5,7 +5,7 @@
    Change something here once and every game gets it.
    ========================================================================== */
 (function(){
-  const SG = window.SG = {};
+  const SG = window.SG = window.SG || {};   // sg-fx.js may already have put SG.fx here
 
   // ---------- small helpers ----------
   SG.escapeHtml = function(s){
@@ -507,7 +507,8 @@
   };
 
   // =====================================================================
-  // SIDES: random order the first game, then everybody moves up one seat every rematch.
+  // SIDES: random order the first game; every game after that, the player who moved second
+  // starts (everybody moves up one seat). Same-device games follow the same rule via SG.starter.
   // s needs seats[], seatNames[] (and optionally seatColors[]) and a seated player count n.
   // =====================================================================
   SG.assignSides = function(s, n){
@@ -517,7 +518,7 @@
     if(games===0){
       for(let i=n-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
     } else {
-      perm = perm.map((_,j)=> (j - 1 + n) % n);
+      perm = perm.map((_,j)=> (j + 1) % n);        // new seat 0 = whoever sat in seat 1 (moved second)
     }
     ['seats','seatNames','seatColors'].forEach(k=>{
       if(!Array.isArray(s[k])) return;

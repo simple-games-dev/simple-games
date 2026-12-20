@@ -19,7 +19,9 @@
     w('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
     w('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
   }
+  w(base + 'sg-fx.js');      // shared visual effects (background, sparks, turn banners, win card)
   if(libs.indexOf('nogame') !== -1) return;
   w(base + 'sg.js');
   w(base + 'sg-live.js');
+  w(base + 'sg-setup.js');   // the one "New game" screen + who-goes-first rule
 })();

@@ -36,7 +36,7 @@
     const NEVER_COMMIT = ['chat','seats','seatNames','seatColors','gamesPlayed','rematchVotes','reaction'];
 
     let mode = null, state = null, roomCode = null, roomRef = null, deviceId = SG.getDeviceId();
-    let localBot = null, localTimer = 0, localOpts = defaultOpts(), localHumanSeat = 0, overlayHidden = false;
+    let overlayHidden = false;
     const fbDb = SG.initFirestore();
 
     function defaultOpts(){ const o = {}; (cfg.options||[]).forEach(op=>{ o[op.key] = op.def; }); return o; }
@@ -158,20 +158,18 @@
     };
 
     // ---------- local games ----------
-    function startLocal(){
+    // c comes from SG.localSetup: players already in play order (players[0] moves first)
+    function startLocal(c){
       mode = 'local';
       state = freshState();
       state.stage = 'play';
-      state.opts = Object.assign({}, localOpts);
-      state.turnTimerSeconds = localTimer;
-      state.seatColors = SG.getLocalColors(colorizer.defaults, N).slice();
-      if(localBot){
-        state.botLevel = localBot;
-        for(let i=0;i<N;i++) state.seats[i] = i===localHumanSeat ? 'local'+i : 'bot'+i;
-      }
+      state.opts = Object.assign({}, defaultOpts(), c.opts);
+      state.turnTimerSeconds = c.timer || 0;
+      state.gamesPlayed = c.game;
+      state.botLevel = c.bot || null;
+      let h = 0; c.players.forEach((p,i)=>{ state.seats[i] = p.bot ? 'bot'+i : 'local'+(h++); state.seatNames[i] = p.name; state.seatColors[i] = p.color; });
       Object.assign(state, R.setup(N, state.opts));
-      state.players = [];
-      for(let i=0;i<N;i++) state.players.push({name: isBotSeat(i) ? SG.bots.name(i) : (localBot ? 'You' : `Player ${i+1}`), color: colorOf(i)});
+      state.players = c.players.map(p=> ({name: p.name, color: p.color}));
       resetDeadline();
       overlayHidden = false;
       commit();
@@ -215,7 +213,7 @@
       const res = await mutate(['seats','seatNames','seatColors'], s=>{
         if(s.seats[i]) return 'That seat was just taken.';
         if(s.seats.indexOf(deviceId)!==-1) return "You're already seated here. Use another browser or device for the other player.";
-        s.seats[i] = deviceId; s.seatNames[i] = `Player ${i+1}`;
+        s.seats[i] = deviceId; s.seatNames[i] = SG.names.seat(i);
         SG.assignSeatColor(s, i, colorizer.defaults);
       });
       if(res && res!==true) alert(res);
@@ -224,6 +222,7 @@
       if(!state || state.seats[i]!==deviceId) return;
       const nm = prompt('Your name?', state.seatNames[i]||''); if(nm===null) return;
       const clean = nm.trim().slice(0,20); if(!clean) return;
+      SG.names.setMine(clean);
       mutate(['seatNames'], s=>{ if(s.seats[i]!==deviceId) return true; s.seatNames[i] = clean; });
     }
     function startOnline(){
@@ -340,31 +339,17 @@
     }
     function paintHome(){
       const h = $('homeCard');
+      SG.localSetup.clear(h);
       h.innerHTML = `<h2>How do you want to play?</h2><div class="home-btns">
         <button id="localBtn">Play on this device</button><button class="secondary" id="onlineBtn">Play online with friends</button></div>`;
       $('localBtn').onclick = ()=>{ mode = 'pending-local'; paintLocalSetup(); render(); };
       $('onlineBtn').onclick = goOnline;
     }
     function paintLocalSetup(){
-      const h = $('homeCard');
-      h.innerHTML = `<h2>New game</h2><div id="lsOpts"></div><div id="lsBots"></div><div id="lsSide" class="tb-opt"></div>
-        <div id="lsTimer" style="margin-top:12px;"></div><div id="lsColors"></div>
-        <div style="margin-top:14px; display:flex; gap:10px; justify-content:center;">
-          <button class="secondary" id="lsBack">Back</button><button id="lsStart">Start game</button></div>`;
-      const paint = ()=>{
-        optPicker($('lsOpts'), localOpts, (k,v)=>{ localOpts[k] = v; paint(); });
-        SG.bots.picker($('lsBots'), localBot, lvl=>{ localBot = lvl; paint(); }, 'Opponent');
-        const side = $('lsSide');
-        if(localBot){
-          side.innerHTML = `<p>You play</p><div class="row">${[0,1].map(i=>`<button type="button" data-side="${i}" class="${localHumanSeat===i?'':'secondary'}">${i===0?'First':'Second'}${SIDES[i]?' · '+SIDES[i]:''}</button>`).join('')}</div>`;
-          side.querySelectorAll('button').forEach(b=> b.onclick = ()=>{ localHumanSeat = +b.dataset.side; paint(); });
-        } else side.innerHTML = '';
-        SG.renderTimerPicker($('lsTimer'), secs=>{ localTimer = secs; paint(); }, localTimer, 'Turn timer (per move):');
-      };
-      paint();
-      SG.renderLocalColors($('lsColors'), colorizer.defaults, N);
-      $('lsBack').onclick = ()=>{ mode = null; render(); };
-      $('lsStart').onclick = startLocal;
+      SG.localSetup({key: cfg.id, el: $('homeCard'), counts: [N], colors: colorizer.defaults,
+        bots: true, defaultBot: cfg.defaultBot!==undefined ? cfg.defaultBot : null, options: cfg.options || [],
+        timerLabel: 'Turn timer (per move)',
+        onBack: ()=>{ mode = null; render(); }, onStart: startLocal});
     }
     function goOnline(){ mode = 'online'; state = null; render(); }
     function paintOnlineSetup(){
@@ -406,7 +391,7 @@
       startBtn.classList.toggle('hidden', !(ready && mySeat()>=0));
       if(!ready || mySeat()<0) return;
       const p = document.createElement('p'); p.style.cssText = 'font-size:12px;color:var(--paper-dim);margin:10px 0 0;';
-      p.textContent = 'Sides are drawn at random for the first game, then swap every rematch.'; seatsEl.appendChild(p);
+      p.textContent = '🎲 Who goes first is drawn at random for the first game, then it alternates every game.'; seatsEl.appendChild(p);
     }
     function paintTurn(){
       const t = turnSeat(), ch = $('turnChip');
@@ -458,10 +443,7 @@
         ['seats','seatNames','seatColors','gamesPlayed','turnTimerSeconds','botLevel','opts','owner'].forEach(k=>{ if(keep[k]!==undefined) fresh[k] = keep[k]; });
         state = fresh;
         startOnline();               // straight into the next game, sides rotated
-      } else {
-        if(localBot) localHumanSeat = 1 - localHumanSeat;     // take turns going first against the computer
-        startLocal();
-      }
+      } else if(!SG.localSetup.again(cfg.id)){ mode = 'pending-local'; paintLocalSetup(); render(); }   // next player goes first
     }
     $('overlayBtn').onclick = rematch;
     $('overlayView').onclick = ()=>{ overlayHidden = true; hideOverlay(); };

@@ -186,7 +186,7 @@
   .play .go svg{width:16px; height:16px;}
   .game:hover .go{transform:translateX(4px) scale(1.06);}
   .game .modes{font:500 12px 'Inter',sans-serif; color:var(--mute); display:flex; gap:12px;}
-  .game .modes b{color:var(--mint); font-weight:600;}
+  .game .modes b{color:var(--mint); font-weight:600;} .game .modes i{color:var(--mute); font-style:normal;} .game .modes{flex-wrap:wrap;}
 
   /* ---------- how it works ---------- */
   .steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; position:relative;}
@@ -353,132 +353,144 @@
 
       <a class="game rv" href="games/livewire/" data-t="strategy quick" data-name="Live Wire">
         <div class="art"><img src="images/livewire.jpg" alt="Live Wire glowing hex board" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill">5–10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>5–10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
         <div class="body">
           <h2>Live Wire</h2>
           <p>Place one node a turn and wire your two glowing sides together before your rival does. Learn it in ten seconds; you'll still be finding new tricks in a year. Never a draw.</p>
           <div class="tags"><span class="tag">Abstract</span><span class="tag">Connection</span><span class="tag">Quick</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" href="games/brink/" data-t="strategy tactical" data-name="Brink">
         <div class="art"><img src="images/brink.jpg" alt="Brink crumbling platform with pieces" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
         <div class="body">
           <h2>Brink</h2>
           <p>Two steps a turn on a floating platform. Line up your pieces, shove rivals over the edge — and get off the cracks before the ring crumbles. Last one standing wins.</p>
           <div class="tags"><span class="tag">Tactical</span><span class="tag">Push your luck</span><span class="tag">15 min</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.08s" href="games/embers/" data-t="strategy quick" data-name="Embers">
         <div class="art"><img src="images/embers.jpg" alt="Embers board with burnt squares" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill">10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
         <div class="body">
           <h2>Embers</h2>
           <p>Slide a piece like a queen, then set a square on fire. The field shrinks every turn — wall your rival in before they wall in you. Nothing is captured, nothing is luck.</p>
           <div class="tags"><span class="tag">Abstract</span><span class="tag">Territory</span><span class="tag">Quick</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.08s" href="games/supernova/" data-t="strategy tactical" data-name="Supernova">
         <div class="art"><img src="images/supernova.jpg" alt="Supernova star grid with chain reactions" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
         <div class="body">
           <h2>Supernova</h2>
           <p>Add one orb a turn. Overload a star and it bursts into its neighbours, stealing them — and maybe setting off the next one. One move can flip the whole sky.</p>
           <div class="tags"><span class="tag">Chain reactions</span><span class="tag">Territory</span><span class="tag">10 min</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" href="games/heist/" data-t="party hidden" data-name="Honor Among Thieves">
         <div class="art"><img src="images/heist.jpg" alt="A case of gold bars, a fedora and a dagger" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill">Party · Secret votes</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6 players</span></div></div>
         <div class="body">
           <h2>Honor Among Thieves</h2>
           <p>The Boss splits the loot, the crew votes in secret. Haggle in the chat, nurse a secret grudge, and save your one double-cross for the perfect moment.</p>
           <div class="tags"><span class="tag">Negotiation</span><span class="tag">Betrayal</span><span class="tag">15 min</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.08s" href="games/liars-cove/" data-t="party hidden classic" data-name="Liar's Cove">
         <div class="art"><img src="images/liars-cove.jpg" alt="Dice and a dice cup on a tavern table" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill new">NEW</span><span class="pill">Party · Bluffing</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6</span></div></div>
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6 players</span></div></div>
         <div class="body">
           <h2>Liar's Cove</h2>
           <p>Everyone rolls in secret, then bids on the dice under <em>all</em> the cups. Raise the bid, or call "Liar!" and lift the cups. Lose your dice and you walk the plank.</p>
           <div class="tags"><span class="tag">Bluffing</span><span class="tag">Dice</span><span class="tag">10 min</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" href="games/merchants/" data-t="strategy" data-name="Gem Merchants">
         <div class="art"><img src="images/merchants.jpg" alt="Gem Merchants cards and gems" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>30 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
         <div class="body">
           <h2>Gem Merchants</h2>
           <p>Collect gems, buy cards that discount your next purchase, and lure nobles to your court. First to 15 prestige triggers the final round.</p>
           <div class="tags"><span class="tag">Engine building</span><span class="tag">Card game</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.08s" href="games/ascent/" data-t="strategy 3d quick" data-name="Ascent">
         <div class="art"><img src="images/ascent.jpg" alt="Ascent tower board" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill">3D</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–3</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–3 players</span></div></div>
         <div class="body">
           <h2>Ascent</h2>
           <p>Climb three storeys or be the last builder standing. Move, build, and out-think your rivals on a shifting 3D tower.</p>
           <div class="tags"><span class="tag">Abstract</span><span class="tag">3D board</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.16s" href="games/hedgerow/" data-t="strategy 3d" data-name="Hedgerow">
         <div class="art"><img src="images/hedgerow.jpg" alt="Hedgerow board with hedges" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill">3D</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
         <div class="body">
           <h2>Hedgerow</h2>
           <p>Race your pawn across the garden — or grow hedges to wall your rivals in. Drag hedges onto the board, but never trap anyone completely.</p>
           <div class="tags"><span class="tag">Race</span><span class="tag">Maze</span><span class="tag">3D board</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" href="games/ghosts/" data-t="quick strategy hidden 3d" data-name="Ghosts">
         <div class="art"><img src="images/ghosts.jpg" alt="Ghosts" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill">3D · Hidden roles</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
         <div class="body">
           <h2>Ghosts</h2>
           <p>Each side fields good and poisoned ghosts — and only you know which is which. Capture wisely, then slip a good ghost across the board.</p>
           <div class="tags"><span class="tag">Bluffing</span><span class="tag">Hidden roles</span><span class="tag">3D board</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.08s" href="games/colonist/" data-t="strategy" data-name="Colonist">
         <div class="art"><img src="images/colonist.jpg" alt="Colonist hex board" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill">Trading</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>45 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
         <div class="body">
           <h2>Colonist</h2>
           <p>Settle the island. Roll for resources, trade with friends, build roads and cities, and out-race everyone to 10 points.</p>
           <div class="tags"><span class="tag">Trading</span><span class="tag">Dice</span><span class="tag">Classic feel</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><i>●</i> People only</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>
 
       <a class="game rv" style="--d:.16s" href="games/chess/" data-t="classic strategy" data-name="Tempo Chess">
         <div class="art"><img src="images/chess.jpg" alt="Tempo Chess knight and clock" width="1312" height="784" loading="lazy">
-          <div class="meta"><span class="pill">Timed</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2</span></div></div>
+          <div class="meta"><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>1–30 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
         <div class="body">
           <h2>Tempo Chess</h2>
           <p>The classic, with the clock running. Online or over the board, with premoves, move highlights and a sudden-death finish.</p>
           <div class="tags"><span class="tag">Classic</span><span class="tag">Timed</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><i>●</i> People only</span></div>
           <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
       </a>

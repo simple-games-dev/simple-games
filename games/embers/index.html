@@ -301,7 +301,8 @@
   });
 
   function sound(s, move, seat){
-    if(move.t==='move'){ SG.noise(.16, .045, 0, 500); return; }
+    if(move.t==='move'){ SG.noise(.16, .045, 0, 500); SG.fx.hit(['#FFFFFF', table && table.colors ? table.colors[seat] : '#FFC864'], {strength:.5}); return; }
+    SG.fx.hit(['#FF7A45','#F5B342','#F0614F','#FFE08A'], {strength:1.4, text:'🔥'});
     SG.noise(.35, .09, 0, 900); SG.noise(.5, .05, .08, 2500); SG.tone(110, .25, 'sine', .08, 0, 60);
     if(SG.vibrate) SG.vibrate(18);
   }

@@ -50,7 +50,7 @@
     var s = {n:n, startDice:dice, players:[], cur:0, bid:null, history:[], round:1, phase:'bid', winnerSeat:null,
              reveal:null, rng:(opts.seed!==undefined ? opts.seed : Math.floor(Math.random()*2147483647)) | 0, log:[]};
     for(var i=0;i<n;i++) s.players.push({dice:[], count:dice, alive:true});
-    s.cur = Math.floor(rand(s)*n);
+    s.cur = 0;   // seat 0 opens: the table puts a random player there for the first game, then the next player each game
     roll(s);
     log(s, 'The cups are shaken. Round 1 begins.');
     return s;

@@ -233,7 +233,6 @@
   let roomCode = null;
   let roomRef = null;
   let deviceId = null;
-  let localBotLevel = null;   // null = people only, else 'easy' | 'normal' | 'hard'
 
   // ---------- Firebase (only touched in online mode) ----------
   const fbDb = SG.initFirestore();
@@ -299,18 +298,21 @@
   }
 
   // ---------- LOCAL MODE ----------
-  function startLocalGame(numPlayers, timerSeconds){
+  // c comes from SG.localSetup (shared/sg-setup.js): players already in play order (seat 0 moves first)
+  function startLocalGame(c){
+    const numPlayers = c.n;
     mode = 'local';
     state = freshState(numPlayers);
-    state.turnTimerSeconds = timerSeconds || 0;
-    state.seatColors = SG.getLocalColors(colorizer.defaults, numPlayers);
+    state.turnTimerSeconds = c.timer || 0;
+    state.gamesPlayed = c.game;
+    state.seatColors = c.players.map(p=> p.color);
     Object.assign(state, R.setup(numPlayers));
-    state.players.forEach((pl,i)=>{ pl.color = colorOf(state,i); pl.name = PLAYER_NAMES[i]; });
-    if(localBotLevel){
-      state.botLevel = localBotLevel;
-      state.seats = ['local0', null, null];
-      for(let i=1;i<numPlayers;i++){ state.seats[i] = 'bot'+i; state.players[i].name = SG.bots.name(i); }
-      if(/[?&]botsonly/.test(location.search)){ state.seats[0] = 'bot0'; state.players[0].name = SG.bots.name(0); }   // test aid
+    state.players.forEach((pl,i)=>{ pl.color = colorOf(state,i); pl.name = c.players[i].name; });
+    if(c.bot){
+      state.botLevel = c.bot;
+      state.seats = [null, null, null];
+      c.players.forEach((p,i)=>{ state.seats[i] = p.bot ? 'bot'+i : 'local0'; });
+      if(/[?&]botsonly/.test(location.search)) state.seats[c.humanSeat] = 'bot'+c.humanSeat;   // test aid
     }
     commit();
   }
@@ -375,7 +377,7 @@
 
 async function claimSeat(idx, name){
     if(!state) return;
-    const cleanName = (name||'').trim().slice(0,20) || PLAYER_NAMES[idx];
+    const cleanName = (name||'').trim().slice(0,20) || SG.names.seat(idx);
     const res = await mutateRoom(['seats','seatNames','seatColors'], s=>{
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. Use another browser or device for the next player.";
@@ -391,6 +393,7 @@ function renameSeat(idx){
     if(nm===null) return;
     const clean = nm.trim().slice(0,20);
     if(!clean) return;
+    SG.names.setMine(clean);
     mutateRoom(['seatNames'], s=>{ if(s.seats[idx]!==deviceId) return true; s.seatNames[idx] = clean; });
   }
 
@@ -1035,6 +1038,14 @@ function renameSeat(idx){
     if(typeof simulating!=='undefined' && simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
+    SG.fx.track('ascent', state && state.log, e=>{     // visual + sound for builds, climbs and knock-outs
+      const t = (e && e.text) || '';
+      const b = /built storey (\d)/.exec(t);
+      if(b){ const lv = +b[1]; SG.fx.hit(lv>=4 ? ['#46D2F0','#FFFFFF','#7B86FF'] : ['#F5B342','#FFFFFF'], {strength: lv>=4 ? 1.8 : .8 + lv*.2, text: lv>=4 ? '⛔ Capped' : 'Storey ' + lv, sound: lv>=4 ? 'boom' : 'thud'}); }
+      else if(/\(storey 3\)/.test(t)) SG.fx.hit(['#F5B342','#FFFFFF'], {strength:2, sound:'chime'});
+      else if(/is out/.test(t)){ SG.fx.shake(null, 8); SG.fx.sound('boom'); }
+      else if(/moved pawn/.test(t)) SG.fx.sound('pop');
+    });
     if(!mode){
       hideAllCards();
       homeCard.classList.remove('hidden');
@@ -1270,69 +1281,26 @@ function renameSeat(idx){
 
 
   // ---------- EVENTS ----------
-  document.getElementById('localBtn').addEventListener('click', ()=>{
+  // the shared "New game" screen (shared/sg-setup.js): players, opponents, nicknames, colours, timer
+  function showLocalSetup(){
     mode = 'pending-local';
     hideAllCards();
-    // reuse onlineSetupCard's sibling? build a tiny inline count picker via lobby-less flow
-    showLocalCountPicker();
-  });
-
-  function showLocalCountPicker(){
     homeCard.classList.remove('hidden');
-    document.getElementById('homeCard').innerHTML = `
-      <h2>How many players?</h2>
-      <div class="count-btns">
-        <button data-local-count="2">2 players</button>
-        <button data-local-count="3">3 players</button>
-      </div>
-      <div style="margin-top:14px;"><button class="secondary" id="backHomeBtn2">Back</button></div>
-    `;
-    document.getElementById('homeCard').addEventListener('click', (e)=>{
-      const btn = e.target.closest('button[data-local-count]');
-      if(btn){ showLocalTimerPicker(parseInt(btn.dataset.localCount,10)); return; }
-      if(e.target.id==='backHomeBtn2'){ mode=null; state=null; resetHomeCard(); render(); }
-    });
+    SG.localSetup({key:'ascent', el:homeCard, counts:[2,3], colors:colorizer.defaults, bots:true,
+      onBack: ()=>{ mode = null; state = null; resetHomeCard(); render(); }, onStart: startLocalGame});
   }
-
-  function showLocalTimerPicker(numPlayers){
-    let chosen = 0;
-    homeCard.innerHTML = `
-      <h2>Turn timer</h2>
-      <div id="localTimerPick"></div>
-      <div id="localBots"></div>
-      <div id="localColors"></div>
-      <div style="margin-top:14px; display:flex; gap:10px; justify-content:center;">
-        <button class="secondary" id="backHomeBtn3">Back</button>
-        <button id="localTimerStartBtn">Start game</button>
-      </div>
-    `;
-    function refreshPicker(){
-      renderTimerPicker(document.getElementById('localTimerPick'), (secs)=>{
-        chosen = secs;
-        refreshPicker();
-      }, chosen);
-    }
-    refreshPicker();
-    const paintBots = ()=> SG.bots.picker(document.getElementById('localBots'), localBotLevel, lvl=>{ localBotLevel = lvl; paintBots(); }, 'Opponents');
-    paintBots();
-    SG.renderLocalColors(document.getElementById('localColors'), colorizer.defaults, numPlayers);
-    document.getElementById('homeCard').addEventListener('click', (e)=>{
-      if(e.target.id==='backHomeBtn3'){ showLocalCountPicker(); return; }
-      if(e.target.id==='localTimerStartBtn'){ startLocalGame(numPlayers, chosen); return; }
-    });
-  }
+  document.getElementById('localBtn').addEventListener('click', showLocalSetup);
 
   function resetHomeCard(){
-    document.getElementById('homeCard').innerHTML = `
+    SG.localSetup.clear(homeCard);
+    homeCard.innerHTML = `
       <h2>How do you want to play?</h2>
       <div class="home-btns">
         <button id="localBtn">Play on this device</button>
         <button class="secondary" id="onlineBtn">Play online with friends</button>
       </div>
     `;
-    document.getElementById('localBtn').addEventListener('click', ()=>{
-      mode='pending-local'; hideAllCards(); showLocalCountPicker();
-    });
+    document.getElementById('localBtn').addEventListener('click', showLocalSetup);
     document.getElementById('onlineBtn').addEventListener('click', goOnlineSetup);
   }
 
@@ -1391,7 +1359,7 @@ function renameSeat(idx){
       ['seats','seatNames','seatColors','gamesPlayed','turnTimerSeconds','botLevel'].forEach(k=>{ fresh[k] = keep[k]; });
       state = fresh;
       commitReset();
-    } else {
+    } else if(!SG.localSetup.again('ascent')){     // same players, the next one goes first
       mode = null; state = null;
       resetHomeCard();
       render();

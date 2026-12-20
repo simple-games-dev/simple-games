@@ -429,9 +429,6 @@
   // Local-only UI state
   let sel = {gems:[], card:null};   // card: {kind:'market',lvl,idx,id} | {kind:'res',id} | {kind:'deck',lvl}
   let overlayDismissed = false;
-  let localCount = 2;
-  let localTimerChoice = 0;
-  let localBotLevel = null;   // null = humans only, else 'easy' | 'normal' | 'hard'
   let actingAsBot = false;
   let lastTurnKey = null;
 
@@ -559,19 +556,22 @@
   }
 
   // ---------- LOCAL MODE ----------
-  function startLocalGame(n, timerSeconds){
+  // c comes from SG.localSetup (shared/sg-setup.js): players already in play order (seat 0 moves first)
+  function startLocalGame(c){
+    const n = c.n;
     mode = 'local';
     resetClientBits();
     state = freshState();
-    state.turnTimerSeconds = timerSeconds || 0;
-    state.seatColors = SG.getLocalColors(colorizer.defaults, n);
-    const names = [];
-    if(localBotLevel){
-      state.botLevel = localBotLevel;
-      state.seats = ['local0', null, null, null];
-      for(let i=1;i<n;i++){ state.seats[i] = 'bot'+i; names[i] = botName(i); }
+    state.turnTimerSeconds = c.timer || 0;
+    state.gamesPlayed = c.game;
+    state.seatColors = c.players.map(p=> p.color);
+    const names = c.players.map(p=> p.name);
+    if(c.bot){
+      state.botLevel = c.bot;
+      state.seats = [null, null, null, null];
+      c.players.forEach((p,i)=>{ state.seats[i] = p.bot ? 'bot'+i : 'local0'; });
       const mix = new URLSearchParams(location.search).get('botmix'); if(mix) state.botLevels = mix.split(',');   // test aid: a level per seat
-      if(new URLSearchParams(location.search).has('botsonly')){ state.seats[0] = 'bot0'; names[0] = botName(0); }   // test aid: watch the computers play each other
+      if(new URLSearchParams(location.search).has('botsonly')) state.seats[c.humanSeat] = 'bot'+c.humanSeat;   // test aid: watch the computers play each other
     }
     setupNewGame(state, n, names);
     commit();
@@ -666,7 +666,7 @@
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. Use another browser or device for the next player.";
       s.seats[idx] = deviceId;
-      s.seatNames[idx] = PLAYER_NAMES[idx];
+      s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
     if(res) alert(res);
@@ -677,6 +677,7 @@
     if(nm===null) return;
     const clean = nm.trim().slice(0,20);
     if(!clean) return;
+    SG.names.setMine(clean);
     mutateRoom(['seatNames'], s=>{ if(s.seats[idx]!==deviceId) return true; s.seatNames[idx] = clean; });
   }
   function startOnlineGame(){
@@ -1150,6 +1151,12 @@
     if(simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
+    SG.fx.once('merchants', state && state.lastEvent && state.lastEvent.id, ()=>{     // visual + sound for each action
+      const ev = state.lastEvent, col = state.players && state.players[ev.seat] ? state.players[ev.seat].color : null;
+      if(ev.kind==='buy') SG.fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.4, text:'💎 Card bought', sound:'coin'});
+      else if(ev.kind==='reserve') SG.fx.hit([col,'#F5B342'], {strength:.9, text:'Reserved', sound:'pop'});
+      else SG.fx.hit([col,'#46D2F0','#3FD9A0','#F0614F','#FFFFFF'], {strength:.8, sound:'coin'});
+    });
     if(!mode){
       hideAllCards();
       homeCard.classList.remove('hidden');
@@ -1525,6 +1532,7 @@
   });
 
   function resetHomeCard(){
+    SG.localSetup.clear(homeCard);
     homeCard.innerHTML = `
       <h2>How do you want to play?</h2>
       <div class="home-btns">
@@ -1532,31 +1540,10 @@
         <button class="secondary" data-act="online">Play online with friends</button>
       </div>`;
   }
-  function showLocalCountPicker(){
-    homeCard.innerHTML = `
-      <h2>How many players?</h2>
-      <div class="count-btns">
-        <button data-act="count" data-n="2">2 players</button>
-        <button data-act="count" data-n="3">3 players</button>
-        <button data-act="count" data-n="4">4 players</button>
-      </div>
-      <div style="margin-top:14px;"><button class="secondary" data-act="home">Back</button></div>`;
-  }
-  function showLocalTimerPicker(){
-    homeCard.innerHTML = `
-      <h2>Turn timer</h2>
-      <div id="localTimerPick"></div>
-      <div id="localBots"></div>
-      <div id="localColors"></div>
-      <div style="margin-top:14px; display:flex; gap:10px; justify-content:center;">
-        <button class="secondary" data-act="local">Back</button>
-        <button data-act="startLocal">Start game</button>
-      </div>`;
-    const refresh = ()=> renderTimerPicker(document.getElementById('localTimerPick'), secs=>{ localTimerChoice = secs; refresh(); }, localTimerChoice);
-    refresh();
-    const paintBots = ()=> renderBotPicker(document.getElementById('localBots'), localBotLevel, lvl=>{ localBotLevel = lvl; paintBots(); }, 'Opponents');
-    paintBots();
-    SG.renderLocalColors(document.getElementById('localColors'), colorizer.defaults, localCount);
+  // the shared "New game" screen (shared/sg-setup.js): players, opponents, nicknames, colours, timer
+  function showLocalSetup(){
+    SG.localSetup({key:'merchants', el:homeCard, counts:[2,3,4], colors:colorizer.defaults, bots:true, botNames:BOT_NAMES.slice(1).concat(BOT_NAMES[0]),
+      onBack: resetHomeCard, onStart: startLocalGame});
   }
   function goOnlineSetup(){
     mode = 'online'; state = null;
@@ -1573,14 +1560,12 @@
   }
 
   homeCard.addEventListener('click', (e)=>{
+    if(homeCard.classList.contains('sg-setup')) return;
     const btn = e.target.closest('button[data-act]');
     if(!btn) return;
     const act = btn.dataset.act;
-    if(act==='local') showLocalCountPicker();
-    else if(act==='count'){ localCount = parseInt(btn.dataset.n,10); showLocalTimerPicker(); }
+    if(act==='local') showLocalSetup();
     else if(act==='online') goOnlineSetup();
-    else if(act==='home') resetHomeCard();
-    else if(act==='startLocal') startLocalGame(localCount, localTimerChoice);
   });
 
   document.getElementById('backHomeBtn').addEventListener('click', goHome);
@@ -1608,7 +1593,8 @@
   });
   document.getElementById('overlayBtn').addEventListener('click', ()=>{
     if(!SG.rematchGate(rematchCtx())) return;
-    if(mode==='online' && roomRef) backToLobby(); else goHome();
+    if(mode==='online' && roomRef) backToLobby();
+    else if(!SG.localSetup.again('merchants')) goHome();    // same players, the next one goes first
   });
   document.getElementById('reviewBtn').addEventListener('click', ()=>{ overlayDismissed = true; render(); });
 

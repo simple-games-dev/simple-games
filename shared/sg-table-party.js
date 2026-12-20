@@ -67,7 +67,19 @@
     bad:    function(c,t){ tone(c,t,240,0.3,'sawtooth',0.06,110); tone(c,t+0.15,180,0.4,'sawtooth',0.05,80); },
     good:   function(c,t){ tone(c,t,660,0.14,'triangle',0.07); tone(c,t+0.1,990,0.24,'triangle',0.07); }
   };
-  function play(name, delay){ var c = ac(); if(!c || !FX[name]) return; FX[name](c, c.currentTime + (delay||0)); }
+  // every named sound also gets a visual moment (sparks, shake, flash), shared with the rest of the site
+  var LOOKS = {
+    slam:  function(){ SG.fx.hit(['#F5B342','#FFFFFF'], {strength:1.6}); },
+    reveal:function(){ SG.fx.hit(['#FFFFFF','#46D2F0','#F5B342'], {strength:1.4}); },
+    good:  function(){ SG.fx.hit(['#3FD9A0','#FFFFFF'], {strength:1.6}); SG.fx.flash('#3FD9A0'); },
+    bad:   function(){ SG.fx.shake(null, 7); SG.fx.flash('#F0614F'); },
+    coins: function(){ var c = SG.fx.center(); SG.fx.burst(c.x, c.y, {colors:['#F5B342','#FFD27A','#FFFFFF'], count:70, speed:7, size:3, gravity:.2, up:3}); },
+    gasp:  function(){ SG.fx.flash('#B98CE0'); SG.fx.shake(null, 4); }
+  };
+  function play(name, delay){
+    if(LOOKS[name] && SG.fx) setTimeout(LOOKS[name], (delay||0)*1000);
+    var c = ac(); if(!c || !FX[name]) return; FX[name](c, c.currentTime + (delay||0));
+  }
 
   // ---------------- styles for the table pieces ----------------
   var css = document.createElement('style');
@@ -96,20 +108,18 @@
     var deviceId = SG.getDeviceId();
     var mode = null, room = null, roomRef = null, roomCode = null, unsub = null;
     var curtainOk = null, peeking = false;
-    var localSetup = {n: clampN(cfg.defaultCount || 4), bot: 'normal', timer: 0, opts: defaultOpts()};
     var word = cfg.countWord || 'players';
 
     function clampN(n){ return Math.max(R.minPlayers, Math.min(R.maxPlayers, n)); }
     function defaultOpts(){ var o = {}; (cfg.options||[]).forEach(function(op){ o[op.key] = op.def; }); return o; }
-    function myName(){ return (lsGet('sg_name') || '').slice(0,20); }
+    function myName(){ return SG.names.mine(); }
 
     // ---------- cards in the side column ----------
     var wrap = document.createElement('div'); wrap.style.cssText = 'display:flex; flex-direction:column; gap:16px;';
     wrap.innerHTML =
       '<div class="card menu-card" id="tbHome"><h2>How do you want to play?</h2><div class="home-btns">'+
         '<button id="tbLocal">Play on this device</button><button class="secondary" id="tbOnline">Play online with friends</button></div></div>'+
-      '<div class="card hidden" id="tbLocalCard"><h2>Same-device game</h2><div id="tbLocalBody"></div>'+
-        '<div style="margin-top:14px; display:flex; gap:10px; justify-content:center;"><button class="secondary" id="tbLocalBack">Back</button><button id="tbLocalStart">Start game</button></div></div>'+
+      '<div class="card hidden" id="tbLocalCard"></div>'+
       '<div class="card hidden" id="tbOnlineCard"><h2>Play online</h2>'+
         '<div id="tbNoFb" class="hidden"><p style="font-size:13px;color:var(--paper-dim);line-height:1.6;">Online play isn\'t set up in this copy yet (see FIREBASE_SETUP.md).</p></div>'+
         '<div id="tbFb"><div class="tb-name"><label for="tbNameIn">Your name</label><input type="text" id="tbNameIn" maxlength="20" placeholder="Name"></div>'+
@@ -240,28 +250,32 @@
     }
 
     // ---------- local ----------
-    function startLocal(){
+    // c comes from SG.localSetup: players already in play order (players[0] moves first)
+    function startLocal(c){
       mode = 'local';
-      var n = localSetup.n, cols = SG.getLocalColors(COLORS, MAXS);
-      room = {phase:'lobby', numPlayers:n, seats:[], seatNames:[], seatColors:cols.slice(), botLevel:localSetup.bot, turnTimerSeconds:localSetup.timer, opts:Object.assign({}, localSetup.opts), gamesPlayed:0};
+      var n = c.n;
+      room = {phase:'lobby', numPlayers:n, seats:[], seatNames:[], seatColors:[], botLevel:c.bot || null, turnTimerSeconds:c.timer || 0,
+              opts:Object.assign(defaultOpts(), c.opts), gamesPlayed:(c.game||1) - 1};
+      var h = 0;
       for(var i=0;i<MAXS;i++){
-        var bot = localSetup.bot && i>0;
-        room.seats.push(i<n ? (bot ? 'bot'+i : 'local'+i) : null);
-        room.seatNames.push(i<n ? (bot ? BOTN[i % BOTN.length] : (i===0 && myName() ? myName() : 'Player '+(i+1))) : '');
+        var p = c.players[i];
+        room.seats.push(p ? (p.bot ? 'bot'+i : 'local'+(h++)) : null);
+        room.seatNames.push(p ? p.name : '');
+        room.seatColors.push(p ? p.color : null);
       }
       newGame(room);
       render();
     }
     function renderLocalSetup(){
-      var b = $('tbLocalBody'), h = '';
-      h += '<div class="tb-opt"><p>How many '+word+'?</p><div class="row">';
-      for(var n=R.minPlayers;n<=R.maxPlayers;n++) h += '<button data-ln="'+n+'" class="'+(n===localSetup.n?'':'secondary')+'">'+n+'</button>';
-      h += '</div></div><div id="tbLBots"></div>' + optsHtml(localSetup.opts, 'lo', localSetup.n) + '<div id="tbLTimer" class="tb-opt"></div><div id="tbLCols" class="tb-opt"></div>';
-      h += '<p style="font-size:12px;color:var(--paper-dim);margin:12px 0 0;line-height:1.5;">'+(localSetup.bot ? 'You play seat 1 against the computer.' : 'Everyone shares this screen. Secrets are hidden behind a "pass the device" screen.')+'</p>';
-      b.innerHTML = h;
-      SG.bots.picker($('tbLBots'), localSetup.bot, function(l){ localSetup.bot = l; renderLocalSetup(); }, 'Opponents');
-      SG.renderTimerPicker($('tbLTimer'), function(s){ localSetup.timer = s; renderLocalSetup(); }, localSetup.timer, 'Turn timer:');
-      SG.renderLocalColors($('tbLCols'), COLORS, localSetup.n);
+      var opts = (cfg.options||[]).map(function(op){
+        return {key:op.key, label:op.label, def:op.def, choices:function(n){
+          return op.values.map(function(v, j){ var lab = op.labels ? op.labels[j] : String(v); return [v, typeof lab==='function' ? lab(n) : lab]; });
+        }};
+      });
+      var counts = []; for(var n=R.minPlayers;n<=R.maxPlayers;n++) counts.push(n);
+      SG.localSetup({key: R.id, el: $('tbLocalCard'), counts: counts, defaultCount: clampN(cfg.defaultCount || 4), colors: COLORS,
+        bots: true, defaultBot: 'normal', botNames: BOTN, options: opts,
+        onBack: function(){ mode = null; render(); }, onStart: startLocal});
     }
     function optsHtml(o, pre, n){
       var h = '';
@@ -276,12 +290,6 @@
       });
       return h;
     }
-    $('tbLocalBody').addEventListener('click', function(e){
-      var b = e.target.closest('button'); if(!b) return;
-      if(b.dataset.ln){ localSetup.n = +b.dataset.ln; renderLocalSetup(); return; }
-      if(b.dataset.lo){ var op = cfg.options.find(function(x){ return x.key===b.dataset.lo; }); localSetup.opts[op.key] = op.values[+b.dataset.v]; renderLocalSetup(); }
-    });
-
     // ---------- online ----------
     function freshRoom(){
       var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:'normal',
@@ -343,7 +351,7 @@
     function leaveSeat(i){ mutate(['seats','seatNames','seatColors'], function(s){ if(s.seats[i]!==deviceId || s.phase!=='lobby') return true; s.seats[i] = null; s.seatNames[i] = ''; s.seatColors[i] = null; }); }
     function renameSeat(i){
       var nm = prompt('Your name?', room.seatNames[i]||''); if(nm===null) return;
-      nm = nm.trim().slice(0,20); if(!nm) return; lsSet('sg_name', nm);
+      nm = nm.trim().slice(0,20); if(!nm) return; SG.names.setMine(nm);
       mutate(['seatNames'], function(s){ if(s.seats[i]!==deviceId) return true; s.seatNames[i] = nm; });
     }
     function setRoom(keys, fn){ return mutate(keys, fn); }
@@ -520,8 +528,6 @@
 
     // ---------- events ----------
     $('tbLocal').onclick = function(){ mode = 'local-setup'; renderLocalSetup(); render(); };
-    $('tbLocalBack').onclick = function(){ mode = null; render(); };
-    $('tbLocalStart').onclick = startLocal;
     $('tbOnline').onclick = function(){ mode = 'online'; room = null; render(); };
     $('tbOnlineBack').onclick = function(){ mode = null; room = null; render(); };
     $('tbCreate').onclick = createRoom;
@@ -533,7 +539,7 @@
     $('tbOverClose').onclick = function(){ overHiddenFor = (roomCode||'local')+':'+(room.gamesPlayed||0); render(); };
     $('tbAgain').onclick = function(){
       if(!SG.rematchGate(rematchCtx())) return;
-      if(mode==='local'){ newGame(room); render(); return; }
+      if(mode==='local'){ if(!SG.localSetup.again(R.id)){ newGame(room); render(); } return; }   // same table, next player starts
       mutate(['seats','seatNames','seatColors','g','phase','moves','deadline','rematchVotes','gamesPlayed'], function(s){
         if(s.phase!=='game' || !s.g || !R.winner(s.g)) return true;
         newGame(s);
@@ -562,7 +568,10 @@
     var api = {render: function(){ render(); }, sound: play, flash: flash, get room(){ return room; }, get mode(){ return mode; },
       // write screen-only keys to the room (e.g. a draft everyone can watch); does nothing on a shared device
       patch: function(obj){ if(mode==='online' && roomRef){ roomRef.update(Object.assign({expireAt: SG.expireTs()}, obj)).catch(function(e){ console.error('sync failed', e); }); } },
-      debug: {send: send, pending: pending, viewer: viewerSeat, startLocal: function(n, bot, opts){ localSetup.n = n; localSetup.bot = bot===undefined ? 'normal' : bot; if(opts) localSetup.opts = Object.assign(localSetup.opts, opts); startLocal(); }}};
+      debug: {send: send, pending: pending, viewer: viewerSeat, startLocal: function(n, bot, opts){
+        bot = bot===undefined ? 'normal' : bot;
+        var players = []; for(var i=0;i<n;i++) players.push({name: bot && i>0 ? BOTN[i % BOTN.length] : 'Player '+(i+1), color: COLORS[i], bot: !!bot && i>0});
+        startLocal({n: n, bot: bot, timer: 0, opts: Object.assign(defaultOpts(), opts||{}), players: players, game: 1}); }}};
     return api;
   };
   SG.table.sound = play;

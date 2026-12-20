@@ -238,11 +238,14 @@
 
   // ---------- sound ----------
   function sound(s, move, seat){
-    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); return; }
+    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); SG.fx.banner('Swap!', 'first node taken over', '#46D2F0'); return; }
     const base = seat===0 ? 392 : 523;
     SG.tone(base, .09, 'triangle', .08); SG.tone(base*1.5, .12, 'sine', .05, .05);
     SG.noise(.07, .05, 0, 3000);
+    const col = table && table.colors ? table.colors[seat] : null;
+    SG.fx.hit([col,'#FFFFFF'], {strength:.7});
     if(s.winner!==null && s.winner!==undefined){
+      setTimeout(()=>{ SG.fx.hit([col,'#FFFFFF','#F5B342'], {strength:3}); SG.fx.flash(col); }, 120);
       SG.noise(.4, .06, .1, 1500);
       [0,1,2,3,4].forEach(k=> SG.tone(200+k*120, .12, 'square', .03, .1+k*.06, 900+k*200));
     }

@@ -53,7 +53,7 @@
       for(var b=n-1;b>0;b--){ var c = Math.floor(rand(s)*(b+1)); var x = perm[b]; perm[b] = perm[c]; perm[c] = x; }
     } while(perm.some(function(v, i){ return v===i; }));
     s.grudge = perm;
-    s.boss = Math.floor(rand(s)*n);
+    s.boss = 0;   // seat 0 is the first Boss: the table seats a random player there for the first game, then the next player each game
     s.loot = s.jobs[0].value;
     log(s, 'Job 1: the ' + s.jobs[0].name + ' (' + s.loot + ' gold). ' + nameOf(s, s.boss) + ' is the Boss.');
     return s;
