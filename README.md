@@ -175,7 +175,7 @@ These two pages only draw the game. Everything else comes from `shared/sg-table-
 ## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Brink, Supernova)
 
 
-Pick **Easy / Normal / Hard** under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
+Pick **Easy / Normal / Hard** (Gem Merchants also has **Expert**, see below) under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
 
 It is a hand-written evaluation (no model, no server): every legal move gets a score from prestige, discount value, noble progress, gem efficiency and denial, and the best-scoring move is played. The weights were found by self-play hill-climbing (`tools/bot-tune.py`). Measured over 300 games, alternating who goes first:
 
@@ -197,7 +197,15 @@ Gem Merchants has a fifth level, **Expert**. It is not hand-written: it is a sma
 
 Measured against the hand-written bot with the shipped weights (`node tools/merchants-nn/eval-shipped.js`, random seats):
 
-EXPERT_TABLE
+| Match-up | Games | Expert wins | A fair share would be |
+|---|---|---|---|
+| Expert vs Hard, 2 players | 2,000 | **84%** | 50% |
+| Expert vs Normal, 2 players | 2,000 | **93%** | 50% |
+| Expert without the look-ahead vs Hard, 2 players | 2,000 | 74% | 50% |
+| Expert vs two Hard bots, 3 players | 1,000 | 54% | 33% |
+| Expert vs three Hard bots, 4 players | 1,000 | 42% | 25% |
+
+Training ran for about two hours (420 rounds); the network alone went from 37% against Hard after imitation to 74%, and was still creeping up slowly when it stopped. Most of the training games were two-player, which is why it is relatively weaker with 3–4 players.
 
 To train further (any machine with Node and Python):
 
