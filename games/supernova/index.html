@@ -195,7 +195,7 @@
       shown.owner.forEach((o,i)=>{ if(o!==before[i] && o>=0) shown.flash[i] = performance.now(); });
       paintShare(g);
       const chain = fx.chain||0;
-      if(chain>=6){ snd.nova(); if(!q) SG.vibrate([50,40,90,40,140]); shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
+      if(chain>=6){ snd.nova(); if(!q){ SG.vibrate([50,40,90,40,140]); SG.fx.hit(['#FFFFFF','#F5B342','#B98CE0','#46D2F0'], {strength:3}); SG.fx.flash('#FFFFFF'); } shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
       else if(chain>=3){ shake(false); if(fx.stolen>=4) shout('CHAIN ×'+chain, fx.stolen+' captured', fx.p); }
       if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); }
       prevOut = g.out.slice();

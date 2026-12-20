@@ -484,13 +484,16 @@ function addLog(text, isWin){ logInto(state, text, isWin); }
   // ======================================================================
   // LOCAL MODE
   // ======================================================================
-  function startLocalGame(numPlayers){
+  // c comes from SG.localSetup (shared/sg-setup.js): players already in play order (seat 0 moves first)
+  function startLocalGame(c){
+    const numPlayers = c.n;
     mode = 'local';
     state = freshState(numPlayers);
-    state.seatColors = SG.getLocalColors(colorizer.defaults, numPlayers);
+    state.gamesPlayed = c.game;
+    state.seatColors = c.players.map(p=> p.color);
     for(let i=0;i<numPlayers;i++){
       state.seats[i] = 'local'+i;
-      state.seatNames[i] = PLAYER_NAMES[i];
+      state.seatNames[i] = c.players[i].name;
     }
     beginSetupPhase();
     commit();
@@ -561,7 +564,7 @@ async function claimSeat(idx){
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. One browser can only hold one seat.";
       s.seats[idx] = deviceId;
-      s.seatNames[idx] = PLAYER_NAMES[idx];
+      s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
     if(typeof res==='string') alert(res);
@@ -572,6 +575,7 @@ function renameSeat(idx){
     if(nm===null) return;
     const clean = nm.trim().slice(0,20);
     if(!clean) return;
+    SG.names.setMine(clean);
     mutateRoom(['seatNames'], s=>{ if(s.seats[idx]!==deviceId) return true; s.seatNames[idx] = clean; });
   }
 
@@ -1291,6 +1295,17 @@ function offerTrade(give, want, recipients){
   function render(){
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
+    SG.fx.track('colonist', state && state.log, e=>{     // visual + sound for the big moments in the log
+      const t = (e && e.text) || '';
+      const m = /rolled \d+ \+ \d+ = (\d+)/.exec(t);
+      if(m){ const c = SG.fx.center(); SG.fx.floatText(c.x, c.y, '🎲 ' + m[1], m[1]==='7' ? '#F0614F' : '#F5B342'); SG.fx.sound('roll'); if(m[1]==='7') SG.fx.shake(null, 5); }
+      else if(/upgraded a settlement to a city/.test(t)) SG.fx.hit(['#F5B342','#FFFFFF','#B98CE0'], {strength:1.8, text:'🏙️ City!', sound:'chime'});
+      else if(/(built|placed) a settlement/.test(t)) SG.fx.hit(['#3FD9A0','#F5B342','#FFFFFF'], {strength:1.2, text:'🏠', sound:'thud'});
+      else if(/(built|placed) a road/.test(t)) SG.fx.hit(['#C9A26B','#FFFFFF'], {strength:.6, sound:'pop'});
+      else if(/takes the (Longest Route|Largest Army)/.test(t)) SG.fx.banner(t.replace(/^.* takes the /,'').replace(/ bonus\.?$/,''), t.replace(/ takes the .*/,''), '#F5B342');
+      else if(/moved the robber/.test(t)){ SG.fx.shake(null, 6); SG.fx.sound('boom'); }
+      else if(/played a Knight|played Monopoly|played Invention|played Road Building/.test(t)) SG.fx.hit(['#B98CE0','#FFFFFF'], {strength:1.3, sound:'whoosh'});
+    });
     if(!mode){
       hideAllCards(); homeCard.classList.remove('hidden');
       safeRun(renderBoard, 'board');
@@ -1959,38 +1974,27 @@ function offerTrade(give, want, recipients){
   // EVENTS
   // ======================================================================
   function resetHomeCard(){
+    SG.localSetup.clear(homeCard);
     homeCard.innerHTML = `
       <h2>How do you want to play?</h2>
       <div class="home-btns">
         <button id="localBtn">Play on this device</button>
         <button class="secondary" id="onlineBtn">Play online with friends</button>
       </div>`;
-    document.getElementById('localBtn').addEventListener('click', showLocalCountPicker);
+    document.getElementById('localBtn').addEventListener('click', showLocalSetup);
     document.getElementById('onlineBtn').addEventListener('click', goOnlineSetup);
   }
-  function showLocalCountPicker(){
-    homeCard.innerHTML = `
-      <h2>How many settlers?</h2>
-      <div class="count-btns">
-        <button data-n="2">2 players</button>
-        <button data-n="3">3 players</button>
-        <button data-n="4">4 players</button>
-      </div>
-      <div id="localColors"></div>
-      <div style="margin-top:12px;"><button class="secondary" id="backHomeBtn2">Back</button></div>`;
-    SG.renderLocalColors(document.getElementById('localColors'), colorizer.defaults, 4);
-    homeCard.addEventListener('click', (e)=>{
-      const btn = e.target.closest('button[data-n]');
-      if(btn){ startLocalGame(parseInt(btn.dataset.n,10)); return; }
-      if(e.target.id==='backHomeBtn2'){ mode=null; state=null; resetHomeCard(); render(); }
-    });
+  // the shared "New game" screen (shared/sg-setup.js): players, nicknames, colours
+  function showLocalSetup(){
+    SG.localSetup({key:'colonist', el:homeCard, counts:[2,3,4], colors:colorizer.defaults, bots:false, timer:false,
+      onBack: ()=>{ mode=null; state=null; resetHomeCard(); render(); }, onStart: startLocalGame});
   }
   function goOnlineSetup(){
     mode='online'; state=null;
     hideAllCards(); onlineSetupCard.classList.remove('hidden');
     render();
   }
-  document.getElementById('localBtn').addEventListener('click', showLocalCountPicker);
+  document.getElementById('localBtn').addEventListener('click', showLocalSetup);
   document.getElementById('onlineBtn').addEventListener('click', goOnlineSetup);
 
   document.getElementById('backHomeBtn').addEventListener('click', ()=>{
@@ -2020,7 +2024,7 @@ function offerTrade(give, want, recipients){
       ['seats','seatNames','seatColors','gamesPlayed'].forEach(k=>{ fresh[k] = keep[k]; });
       state = fresh;
       commitReset();
-    } else {
+    } else if(!SG.localSetup.again('colonist')){     // same players, the next one goes first
       mode=null; state=null;
       resetHomeCard(); render();
     }

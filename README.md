@@ -35,6 +35,8 @@ shared/
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
+  sg-setup.js         the ONE "New game" screen + the table rules every game follows (see below)
+  sg-fx.js            shared visual effects: living background, sparks, turn banners, dice reveal, win card
   sg-table*.js        the whole "table" around a standard-shape game: menu, same-device setup, online
                       rooms, lobby, seats, timer, computer seats, rematch (three flavours, listed below)
 games/
@@ -61,6 +63,20 @@ tools/check-rules.js  plays random games with any logic.js in the standard shape
 ```
 
 Everything is plain HTML/CSS/JS with no build step. Change `shared/sg.js` (chat, timer, rooms) or `shared/sg.css` once and every game gets it.
+
+## Same rules in every game
+
+Every game, whatever its rules, sits down at the table the same way (`shared/sg-setup.js`):
+
+- **Who goes first is random** for the first game. Every game after that (Play again, or a new game with the same table), **the next player starts**; with two players that is simply the other player. Online rooms follow the same rule through `SG.assignSides`. A short dice animation announces who goes first.
+- **Nicknames are prefilled and editable.** Player 1 is your saved name (or your account's first name), the others are the names used last time on this device; computer players get their own names, which you can change too. Online, the name you used last is filled in when you take a seat.
+- **One "New game" screen**: number of players, opponents (people, or an Easy / Normal / Hard computer), one row per player with colour and name, the game's own options, the turn timer, Back / Start game.
+
+A game page fills a card with `SG.localSetup({...})` and gets `{players:[{name,color,bot}], bot, timer, opts}` back with the players already in play order. `SG.localSetup.again(key)` starts the next game with the next player first.
+
+## Visual effects
+
+`shared/sg-fx.js` is loaded on every page and needs nothing else. Every page gets a slowly drifting starfield background, sparks where you tap the board, ripples and light sweeps on buttons, a banner when the turn passes, the dice reveal of the first player, and a glowing win card next to the fireworks. Games call `SG.fx.hit()`, `SG.fx.burst()`, `SG.fx.banner()`, `SG.fx.shake()` and `SG.fx.flash()` for their own big moments (captures, knock-outs, chain reactions, cities, promotions…). Everything turns itself off for people who ask their system for reduced motion, and `?nofx` in the address hides the background.
 
 ## What's shared, what's not
 

@@ -229,18 +229,7 @@
         <button id="startOnlineBtn" class="hidden" style="margin-top:6px;">Start game</button>
       </div>
 
-      <div class="card hidden" id="tcCard">
-        <h2>Choose a time control</h2>
-        <div id="tcPresets" class="preset-grid"></div>
-        <div class="row-gap">
-          <p style="font-size:12px;color:var(--paper-dim);margin:0;">Or custom (minutes + increment seconds)</p>
-          <div class="inline-row">
-            <input type="number" id="customMin" placeholder="Minutes" min="1" max="180" value="10">
-            <input type="number" id="customInc" placeholder="Increment (s)" min="0" max="60" value="0">
-            <button class="secondary" id="useCustomBtn">Use</button>
-          </div>
-        </div>
-      </div>
+      <div class="card hidden" id="tcCard"></div>
 
       <div class="card hidden" id="clockCard">
         <h2>Clocks</h2>
@@ -505,8 +494,17 @@
   }
 
   // ---------- LOCAL MODE ----------
-  function startLocalGame(tc){
-    mode = 'local';
+  // c comes from SG.localSetup (shared/sg-setup.js): players already in play order, so players[0] is White
+  function startLocalFromSetup(c){
+    let tc = PRESETS[c.opts.tc] || PRESETS[4];
+    if(c.opts.tc==='custom'){
+      const m = Math.min(180, Math.max(1, parseFloat(c.opts.min)||10)), inc = Math.min(60, Math.max(0, parseFloat(c.opts.inc)||0));
+      tc = {label:`Custom · ${m}+${inc}`, base:Math.round(m*60), inc:Math.round(inc)};
+    }
+    startLocalGame(tc, {white: c.players[0].name, black: c.players[1].name});
+  }
+  function startLocalGame(tc, names){
+    mode = 'local'; localSetupShown = false;
     state = freshState();
     state.timeControl = tc;
     chess = new Chess();
@@ -516,7 +514,7 @@
     state.incrementMs = tc.inc*1000;
     state.turnStartTs = Date.now();
     state.phase = 'playing';
-    state.seatNames = {white:'White', black:'Black'};
+    state.seatNames = names || {white:'White', black:'Black'};
     viewingIndex = null; premoveQueue = []; premoveFrom = null;
     commit();
   }
@@ -617,7 +615,7 @@
   }
 async function claimSeat(color, name){
     if(!state || state.seats[color]) return;
-    const defaultName = color==='white' ? 'Player 1' : 'Player 2';
+    const defaultName = SG.names.seat(color==='white' ? 0 : 1);
     const cleanName = (name||'').trim().slice(0,20) || defaultName;
     const res = await mutateRoom(['seats','seatNames','pendingRandom'], s=>{
       if(s.seats[color]) return 'That seat was just taken.';
@@ -639,7 +637,7 @@ async function claimRandomSeat(){
         return "You're already seated in this room. One browser can only hold one seat.";
       const n = (s.seats.white?1:0)+(s.seats.black?1:0)+pend.length;
       if(n>=2) return 'The room is full.';
-      pend.push({deviceId, name: `Player ${n+1}`});
+      pend.push({deviceId, name: SG.names.seat(n)});
     });
     if(res) alert(res);
   }
@@ -649,6 +647,7 @@ function renameSeat(color){
     if(nm===null) return;
     const clean = nm.trim().slice(0,20);
     if(!clean) return;
+    SG.names.setMine(clean);
     mutateRoom(['seatNames'], s=>{ if(s.seats[color]!==deviceId) return true; s.seatNames[color] = clean; });
   }
 function renamePendingRandom(){
@@ -682,6 +681,13 @@ function renamePendingRandom(){
       });
       state.pendingRandom = [];
     }
+    // who plays White (and so moves first) is drawn at random for the first game;
+    // a rematch already swaps the sides, so after that it alternates
+    if(!state.sidesSet && Math.random()<0.5){
+      state.seats = {white: state.seats.black, black: state.seats.white};
+      state.seatNames = {white: state.seatNames.black, black: state.seatNames.white};
+    }
+    state.sidesSet = false;
     chess = new Chess();
     state.fen = chess.fen();
     state.whiteRemaining = state.timeControl.base*1000;
@@ -1158,6 +1164,13 @@ function renamePendingRandom(){
     return {game:'chess', over: !!me && !!state && state.phase==='gameover', won: (state && state.winner) ? state.winner===me : null, key: roomCode+':'+(state?state.turnStartTs:0)};
   }
   function render(){
+    SG.fx.track('chess', state && state.historySAN, san=>{     // captures and checks get a moment of their own
+      if(/#/.test(san)) return;                               // mate has its own slow-motion finale
+      if(/x/.test(san)) SG.fx.hit(['#F0614F','#F5B342','#FFFFFF'], {strength:1.5, text:'Capture', sound:'boom'});
+      else if(/O-O/.test(san)) SG.fx.hit(['#46D2F0','#FFFFFF'], {strength:1, text:'Castled', sound:'whoosh'});
+      else if(/=/.test(san)) SG.fx.hit(['#F5B342','#FFFFFF'], {strength:1.8, text:'Promotion!', sound:'chime'});
+      if(/\+/.test(san)){ SG.fx.flash('#F0614F'); SG.fx.floatText(innerWidth/2, innerHeight*.3, 'Check!', '#F0614F'); }
+    });
     SG.live({online: mode==='online' && !!roomRef, roomRef: roomRef, reaction: state && state.reaction, active: !!state, rematch: rematchCtx(), result: resultCtx(), spectator: mode==='online' && !!state && state.phase!=='lobby' && !myColor(), myTurn: mode==='online' && !!state && state.phase==='playing' && !!myColor() && isMyTurnToAct()});
     // fireworks for the winner (everyone on a shared screen); none on a draw
     SG.celebrateOnce(!!(state && state.phase==='gameover' && state.winner && (mode!=='online' || myColor()===state.winner)),
@@ -1178,7 +1191,8 @@ function renamePendingRandom(){
     }
     if(mode==='pending-local-tc'){
       hideAllCards(); tcCard.classList.remove('hidden');
-      renderTimeControlPicker(); renderEmptyBoard(); stopTicking();
+      if(!localSetupShown) showLocalSetup();
+      renderEmptyBoard(); stopTicking();
       safeRun(renderChatWidget, 'chatWidget');
       return;
     }
@@ -1250,16 +1264,20 @@ function renamePendingRandom(){
     else { configured.classList.add('hidden'); notConfigured.classList.remove('hidden'); }
   }
 
-  function renderTimeControlPicker(){
-    const box = document.getElementById('tcPresets');
-    box.innerHTML='';
-    PRESETS.forEach(tc=>{
-      const b=document.createElement('button');
-      b.className='preset-btn';
-      b.textContent=tc.label;
-      b.addEventListener('click', ()=> startLocalGame(tc));
-      box.appendChild(b);
-    });
+  // the shared "New game" screen (shared/sg-setup.js): nicknames + time control. White moves first.
+  let localSetupShown = false;
+  function showLocalSetup(){
+    localSetupShown = true;
+    SG.localSetup({key:'chess', el:tcCard, counts:[2], colors:['#F5F0E6','#16283A'], fixedColors:true, bots:false, timer:false,
+      options:[{key:'tc', label:'Time control', def:4, choices: PRESETS.map((p,i)=> [i, p.label.replace(' · ', ' ')]).concat([['custom','Custom']])}],
+      extra(el, st, repaint){
+        if(st.opts.tc!=='custom'){ el.innerHTML = ''; return; }
+        el.innerHTML = `<div class="su-block"><p class="su-label">Custom (minutes + increment seconds)</p><div class="inline-row">
+          <input type="number" id="customMin" min="1" max="180" value="${st.opts.min||10}"><input type="number" id="customInc" min="0" max="60" value="${st.opts.inc||0}"></div></div>`;
+        el.querySelector('#customMin').oninput = e=>{ st.opts.min = e.target.value; };
+        el.querySelector('#customInc').oninput = e=>{ st.opts.inc = e.target.value; };
+      },
+      onBack: ()=>{ localSetupShown = false; mode=null; resetHomeCard(); render(); }, onStart: startLocalFromSetup});
   }
 
   function renderLobby(){
@@ -1704,7 +1722,8 @@ function renamePendingRandom(){
     const label = document.getElementById('turnLabel');
     const instr = document.getElementById('turnInstruction');
     chip.style.background = active==='white' ? '#F5F0E6':'#16283A';
-    label.textContent = cap(active) + ' to move';
+    const who = (state.seatNames && state.seatNames[active]) || '';
+    label.textContent = (who && who.toLowerCase()!==active ? who + ' · ' : '') + cap(active) + ' to move';
     const myTurn = isMyTurnToAct();
     instr.textContent = state.phase!=='playing' ? 'Game over.' : (myTurn ? 'Select a piece to move.' : 'Waiting for opponent.');
 
@@ -1916,12 +1935,6 @@ function renamePendingRandom(){
   });
   document.getElementById('copyLinkBtn').addEventListener('click', e=> SG.copyInviteLink(e.currentTarget));
 
-  document.getElementById('useCustomBtn').addEventListener('click', ()=>{
-    const min = parseFloat(document.getElementById('customMin').value)||10;
-    const inc = parseFloat(document.getElementById('customInc').value)||0;
-    startLocalGame({label:`Custom · ${min}+${inc}`, base:Math.round(min*60), inc:Math.round(inc)});
-  });
-
   document.getElementById('lobbyCard').addEventListener('click', (e)=>{
     if(e.target.id==='startOnlineBtn') startOnlineGame();
   });
@@ -1976,8 +1989,9 @@ function renamePendingRandom(){
       state.timeControl = prev.timeControl;
       state.seats = {white: prev.seats.black, black: prev.seats.white};
       state.seatNames = {white: prev.seatNames.black, black: prev.seatNames.white};
+      state.sidesSet = true;
       commitReset();
-    } else {
+    } else if(!SG.localSetup.again('chess')){      // same two players, the other one takes White
       mode=null; state=null;
       resetHomeCard(); render();
     }

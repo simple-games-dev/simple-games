@@ -41,7 +41,7 @@
     let state = null;         // the room (local games keep the same shape)
     let roomRef = null, roomCode = null, unsub = null;
     let deviceId = SG.getDeviceId();
-    let localCount = COUNTS[0], localTimer = 0, localBot = 'normal';
+    let setupPainted = false;
     let pending = null;       // moveNo of a move we made that the room hasn't confirmed yet
     const fbDb = SG.initFirestore();
 
@@ -57,18 +57,7 @@
         <button class="secondary tb-rules-btn" data-rules>📖 How to play</button>
       </div>
 
-      <div class="card hidden" id="tbSetup">
-        <h2>New game</h2>
-        <p class="tb-label">Players</p>
-        <div class="count-btns" id="tbCount"></div>
-        <div id="tbBots"></div>
-        <div id="tbTimer" class="row-gap"></div>
-        <div id="tbColors"></div>
-        <div class="tb-row">
-          <button class="secondary" id="tbSetupBack">Back</button>
-          <button id="tbStartLocal">Start game</button>
-        </div>
-      </div>
+      <div class="card hidden" id="tbSetup"></div>
 
       <div class="card hidden" id="tbOnline">
         <h2>Play online</h2>
@@ -257,23 +246,15 @@
     setInterval(()=>{ try{ timerTick(); botTick(); }catch(e){ console.error(e); } }, 250);
 
     // ---------- local games ----------
-    function startLocal(){
-      mode = 'local'; roomRef = null; roomCode = null;
-      const n = localCount, keep = state && state.gamesPlayed || 0;
+    // c comes from SG.localSetup: players already in play order (players[0] moves first)
+    function startLocal(c){
+      mode = 'local'; roomRef = null; roomCode = null; setupPainted = false;
+      const n = c.n;
       state = freshRoom(n);
-      state.gamesPlayed = keep + 1;
-      state.turnTimerSeconds = localTimer;
-      state.botLevel = localBot;
-      const cols = SG.getLocalColors(colorizer.defaults, MAXP);
-      for(let i=0;i<n;i++){
-        state.seatColors[i] = cols[i];
-        if(localBot && i>0){ state.seats[i] = 'bot'+i; state.seatNames[i] = SG.bots.name(i-1); }
-        else { state.seats[i] = 'local'+i; state.seatNames[i] = localBot ? 'You' : DEFAULT_NAMES[i]; }
-      }
-      // against the computer, take turns going first
-      if(localBot && keep%2===1){
-        ['seats','seatNames','seatColors'].forEach(k=>{ const a = state[k]; const first = a[0]; for(let i=0;i<n-1;i++) a[i] = a[i+1]; a[n-1] = first; });
-      }
+      state.gamesPlayed = c.game;
+      state.turnTimerSeconds = c.timer || 0;
+      state.botLevel = c.bot || null;
+      let h = 0; c.players.forEach((p,i)=>{ state.seats[i] = p.bot ? 'bot'+i : 'local'+(h++); state.seatNames[i] = p.name; state.seatColors[i] = p.color; });
       beginGame(state);
       render();
     }
@@ -343,7 +324,7 @@
         if(!Array.isArray(s.seatNames)) s.seatNames = emptyArr('');
         s.seats[idx] = deviceId;
         let nm = ''; try{ nm = localStorage.getItem('sg_name') || ''; }catch(e){}
-        s.seatNames[idx] = nm || DEFAULT_NAMES[idx];
+        s.seatNames[idx] = nm || SG.names.seat(idx);
         SG.assignSeatColor(s, idx, colorizer.defaults);
       });
       if(typeof res==='string') alert(res);
@@ -356,7 +337,7 @@
       const nm = prompt('Your name?', state.seatNames[idx]||'');
       if(nm===null) return;
       const clean = nm.trim().slice(0,20); if(!clean) return;
-      try{ localStorage.setItem('sg_name', clean); }catch(e){}
+      SG.names.setMine(clean);
       mutate(['seatNames'], s=>{ if(s.seats[idx]!==deviceId) return true; s.seatNames[idx] = clean; });
     }
     function seatsReady(){
@@ -391,11 +372,11 @@
     function safe(fn, label){ try{ fn(); }catch(e){ console.error('render '+label+' failed', e); } }
 
     function renderSetup(){
-      $('tbCount').innerHTML = COUNTS.map(n=> `<button class="${n===localCount?'':'secondary'}" data-n="${n}">${n}</button>`).join('');
-      SG.bots.picker($('tbBots'), localBot, lvl=>{ localBot = lvl; renderSetup(); }, 'Opponents');
-      SG.renderTimerPicker($('tbTimer'), secs=>{ localTimer = secs; renderSetup(); }, localTimer, 'Turn timer:');
-      if(localBot) $('tbColors').innerHTML = '';
-      else SG.renderLocalColors($('tbColors'), colorizer.defaults, localCount);
+      if(setupPainted) return;
+      setupPainted = true;
+      SG.localSetup({key: cfg.id, el: $('tbSetup'), counts: COUNTS, colors: colorizer.defaults,
+        bots: true, defaultBot: cfg.defaultBot!==undefined ? cfg.defaultBot : 'normal',
+        onBack: home, onStart: startLocal});
     }
     function renderLobby(){
       $('tbCode').textContent = roomCode;
@@ -524,12 +505,9 @@
       if(unsub){ unsub(); unsub = null; }
       mode = null; state = null; roomRef = null; roomCode = null; pending = null; setUrl(null); render();
     }
-    $('tbLocalBtn').onclick = ()=>{ mode = 'setup'; render(); };
+    $('tbLocalBtn').onclick = ()=>{ mode = 'setup'; setupPainted = false; render(); };
     $('tbOnlineBtn').onclick = ()=>{ mode = 'online'; state = null; render(); };
-    $('tbSetupBack').onclick = home;
     $('tbOnlineBack').onclick = home;
-    $('tbStartLocal').onclick = startLocal;
-    $('tbCount').addEventListener('click', e=>{ const b = e.target.closest('[data-n]'); if(b){ localCount = +b.dataset.n; renderSetup(); } });
     $('tbLobbyCount').addEventListener('click', e=>{
       const b = e.target.closest('[data-ln]'); if(!b || mySeat()<0) return;
       state.numPlayers = +b.dataset.ln; commit();
@@ -543,7 +521,7 @@
       if(mode==='online'){
         if(!SG.rematchGate(rematchCtx())) return;
         startOnline();
-      } else startLocal();
+      } else if(!SG.localSetup.again(cfg.id)){ mode = 'setup'; render(); }    // same players, next one goes first
     };
     $('tbOverMenu').onclick = ()=>{ if(mode==='online'){ if(mySeat()>=0) backToLobby(); } else home(); };
     $('tbOverPeek').onclick = ()=>{ peek = true; render(); };

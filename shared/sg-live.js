@@ -227,6 +227,7 @@
   // SG.live({online, roomRef, reaction, active, myTurn})
   //   active = a game is in progress for this viewer; myTurn = it is this device's turn
   SG.live = function(o){
+    if(SG.fx && SG.fx._live) SG.fx._live(o);
     mountTools();
     var showFab = !!(o.online && o.roomRef);
     reactRef = showFab ? o.roomRef : null;
