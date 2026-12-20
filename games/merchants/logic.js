@@ -14,6 +14,10 @@
      {t:'buy', lvl, idx}                buy from the market        {t:'buy', res:id}  buy one of your reserved cards
      {t:'reserve', lvl, idx}            reserve from the market    {t:'reserve', lvl, idx:-1}  the top of a deck, blind
      {t:'pass'}                         {t:'discard', c}  return one gem while over 10      {t:'noble', n}  pick a visitor
+
+   Known quirk (the page has it too): if the bank runs dry while every player holds 3 reserved cards they can't
+   afford, the only move left is to pass, forever. Sensible players never get there, but random play
+   (tools/check-rules.js) occasionally does and reports "game did not end".
 */
 (function(root){
   var GEMS = ['w','u','g','r','k'];                 // diamond, sapphire, emerald, ruby, onyx (+ y = gold)
