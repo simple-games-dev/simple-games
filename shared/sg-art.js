@@ -8,6 +8,7 @@
 
      SG.art.add('name', w, h, ()=> svgMarkup)   register a picture, drawn only when first used
      SG.art.cls('name')                         -> CSS class that paints it as a background, or '' if unknown
+     SG.art.warm()                              draw every registered picture in quiet moments, so none appears late
      SG.art.svg('name')                         -> the picture as a complete <svg> string
 
    Pictures are painted through a CSS class, so a card can be redrawn, cloned and flown around
@@ -15,7 +16,7 @@
    ========================================================================== */
 (function(){
   const SG = window.SG = window.SG || {}; if(SG.art) return;
-  const A = SG.art = {}, book = {}, made = {};
+  const A = SG.art = {}, book = {}, made = {}, kept = [];
   let defs = [];
 
   // ------------------------------------------------------------------ brushes (each returns SVG markup)
@@ -52,9 +53,16 @@
     if(!made[name]){
       made[name] = 'art-' + name.replace(/[^\w-]/g, '-');
       if(!sheet){ sheet = document.createElement('style'); sheet.textContent = '.sg-art{background-size:cover; background-position:center; background-repeat:no-repeat;}'; document.head.appendChild(sheet); }
-      sheet.sheet.insertRule(`.${made[name]}{background-image:url("data:image/svg+xml,${encodeURIComponent(A.svg(name))}")}`, sheet.sheet.cssRules.length);
+      const url = 'data:image/svg+xml,' + encodeURIComponent(A.svg(name));
+      sheet.sheet.insertRule(`.${made[name]}{background-image:url("${url}")}`, sheet.sheet.cssRules.length);
+      const im = new Image(); im.src = url; kept.push(im);      // the browser keeps a picture that is still in use
     }
     return 'sg-art ' + made[name];
+  };
+  A.warm = ()=>{
+    const todo = Object.keys(book), later = window.requestIdleCallback || (f=> setTimeout(f, 60));
+    const step = ()=>{ todo.splice(0, 4).forEach(A.cls); if(todo.length) later(step); };
+    later(step);
   };
 
   // ------------------------------------------------------------------ big-moment cards (158 × 112)

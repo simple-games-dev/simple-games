@@ -12,6 +12,7 @@
                                            art: 'name' puts a picture from SG.art on it instead of the icon
      SG.cards.tokens({from, to, html, n})  a little stream of gems, coins or resources
      SG.cards.rect(elOrPoint)              where something is on the screen, or null
+     SG.cards.paint(el, html)              like el.innerHTML = html, but keeps the elements that are already there
 
    `from` / `to` are an element, a rect, a point {x,y}, or a function returning one (looked up again on
    every frame, because games repaint their boards while a card is in the air).
@@ -55,6 +56,23 @@
     if(t.x!==undefined && t.width===undefined) return {left:t.x, top:t.y, width:0, height:0};
     return {left:t.left, top:t.top, width:t.width, height:t.height};
   };
+  // Repaints in place. Replacing a card's element makes its picture load and decode again, which shows as a blink
+  // (above all on phones), so only what really changed is touched. Put click handlers on `el`, not inside it.
+  function patch(from, to){
+    for(let i=0; i<to.childNodes.length; i++){
+      const b = to.childNodes[i], a = from.childNodes[i];
+      if(!a){ from.appendChild(b.cloneNode(true)); continue; }
+      if(a.nodeName!==b.nodeName){ from.replaceChild(b.cloneNode(true), a); continue; }
+      if(a.nodeType!==1){ if(a.nodeValue!==b.nodeValue) a.nodeValue = b.nodeValue; continue; }
+      const hidden = a.style && a.style.visibility;      // a card still on its way stays hidden
+      Array.from(a.attributes).forEach(x=>{ if(!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+      Array.from(b.attributes).forEach(x=>{ if(a.getAttribute(x.name)!==x.value) a.setAttribute(x.name, x.value); });
+      if(hidden) a.style.visibility = hidden;
+      patch(a, b);
+    }
+    while(from.childNodes.length > to.childNodes.length) from.removeChild(from.lastChild);
+  }
+  C.paint = function(el, html){ const t = document.createElement('template'); t.innerHTML = html; patch(el, t.content); };
   const mid = r=> ({x:r.left + r.width/2, y:r.top + r.height/2});
   // things that fly off to a player's row that is scrolled away go to the nearest edge of the screen
   const onScreen = r=> ({left:Math.max(8, Math.min(innerWidth-8-r.width, r.left)), top:Math.max(8, Math.min(innerHeight-8-Math.min(r.height, 60), r.top)), width:r.width, height:r.height});
@@ -146,6 +164,7 @@
   // ------------------------------------------------------------------ playing a card: lift, show, slam
   // {from, to, html, back, color, hold, scale, fade, onLand}
   C.play = function(o){
+    if(o.html && o.html.nodeType) o = Object.assign({}, o, {html:o.html.cloneNode(true)});      // it may wait for the stage while the board repaints
     const a0 = C.rect(o.from), b0 = C.rect(o.to);
     if(off() || !a0 || !b0){ if(o.onLand) o.onLand(); return; }
     const w = o.w || a0.width || 90, h = o.h || a0.height || 126, col = o.color || '#F5B342';
