@@ -39,6 +39,7 @@ shared/
   sg-setup.js         the ONE "New game" screen + the table rules every game follows (see below)
   sg-fx.js            shared visual effects: living background, sparks, turn banners, who-goes-first cards, win card
   sg-cards.js         cards, gems and dice that fly, flip and slam (every game uses it, see "Cards and effects")
+  sg-art.js           the drawing kit for card pictures, and the pictures on big-moment cards (see "Card pictures")
   sg-table*.js        the whole "table" around a standard-shape game: menu, same-device setup, online
                       rooms, lobby, seats, timer, computer seats, rematch (three flavours, listed below)
 games/
@@ -79,6 +80,19 @@ A game page fills a card with `SG.localSetup({...})` and gets `{players:[{name,c
 ## Visual effects
 
 `shared/sg-fx.js` is loaded on every page and needs nothing else. Every page gets a slowly drifting starfield background, sparks where you tap the board, ripples and light sweeps on buttons, a banner when the turn passes, the dice reveal of the first player, and a glowing win card next to the fireworks. Games call `SG.fx.hit()`, `SG.fx.burst()`, `SG.fx.banner()`, `SG.fx.shake()` and `SG.fx.flash()` for their own big moments (captures, knock-outs, chain reactions, cities, promotions…). Everything turns itself off for people who ask their system for reduced motion, and `?nofx` in the address hides the background.
+
+## Card pictures
+
+Every card has its own original picture, drawn in code as SVG (no image files, nothing to download or license):
+
+| Where | Pictures |
+|---|---|
+| `games/merchants/art.js` | 90 gem cards, 10 nobles, 3 deck backs. Each gem colour is a land: Diamond snowy mountains, Sapphire the sea, Emerald the jungle, Ruby the canyon, Onyx the city at night |
+| `games/colonist/art.js` | 5 resources, 5 development cards, the robber, Longest Route, Largest Army |
+| `games/heist/art.js` | 13 jobs, the final city card, 3 vote cards |
+| `shared/sg-art.js` | the drawing kit, plus the announcement cards of the other games |
+
+A picture is registered with `SG.art.add('name', w, h, ()=> svg)` and put on a card with `class="${SG.art.cls('name')}"`. Announcement cards take `art: 'name'` in `SG.cards.show({...})`; without it they show the icon. A new job in `games/heist/logic.js` falls back to its emoji until it gets a picture called `job-<its name>`.
 
 ## What's shared, what's not
 

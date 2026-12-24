@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../shared/sg.css">
 <script src="../../shared/boot.js" data-libs="firebase"></script>
+<script src="art.js"></script>
 <style>
   main{display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; justify-content:center;}
   .wrap{max-width:1180px;}
@@ -23,13 +24,17 @@
   /* Resource / hand display */
   .hand-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;}
   .res-chip{
-    flex:1 1 60px; min-width:56px; display:flex; flex-direction:column; align-items:center; gap:2px;
+    flex:1 1 48px; min-width:48px; display:flex; flex-direction:column; align-items:center; gap:2px;
     background:var(--inset); border:1px solid var(--grid-line); border-radius:var(--radius-sm); padding:7px 4px;
   }
   @media (max-width:560px){ #handRow{display:grid; grid-template-columns:repeat(5,1fr);} #handRow .res-chip{min-width:0;} }     /* all five side by side */
-  .res-chip .ico{font-size:16px;}
-  .res-chip .amt{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;}
-  .res-chip .lbl{font-size:10.5px; color:var(--paper-dim); text-transform:uppercase; letter-spacing:0.4px;}
+  .res-chip{position:relative; overflow:hidden; min-height:84px; justify-content:flex-end; gap:0; padding-bottom:5px;}
+  .res-chip .pic{position:absolute; inset:0 0 18px; background-position:50% 30%;}
+  .res-chip::after{content:''; position:absolute; inset:auto 0 0; height:56px; background:linear-gradient(transparent, rgba(8,12,24,.88) 52%, #0A0F1E);}
+  .res-chip .amt,.res-chip .lbl{position:relative; z-index:1; text-shadow:0 1px 3px #000;}
+  .res-chip .amt{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; line-height:1.1; color:#fff;}
+  .res-chip .lbl{font-size:10.5px; color:#D5DBEC; text-transform:uppercase; letter-spacing:0.4px;}
+  .overlay .res-chip{max-width:78px;} .overlay .hand-row{justify-content:center;}      /* a card that wraps to a second row keeps its shape */
   .res-chip.brick{border-color:#a85c3c;}
   .res-chip.wood{border-color:#3f7a4e;}
   .res-chip.wool{border-color:#8fbf6a;}
@@ -56,12 +61,13 @@
   .dev-card-row{display:flex; gap:6px; flex-wrap:wrap;}
   .dev-card{
     background:var(--inset); border:1px solid var(--grid-line); border-radius:var(--radius-sm);
-    padding:7px 9px; font-size:11px; cursor:pointer; min-width:78px; text-align:center;
+    padding:4px 4px 7px; font-size:11px; cursor:pointer; width:92px; text-align:center;
   }
   @media (hover:hover){ .dev-card:hover{border-color:var(--accent);} }
   .piece-drop{transform-box:fill-box; transform-origin:center; animation:piece-drop .5s cubic-bezier(.3,1.4,.5,1);}
   @keyframes piece-drop{0%{transform:translateY(-46px) scale(2.1); opacity:0;} 60%{transform:translateY(0) scale(.9); opacity:1;} 100%{transform:none;}}
-  .dev-card.disabled{opacity:0.65; cursor:not-allowed;}
+  .dev-card.disabled{opacity:0.75; cursor:not-allowed;}
+  .dev-card .pic{display:block; height:76px; border-radius:7px; margin-bottom:6px;}
   .dev-card .dname{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; display:block;}
   .turn-banner{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
   .turn-banner .swatch{width:14px;height:14px;border-radius:50%;}
@@ -1360,7 +1366,7 @@ function offerTrade(give, want, recipients){
     if(m){
       ['die1','die2'].forEach((id,i)=> C.fly({from:row(p), to:()=>document.getElementById(id), hide:()=>document.getElementById(id), html:document.getElementById(id), token:true, tumble:(i?-1:1)*900, dur:620, delay:i*70}));
       fx.floatText(mid.x, mid.y, '🎲 ' + m[3], m[3]==='7' ? '#F0614F' : '#F5B342'); fx.sound('roll');
-      if(m[3]==='7'){ fx.shake(null, 5); C.show({icon:'🦹', title:'Seven!', text:'The robber is on the move', color:'#F0614F', hold:620}); return; }
+      if(m[3]==='7'){ fx.shake(null, 5); C.show({art:'m-robber', icon:'🦹', title:'Seven!', text:'The robber is on the move', color:'#F0614F', hold:620}); return; }
       // every hex that pays out sends its resources to the players around it
       const svg = document.getElementById('boardSvg'), ctm = svg.getScreenCTM(); if(!ctm) return;
       Object.values(state.board.hexes).forEach(hex=>{
@@ -1374,17 +1380,17 @@ function offerTrade(give, want, recipients){
     else if(/upgraded a settlement to a city/.test(t)) fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.8, text:'🏙️ City!', sound:'chime'});
     else if(/(built|placed) a settlement/.test(t)) fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.2, text:'🏠', sound:'thud'});
     else if(/(built|placed) a road/.test(t)) fx.hit([col,'#C9A26B','#FFFFFF'], {strength:.6, sound:'pop'});
-    else if(/takes the (Longest Route|Largest Army)/.test(t)){ const l = /Longest/.test(t); C.show({icon:l?'🛤️':'🛡️', title:l?'Longest Route':'Largest Army', text:t.replace(/ takes the .*/,'')+' gains 2 points', color:'#F5B342', hold:1000, sound:'chime'}); }
+    else if(/takes the (Longest Route|Largest Army)/.test(t)){ const l = /Longest/.test(t); C.show({art:l?'m-route':'m-army', icon:l?'🛤️':'🛡️', title:l?'Longest Route':'Largest Army', text:t.replace(/ takes the .*/,'')+' gains 2 points', color:'#F5B342', hold:1000, sound:'chime'}); }
     else if(/moved the robber/.test(t)){ fx.shake(null, 6); fx.sound('boom'); }
     else if(/bought a development card/.test(t)){
       const btn = ()=> document.querySelector('#buildGrid .build-btn:last-child'), cards = state.players[p].devCards, last = cards[cards.length-1];
-      if(mode==='online' && p===me && last) C.show({icon:last.type==='vp' ? '🏆' : (DEV_LOOK[DEV_NAMES[last.type]]||['🃏'])[0], title:DEV_NAMES[last.type], text:last.type==='vp' ? 'Worth 1 point, kept secret' : 'Playable from your next turn', color:'#B98CE0', from:btn, reveal:true, hold:900});   // only its owner sees the face
+      if(mode==='online' && p===me && last) C.show({art:'dev-'+last.type, icon:last.type==='vp' ? '🏆' : (DEV_LOOK[DEV_NAMES[last.type]]||['🃏'])[0], title:DEV_NAMES[last.type], text:last.type==='vp' ? 'Worth 1 point, kept secret' : 'Playable from your next turn', color:'#B98CE0', from:btn, reveal:true, hold:900});   // only its owner sees the face
       else C.fly({from:btn, to:row(p), html:'', back:true, endBack:true, fade:true, w:70, h:98, dur:800, glow:'#B98CE0'});
       fx.sound('whoosh');
     }
     else if(/played (a )?(Knight|Monopoly|Invention|Road Building)/.test(t)){
       const n = /(Knight|Monopoly|Invention|Road Building)/.exec(t)[1], mono = /Monopoly on (\S+)/.exec(t), r = mono && resOf(mono[1]);
-      C.show({icon:DEV_LOOK[n][0], title:n, text:r ? 'All the '+RES_LABEL[r].toLowerCase()+', please' : DEV_LOOK[n][1], color:col, from:row(p), hold:760, sound:'slam'});
+      C.show({art:'dev-'+n.toLowerCase().replace(' ',''), icon:DEV_LOOK[n][0], title:n, text:r ? 'All the '+RES_LABEL[r].toLowerCase()+', please' : DEV_LOOK[n][1], color:col, from:row(p), hold:760, sound:'slam'});
       if(r) state.players.forEach((_,i)=>{ if(i!==p) C.tokens({from:row(i), to:purse(p,r), html:icon(r), n:2, delay:1100}); });
     }
     else if(/ stole a card from /.test(t)){ const v = state.players.findIndex(q=> t.endsWith('from '+q.name+'.')); if(v>=0) C.fly({from:row(v), to:row(p), html:'', back:true, endBack:true, fade:true, w:52, h:73, dur:800, arc:90, glow:'#F0614F'}); fx.sound('whoosh'); }
@@ -1590,22 +1596,16 @@ function offerTrade(give, want, recipients){
 
   function renderHand(){
     const row = document.getElementById('handRow');
-    row.innerHTML = '';
     let seat = mode==='online' ? mySeatIndex() : state.currentPlayer;
     if(seat<0 || !state.players[seat]){ row.innerHTML='<div style="color:var(--paper-dim);font-size:12px;">Not seated.</div>'; return; }
     const hand = state.players[seat].hand;
-    RESOURCES.forEach(r=>{
-      const chip = document.createElement('div'); chip.className='res-chip '+r;
-      chip.innerHTML = `<span class="ico">${RES_ICON[r]}</span><span class="amt">${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span>`;
-      row.appendChild(chip);
-    });
+    SG.cards.paint(row, RESOURCES.map(r=> `<div class="res-chip ${r}"><i class="pic ${SG.art.cls('res-'+r)}"></i><span class="amt">${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span></div>`).join(''));
   }
 
   function renderBuildCard(){
     const grid = document.getElementById('buildGrid');
     grid.innerHTML = '';
     const devWrap = document.getElementById('devCardHand');
-    devWrap.innerHTML = '';
     const myTurn = isMyTurn();
     const canAct = myTurn && state.phase==='playing' && state.turnSub==='main';
     const p = state.currentPlayer;
@@ -1635,25 +1635,15 @@ function offerTrade(give, want, recipients){
       grid.appendChild(btn);
     });
 
-    if(!canAct) return;
-    const cards = state.players[p].devCards;
-    if(cards.length===0) return;
-    const label = document.createElement('p'); label.style.cssText='font-size:11px;color:var(--paper-dim);margin:10px 0 4px;';
-    label.textContent = 'Your development cards:';
-    devWrap.appendChild(label);
-    const row = document.createElement('div'); row.className='dev-card-row';
-    cards.forEach((card,idx)=>{
-      const el = document.createElement('div');
+    const cards = canAct ? state.players[p].devCards : [];
+    SG.cards.paint(devWrap, !cards.length ? '' : '<p style="font-size:11px;color:var(--paper-dim);margin:10px 0 4px;">Your development cards:</p><div class="dev-card-row">' + cards.map((card,idx)=>{
       const playable = !state.devCardPlayedThisTurn && card.boughtTurn!==(state.turnCounter||0) && card.type!=='vp';
-      el.className = 'dev-card' + (playable?' sgc-tilt sgc-ready':' disabled');
-      el.innerHTML = `<span class="dname">${DEV_NAMES[card.type]}</span>`;
-      if(playable){
-        el.addEventListener('click', ()=>onPlayDevCard(card.type, idx));
-      }
-      row.appendChild(el);
-    });
-    devWrap.appendChild(row);
+      return `<div class="dev-card${playable?' sgc-tilt sgc-ready':' disabled'}"${playable?` data-type="${card.type}" data-idx="${idx}"`:''}><i class="pic ${SG.art.cls('dev-'+card.type)}"></i><span class="dname">${DEV_NAMES[card.type]}</span></div>`;
+    }).join('') + '</div>');
   }
+  document.getElementById('devCardHand').addEventListener('click', e=>{
+    const el = e.target.closest('.dev-card[data-type]'); if(el) onPlayDevCard(el.dataset.type, +el.dataset.idx);
+  });
 
   function onPlayDevCard(type, idx){
     if(type==='knight'){ playKnight(idx); commit(); }
@@ -1680,7 +1670,7 @@ function offerTrade(give, want, recipients){
     let picks = [];
     RESOURCES.forEach(r=>{
       const chip = document.createElement('div'); chip.className='res-chip '+r; chip.style.cursor='pointer';
-      chip.innerHTML = `<span class="ico">${RES_ICON[r]}</span><span class="amt">0</span><span class="lbl">${RES_LABEL[r]}</span>`;
+      chip.innerHTML = `<i class="pic ${SG.art.cls('res-'+r)}"></i><span class="amt">0</span><span class="lbl">${RES_LABEL[r]}</span>`;
       chip.addEventListener('click', ()=>{
         if(picks.length>=2) return;
         picks.push(r);
@@ -1939,7 +1929,7 @@ function offerTrade(give, want, recipients){
     }
     RESOURCES.forEach(r=>{
       const chip = document.createElement('div'); chip.className='res-chip '+r; chip.style.cursor='pointer';
-      chip.innerHTML = `<span class="ico">${RES_ICON[r]}</span><span class="amt">0 / ${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span>`;
+      chip.innerHTML = `<i class="pic ${SG.art.cls('res-'+r)}"></i><span class="amt">0 / ${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span>`;
       chip.addEventListener('click', ()=>{
         if(chosen[r]>=(hand[r]||0)) return;
         const total = Object.values(chosen).reduce((a,b)=>a+b,0);

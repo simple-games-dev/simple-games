@@ -239,7 +239,7 @@
 
   // ---------- sound ----------
   function sound(s, move, seat){
-    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); SG.cards.show({icon:'⇄', title:'Swap!', text:'The first node changes hands', color:'#46D2F0', hold:800}); return; }
+    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); SG.cards.show({art:'m-swap', icon:'⇄', title:'Swap!', text:'The first node changes hands', color:'#46D2F0', hold:800}); return; }
     const base = seat===0 ? 392 : 523;
     SG.tone(base, .09, 'triangle', .08); SG.tone(base*1.5, .12, 'sine', .05, .05);
     SG.noise(.07, .05, 0, 3000);
