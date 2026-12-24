@@ -154,6 +154,7 @@
       isBot: isBotSeat, name: i=> (state && state.players[i] && state.players[i].name) || `Player ${i+1}`,
       // the seat this screen "plays from" (for which way to face the board): mine online, the human locally
       get viewSeat(){ if(mode==='online') return Math.max(0, mySeat()); if(state && state.botLevel) return state.seats.findIndex(x=>!isBotId(x)); return -1; },
+      flash: text=> chat.flash(text),          // a short hint at the top of the screen
       render: ()=> render()
     };
 

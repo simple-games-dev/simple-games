@@ -48,7 +48,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/applications/$(myEmail())).data.get('status', '') == 'approved';
     }
     function isRoomCol(col) {
-      return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms'];
+      return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','tideRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms'];
     }
 
     function validExpiry() {

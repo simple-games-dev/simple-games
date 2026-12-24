@@ -24,9 +24,9 @@
   .em-board{position:relative; width:100%; aspect-ratio:1/1; border-radius:12px; overflow:hidden;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 10px 30px -10px #000;}
   .em-grid{position:absolute; inset:0; display:grid;}
-  .sq{position:relative; background:#2A2433; transition:background .2s;}
-  .sq.dark{background:#231E2B;}
-  .sq .lbl{position:absolute; font:600 9px 'Space Grotesk',sans-serif; color:rgba(255,255,255,.22); pointer-events:none;}
+  .sq{position:relative; background:#3A3247; transition:background .2s;}
+  .sq.dark{background:#2A2436;}
+  .sq .lbl{position:absolute; font:600 10.5px 'Space Grotesk',sans-serif; color:rgba(255,255,255,.6); pointer-events:none;}
   .sq .lbl.f{right:3px; bottom:2px;} .sq .lbl.r{left:3px; top:2px;}
   .sq.terr0{box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--p0) 16%, transparent);}
   .sq.terr1{box-shadow:inset 0 0 0 999px color-mix(in srgb, var(--p1) 16%, transparent);}
@@ -50,11 +50,11 @@
   .sq.reach::after{content:""; position:absolute; left:50%; top:50%; width:26%; height:26%; transform:translate(-50%,-50%);
     border-radius:50%; background:var(--cur); opacity:.75; box-shadow:0 0 10px var(--cur);}
   .sq.reach{cursor:pointer;}
-  .sq.reach:hover{background:color-mix(in srgb, var(--cur) 22%, #2A2433);}
+  @media (hover:hover){ .sq.reach:hover{background:color-mix(in srgb, var(--cur) 22%, #2A2433);} }
   .sq.target{cursor:pointer;}
   .sq.target::after{content:""; position:absolute; inset:30%; border-radius:50%;
     background:radial-gradient(circle, #FFD27A 0 25%, #FF7A2A 55%, transparent 72%); opacity:.55; animation:emTarget 1.2s ease-in-out infinite;}
-  .sq.target:hover::after{opacity:1; inset:18%;}
+  @media (hover:hover){ .sq.target:hover::after{opacity:1; inset:18%;} }
   @keyframes emTarget{50%{opacity:.25; transform:scale(.8);}}
 
   .em-pieces{position:absolute; inset:0; pointer-events:none;}
@@ -303,6 +303,9 @@
   function sound(s, move, seat){
     if(move.t==='move'){ SG.noise(.16, .045, 0, 500); SG.fx.hit(['#FFFFFF', table && table.colors ? table.colors[seat] : '#FFC864'], {strength:.5}); return; }
     SG.fx.hit(['#FF7A45','#F5B342','#F0614F','#FFE08A'], {strength:1.4, text:'🔥'});
+    // a torch-bearer that has just been walled in gets a card of its own
+    const near = (q)=> Math.abs(q.r-move.r)<=1 && Math.abs(q.c-move.c)<=1;
+    [0,1].forEach(i=>{ if(s.winner===null || s.winner===undefined) E.pieces(s, i).forEach(q=>{ if(near(q) && !E.rays(s, q.r, q.c).length) SG.cards.show({icon:'🔥', title:'Boxed in!', text:'A torch-bearer can\'t move any more', color:table.colors ? table.colors[i] : '#F0614F', hold:750}); }); });
     SG.noise(.35, .09, 0, 900); SG.noise(.5, .05, .08, 2500); SG.tone(110, .25, 'sine', .08, 0, 60);
     if(SG.vibrate) SG.vibrate(18);
   }

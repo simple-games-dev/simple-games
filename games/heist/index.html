@@ -30,7 +30,7 @@
   .jobs{position:absolute; left:10px; right:10px; top:10px; display:flex; gap:5px; justify-content:center; flex-wrap:wrap; z-index:5;}
   .jobs .j{font:600 11px 'Space Grotesk',sans-serif; padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--hair); color:var(--paper-dim); white-space:nowrap;}
   .jobs .j.now{background:rgba(245,196,81,.16); border-color:rgba(245,196,81,.6); color:#fff; box-shadow:0 0 14px -2px rgba(245,196,81,.6);}
-  .jobs .j.done{opacity:.35; text-decoration:line-through;}
+  .jobs .j.done{opacity:.6; text-decoration:line-through;}
   .center{position:absolute; left:50%; top:57%; transform:translate(-50%,-50%); width:52%; text-align:center; z-index:3;}
   .jobcard{display:inline-block; padding:12px 16px 10px; border-radius:14px; background:linear-gradient(170deg,#f6ecd2,#d9c9a0); color:#2b2114; box-shadow:0 12px 26px rgba(0,0,0,.55); transform:rotate(-2deg); min-width:150px;}
   .jobcard.pop{animation:pop .5s var(--ease);}
@@ -79,7 +79,7 @@
   .secret{flex:1; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.25); border:1px solid var(--hair); font-size:12.5px; line-height:1.4; position:relative; overflow:hidden;}
   .secret b{display:block; font:700 11px 'Space Grotesk',sans-serif; letter-spacing:1.3px; text-transform:uppercase; color:var(--paper-dim); margin-bottom:3px;}
   .secret .big{font:700 15px 'Space Grotesk',sans-serif;}
-  .secret.knife.used{opacity:.45;}
+  .secret.knife.used{opacity:.7;}
   .secret::after{content:"TOP SECRET"; position:absolute; right:-24px; top:12px; transform:rotate(30deg); font:800 8px 'Space Grotesk',sans-serif; letter-spacing:1px; color:rgba(240,97,79,.5); border:1px solid rgba(240,97,79,.4); padding:1px 26px;}
   .secret.knife::after{content:none;}
   .tray h3{margin:0 0 8px; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--paper-dim); display:flex; justify-content:space-between;}
@@ -92,7 +92,7 @@
   .presets{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;} .presets button{flex:1; padding:7px 6px; font-size:12px;}
   .vote-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px;}
   .vcard{padding:14px 8px 12px; border-radius:14px; border:2px solid transparent; text-align:center; cursor:pointer; color:#fff; transition:transform .15s var(--ease), box-shadow .2s;}
-  .vcard:hover{transform:translateY(-3px);}
+  @media (hover:hover){ .vcard:hover{transform:translateY(-3px);} }
   .vcard .e{font-size:30px; display:block;} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
   .vcard.yes{background:linear-gradient(170deg,#2fbf8b,#1c7d5b);} .vcard.no{background:linear-gradient(170deg,#e65a4b,#a73a30);} .vcard.cross{background:linear-gradient(170deg,#9f72d6,#6a45a8);}
   .yourshare{text-align:center; margin:0 0 12px; font-size:14px;} .yourshare b{font:800 26px 'Space Grotesk',sans-serif; color:var(--gold); vertical-align:middle; margin:0 4px;}
@@ -105,11 +105,12 @@
   .idle h3{margin:0; font:700 22px 'Space Grotesk',sans-serif;} .idle p{margin:0; color:rgba(255,255,255,.7); font-size:13.5px; max-width:310px;}
   .res{width:100%; border-collapse:collapse; font-size:13px;} .res td,.res th{padding:6px 4px; border-bottom:1px solid var(--hair); text-align:right;} .res td:first-child,.res th:first-child{text-align:left;}
   .res th{font:600 10.5px 'Space Grotesk',sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--paper-dim);} .res .tot{font:800 15px 'Space Grotesk',sans-serif; color:var(--gold);}
+  .sgfx-banner{top:9% !important;}      /* the middle of this table holds the numbers: the turn banner stays above it */
   @media (max-width:640px){
     .seat .av{width:36px; height:36px; font-size:14px;} .seat .nm{font-size:11px;} .seat .gold{font-size:11px;}
     .seat .share{font-size:12px; padding:2px 7px; top:-8px;} .seat .vc{width:20px; height:27px; font-size:12px;}
     .hideout{aspect-ratio:1/1.25;} .tbl{top:18%; bottom:13%; left:8%; right:8%;}
-    .jobs .j{font-size:10px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px;}
+    .jobs .j{font-size:11px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px;}
     .jobcard{min-width:118px; padding:9px 12px 8px;} .jobcard .ic{font-size:26px;} .jobcard .loot{font-size:22px;}
     .secret{font-size:11.5px; padding:8px 10px;} .secret .big{font-size:14px;} .secret::after{display:none;}
     .vcard{padding:10px 6px;} .vcard .e{font-size:24px;}
@@ -242,7 +243,26 @@
     }
     renderTray(c, v, me, banner);
     renderSide(c, v, me);
+    if(!banner) dealCards(c, v, me);
     lastMoves = c.moves;
+  }
+
+  // ---------- cards on the move (the table is already painted, these are only pictures above it) ----------
+  let dealtJob = null, dealtVote = null, votesIn = null;
+  const seatEl = (i, s)=> ()=>{ const el = $('seats').children[i]; return el && (s ? el.querySelector(s) : el); };
+  function dealCards(c, v, me){
+    const C = SG.cards, jk = c.room.gamesPlayed+':'+v.job, vk = c.room.gamesPlayed+':'+c.g.job+':'+v.tries+':'+v.phase;
+    if(v.phase!=='over' && dealtJob!==jk){           // the next job is turned over from the row at the top
+      if(lastMoves>=0) C.deal([{to:()=> document.querySelector('#center .jobcard'), glow:'#F5B342'}], {from:()=> document.querySelector('#jobs .now'), dur:800, delay:v.job===0 ? SG.fx.opening() : 0});
+      dealtJob = jk;
+    }
+    if(v.phase==='vote'){
+      if(dealtVote!==vk){ dealtVote = vk; votesIn = v.votes.map(()=>null);
+        const n = document.querySelectorAll('#tray .vcard').length;
+        C.deal(Array.from({length:n}, (_,i)=> ({to:()=> document.querySelectorAll('#tray .vcard')[i]})), {from:$('center'), gap:130, dur:620}); }
+      v.votes.forEach((x,i)=>{ if(x!==null && votesIn[i]===null && i!==me) C.fly({from:$('center'), to:seatEl(i,'.vc'), hide:seatEl(i,'.vc'), html:'', back:true, endBack:true, w:28, h:38, dur:460}); });
+      votesIn = v.votes.slice();
+    } else dealtVote = null;
   }
 
   function showBanner(c, l){
@@ -261,7 +281,10 @@
       box.onclick = ()=>{ bannerUntil = 1; };
       const me = c.viewer;
       if(l.bust) table.sound('gasp');
-      else if(l.passed){ table.sound('coins'); if(l.crosser>=0) setTimeout(()=>table.sound('slam'), 300); }
+      else if(l.passed){ table.sound('coins');
+        (l.paid||[]).forEach((g,i)=>{ if(g>0) SG.cards.tokens({from:$('center'), to:seatEl(i,'.gold'), html:'<span style="font-size:24px">🪙</span>', n:Math.min(6, Math.ceil(g/2)), size:28, delay:i*90, dur:620}); });
+        if(l.crosser>=0) SG.cards.show({icon:'🗡️', title:'Double-cross!', text:nm[l.crosser]+' robs the Boss', color:'#B98CE0', from:seatEl(l.crosser,'.av'), hold:900});
+        if(l.crosser>=0) setTimeout(()=>table.sound('slam'), 300); }
       else table.sound('bad');
       if(me>=0 && l.crosser>=0 && l.boss===me) SG.vibrate([60,40,120]);
     }, 900);
@@ -298,9 +321,9 @@
       if(mine===null && c.canAct(me)){
         const opts = H.voteOptions(v, me), share = v.split[me], bossCut = v.split[v.boss];
         h += `<p class="yourshare">${me===v.boss ? 'Your own plan. You get' : esc(c.names[v.boss])+' offers you'}<b>${share}</b>gold</p><div class="vote-cards">
-          <div class="vcard yes" role="button" data-v="yes"><span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
-          <div class="vcard no" role="button" data-v="no"><span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
-          ${opts.includes('cross') ? `<div class="vcard cross" role="button" data-v="cross"><span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
+          <div class="vcard sgc-tilt yes" role="button" data-v="yes"><span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
+          <div class="vcard sgc-tilt no" role="button" data-v="no"><span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
+          ${opts.includes('cross') ? `<div class="vcard sgc-tilt cross" role="button" data-v="cross"><span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
       } else {
         const waiting = v.votes.filter(x=>x===null).length;
         h += `<div class="waitline">${mine ? 'Your vote is in: <b>'+(mine==='yes'?'Deal 🤝':mine==='no'?'No deal ✋':'Double-cross 🗡️')+'</b>. ' : ''}Waiting for ${waiting} more…</div>`;
@@ -338,10 +361,13 @@
       table.sound('coins'); renderTray(c, v, me, null); pushDraft(); return;
     }
     if(b.id==='pitchBtn'){ table.sound('slam'); c.send({t:'propose', split:draft.slice()}); return; }
-    if(b.dataset.v){ table.sound(b.dataset.v==='cross'?'slam':'flip'); c.send({t:'vote', p:me, v:b.dataset.v}); return; }
+    if(b.dataset.v){
+      SG.cards.play({from:b, to:seatEl(me,'.av'), html:b, back:false, fade:true, scale:1.25, hold:160, color:{yes:'#3FD9A0', no:'#F0614F', cross:'#B98CE0'}[b.dataset.v]});
+      table.sound(b.dataset.v==='cross'?'slam':'flip'); c.send({t:'vote', p:me, v:b.dataset.v}); return; }
   });
 
   function renderSide(c, v, me){
+    if(Date.now() > bannerUntil || !$('turnName').textContent){      // the next Boss isn't announced until the votes have been seen
     $('turnLabel').textContent = v.phase==='over' ? 'Game over' : 'Job '+(v.job+1)+' of '+v.jobs.length;
     if(v.phase==='over'){ $('turnChip').style.background = 'transparent'; $('turnName').textContent = 'Final count'; $('turnInstr').textContent = 'Grudges are revealed in the results.'; }
     else {
@@ -349,6 +375,7 @@
       $('turnName').textContent = 'Boss: ' + c.names[v.boss];
       $('turnInstr').textContent = v.phase==='propose' ? (c.canAct(v.boss) ? 'Split the loot and pitch your plan.' : 'The Boss is splitting the loot. Make your case in the chat.')
         : (me>=0 && v.votes[me]===null ? 'Cast your secret vote.' : 'Waiting for the last votes.');
+    }
     }
     const lead = Math.max.apply(null, v.gold);
     $('crew').innerHTML = v.gold.map((g,i)=>({g,i})).sort((a,b)=>b.g-a.g).map(({g,i})=>`<div class="row"><span class="chip" style="background:${c.colors[i]}"></span>${esc(c.names[i])}

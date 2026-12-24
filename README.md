@@ -10,6 +10,7 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| 🦪 | **[Tidepool](games/tidepool/)** | 2 | There is no board: hexagonal sea creatures grow into one living reef. Crabs climb, shrimp leap, eels slip around the edge, seahorses take exactly three steps and urchins never budge. Close all six sides of the rival's Pearl to win. 15–25 minutes. |
 | ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
 | 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
 | 🧱 | **[Brink](games/brink/)** | 2–4 | Two steps a turn on a floating platform. Line your pieces up to shove rivals over the edge, and get off the cracks before the ring crumbles. Last one standing wins. |
@@ -36,13 +37,14 @@ shared/
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
   sg-setup.js         the ONE "New game" screen + the table rules every game follows (see below)
-  sg-fx.js            shared visual effects: living background, sparks, turn banners, dice reveal, win card
+  sg-fx.js            shared visual effects: living background, sparks, turn banners, who-goes-first cards, win card
+  sg-cards.js         cards, gems and dice that fly, flip and slam (every game uses it, see "Cards and effects")
   sg-table*.js        the whole "table" around a standard-shape game: menu, same-device setup, online
                       rooms, lobby, seats, timer, computer seats, rematch (three flavours, listed below)
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
-  livewire/  embers/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
+  livewire/  embers/  tidepool/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   chess/  colonist/  ghosts/  hedgerow/  merchants/
@@ -51,7 +53,7 @@ FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App C
 ```
 
 ```
-shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers): menus, rooms, lobby, seats, timer, bots, rematch
+shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers, Tidepool): menus, rooms, lobby, seats, timer, bots, rematch
 shared/sg-table-multi.js  the same for 2–4 player turn-based games (Brink, Supernova): adds colours, chat, reactions, stats, How-to-play sheet
 shared/sg-table-party.js  the same for party games (Liar's Cove, Honor Among Thieves): same-device play with a
                       "pass the device" screen for secrets, simultaneous moves, online rooms + lobby, computer players, timers, rematch
@@ -98,7 +100,7 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 
 ### The quick way for 2–4 players: `SG.table` from sg-table-multi.js
 
-Brink and Supernova are built on `shared/sg-table-multi.js` (Live Wire and Embers use the two-player `shared/sg-table.js`, the party games use `shared/sg-table-party.js`; all three expose `SG.table`, and a page loads exactly one). The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table-multi.js` and `games/brink/index.html`.
+Brink and Supernova are built on `shared/sg-table-multi.js` (Live Wire, Embers and Tidepool use the two-player `shared/sg-table.js`, the party games use `shared/sg-table-party.js`; all three expose `SG.table`, and a page loads exactly one). The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table-multi.js` and `games/brink/index.html`.
 
 Their computer players live in `ai.js` next to `logic.js` and run in Node too, so they can be measured by self-play:
 
@@ -170,7 +172,7 @@ These two pages only draw the game. Everything else comes from `shared/sg-table-
 - **Honest limit.** Like the rest of the site there is no server, so the whole room (including other players' dice) is in the room document. A player who opens the browser's developer tools could peek. Casual play is fine; a server (Cloud Functions) would be needed to make it cheat-proof.
 - **Firestore:** the rooms live in `liarRooms` and `heistRooms`, already added to `firestore.rules`. Republish the rules once.
 
-## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Brink, Supernova)
+## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Tidepool, Brink, Supernova)
 
 
 Pick **Easy / Normal / Hard** under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
@@ -201,6 +203,16 @@ The same Easy / Normal / Hard picker exists in **Hedgerow**, **Ghosts** and **As
 | Embers (8×8) | 90% | 100% (6 games) |
 
 In Ghosts the computer arranges and plays its own ghosts, but it never reads yours; it only sees what a human opponent would see.
+
+**Tidepool** scores a reef by how crowded each Pearl is and how many creatures each side can still move (one that holds the reef together, or has a crab on its back, is stuck). Easy looks one move ahead with a lot of noise, Normal also checks your best answers, Hard searches deeper for about a second. Self-play in Node: Normal beat Easy in 27 of 30 games (1 draw); Hard against Normal, at a third of its usual thinking time, won 6, drew 4 and lost 2 of 12.
+
+## Cards and effects
+
+`shared/sg-cards.js` (`SG.cards`) makes things move like real objects on every game page: `fly` (one card, gem or die in an arc, turning over on the way), `deal` (cards leaving a deck one by one), `play` (lift, show in the middle, slam down), `show` (an announcement card for a big moment) and `tokens` (a stream of gems, coins or resources). The game paints its table first and these are only pictures above it, so a skipped animation can never lose a card, and nobody has to wait for one. Rules to keep when you add more:
+
+- Never cover or clip a number for longer than the flight itself, and never put `overflow:hidden` on buttons: counts sit on their corners.
+- Everything switches off by itself with "reduce motion" and in background tabs.
+- Put hover styles inside `@media (hover:hover)`. On phones a hover change can swallow the first tap.
 
 ## Putting it on GitHub Pages
 

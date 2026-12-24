@@ -47,37 +47,38 @@
   .deck b{font-family:'Space Grotesk',sans-serif; font-size:20px; color:var(--paper);}
   .deck .lvl{color:var(--accent); letter-spacing:2px; font-size:13px;}
   .deck.sel{outline:2px solid var(--accent);}
-  .deck:disabled{opacity:0.5; cursor:default;}
+  .deck:disabled{opacity:0.65; cursor:default;}
   .cards{display:flex; gap:8px; flex:1; flex-wrap:nowrap;}
   .gcard{
-    width:94px; min-height:124px; background:#F2EEE2; color:#1c2733; border-radius:var(--radius-sm);
+    width:94px; min-height:134px; background:#F2EEE2; color:#1c2733; border-radius:var(--radius-sm);
     border:2px solid transparent; position:relative; padding:5px 6px; flex:none;
     display:flex; flex-direction:column; justify-content:space-between; cursor:pointer;
     box-shadow:0 2px 6px rgba(0,0,0,0.35); font-family:'Space Grotesk',sans-serif; transition:transform .12s;
   }
-  .gcard:hover{transform:translateY(-2px);}
+  @media (hover:hover){ .gcard:hover{transform:translateY(-2px);} }
   .gcard.empty{background:transparent; border:1px dashed var(--grid-line); box-shadow:none; cursor:default;}
-  .gcard.empty:hover{transform:none;}
+  @media (hover:hover){ .gcard.empty:hover{transform:none;} }
   .gcard.sel{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), 0 2px 6px rgba(0,0,0,.35);}
   .gcard.afford::after{content:'✓'; position:absolute; right:4px; bottom:3px; font-size:12px; color:#1f8a52; font-weight:700;}
   .gcard .top{display:flex; justify-content:space-between; align-items:center; margin:-5px -6px 0; padding:4px 6px; border-radius:4px 4px 0 0;}
   .gcard .top .pv{font-size:20px; font-weight:700; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.3);}
   .gcard .top .bn{width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;}
   .gcard .cost{display:flex; flex-direction:column; gap:2px; align-items:flex-start;}
-  .gcard .cost span{width:20px; height:20px; border-radius:50%; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; border:1px solid rgba(0,0,0,.35);}
+  .gcard .cost span{width:20px; height:20px; border-radius:50%; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; border:1px solid rgba(0,0,0,.35);}
   .gcard.back{background:repeating-linear-gradient(45deg,#2B3A66,#2B3A66 7px,#1C2748 7px,#1C2748 14px); color:var(--paper-dim); align-items:center; justify-content:center; cursor:default;}
   .gcard.back .lvl{color:var(--accent); letter-spacing:2px;}
-  .bank{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .bank{display:flex; flex-wrap:wrap; align-items:center;}
   .tok{
     width:54px; height:54px; border-radius:50%; position:relative; display:flex; align-items:center; justify-content:center;
     font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; border:3px solid rgba(255,255,255,0.55);
     box-shadow:inset 0 -5px 8px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.4); cursor:pointer; padding:0; transition:transform .12s;
   }
-  .tok:hover{transform:translateY(-2px);}
-  .tok .n{position:absolute; right:-6px; top:-6px; background:var(--bg-navy); color:var(--paper); border:1px solid var(--grid-line); border-radius:10px; font-size:11px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; padding:0 4px;}
-  .tok .sl{position:absolute; left:-4px; bottom:-4px; background:var(--accent); color:#1b1200; border-radius:10px; font-size:11px; min-width:18px; height:18px; display:flex; align-items:center; justify-content:center;}
+  @media (hover:hover){ .tok:hover{transform:translateY(-2px);} }
+  .tok .n{position:absolute; right:-8px; top:-8px; z-index:1; background:#0A0E1A; color:#fff; border:1px solid rgba(255,255,255,.55); border-radius:12px; font-size:14px; line-height:1; min-width:24px; height:24px; display:flex; align-items:center; justify-content:center; padding:0 4px;}
+  .tok .sl{position:absolute; left:-4px; bottom:-4px; background:var(--accent); color:#1b1200; border-radius:10px; font-size:13px; min-width:22px; height:20px; padding:0 4px; display:flex; align-items:center; justify-content:center; z-index:1;}
   .tok.sel{outline:3px solid var(--accent); outline-offset:2px;}
-  .tok.zero{opacity:0.35; cursor:default;}
+  .tok.zero{cursor:default; color:rgba(255,255,255,.55); border-color:rgba(255,255,255,.25); background-image:linear-gradient(rgba(10,14,26,.68),rgba(10,14,26,.68));}   /* dims the gem, never its count */
+  .bank{gap:14px 16px; padding:8px 8px 2px 0;} #myTokens{gap:12px 14px; padding:8px 8px 4px 0;}
   .tok.gold{cursor:default;}
   .tok.mine{width:42px; height:42px; font-size:15px;}
   .tok.mine.ret{cursor:pointer; outline:2px dashed var(--p1);}
@@ -88,7 +89,7 @@
   .res-list{display:flex; gap:8px; flex-wrap:wrap; min-height:30px;}
   .action-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
   .action-row button{flex:1 1 auto;}
-  button:disabled{opacity:0.45; cursor:not-allowed;}
+  button:disabled{opacity:0.55; cursor:not-allowed;}
   .pl-block{border:1px solid var(--grid-line); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:8px;}
   .pl-block.active{border-color:var(--accent); background:var(--accent-soft);}
   .pl-head{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
@@ -99,10 +100,12 @@
   .mini.sq{border-radius:4px;}
   .final-note{color:var(--accent); font-size:13px; margin:6px 0 0; font-weight:600;}
   @media (max-width:560px){
+    .bank{gap:10px; justify-content:space-between;} .tok{width:clamp(34px,10.4vw,46px); height:clamp(34px,10.4vw,46px); font-size:16px;}
+    #myTokens{gap:10px;} .tok.mine{width:clamp(36px,10.6vw,42px); height:clamp(36px,10.6vw,42px);}
     .deck,.gcard{width:calc((100vw - 32px - 40px - 16px)/5); min-width:58px;}
     .cards{gap:5px;} .level-row{gap:5px;}
-    .gcard .cost span{width:16px; height:16px; font-size:9px;}
-    .gcard .top .pv{font-size:15px;} .gcard .top .bn{width:17px; height:17px; font-size:9px;}
+    .gcard .cost span{width:20px; height:20px; font-size:12px;}
+    .gcard .top .pv{font-size:18px;} .gcard .top .bn{width:19px; height:19px; font-size:11px;}
   }
 
   #localBots .count-btns,#lobbyBots .count-btns{flex-wrap:nowrap; gap:6px;}
@@ -144,12 +147,12 @@
   #playersList .pl-head .vp{font-size:16px;}
   #playersList .pl-head .rs{font-size:10px; color:var(--paper-dim);}
   #playersList .pl-line{margin-top:2px; flex-wrap:nowrap; overflow:hidden;}
-  #playersList .pl-line .lb{font-size:9px; text-transform:uppercase; letter-spacing:.6px; opacity:.55; width:34px; flex:0 0 auto;}
+  #playersList .pl-line .lb{font-size:9px; text-transform:uppercase; letter-spacing:.4px; opacity:.85; width:36px; flex:0 0 auto;}
   @media (max-width:560px){
     #playersList{grid-template-columns:1fr 1fr; gap:4px;}
     #playersList .pl-block{padding:4px 6px;}
     #playersList .pl-line .lb{display:none;}
-    #playersList .mini{min-width:17px; height:17px; font-size:10px;}
+    #playersList .mini{min-width:18px; height:18px; font-size:11px;}
     #playersList .pl-line{gap:3px;}
     #playersList .pl-head .name{font-size:12px;}
   }
@@ -790,7 +793,7 @@
     if(prob) return prob;
     const seat = currentSeat(), h = state.hands[seat];
     gems.forEach(c=>{ state.bank[c]--; h.tok[c]++; });
-    state.lastEvent = {id:newId(), kind:'gems', seat};
+    state.lastEvent = {id:newId(), kind:'gems', seat, gems:gems.slice()};
     addLog(`${pname(seat)} took ${gems.map(c=>GEM_NAME[c]).join(', ')}.`);
     clearSel();
     afterAction(seat);
@@ -814,8 +817,9 @@
       text = `reserved ${cardText(CARDS[id])}`;
     }
     h.res.push(id);
+    const goldWas = h.tok.y;
     if(state.bank.y>0){ state.bank.y--; h.tok.y++; text += ' and took a gold gem'; }
-    state.lastEvent = {id:newId(), kind:'reserve', seat};
+    state.lastEvent = {id:newId(), kind:'reserve', seat, src:src.kind, lvl:src.lvl, idx: src.kind==='deck' ? -1 : src.idx, card: src.kind==='deck' ? -1 : id, gold: h.tok.y>goldWas};
     addLog(`${pname(seat)} ${text}.`);
     clearSel();
     afterAction(seat);
@@ -841,7 +845,7 @@
     if(src.kind==='market') refill(src.lvl, src.idx);
     else h.res = h.res.filter(x=>x!==id);
     h.cards.push(id);
-    state.lastEvent = {id:newId(), kind:'buy', seat};
+    state.lastEvent = {id:newId(), kind:'buy', seat, src:src.kind, lvl:src.lvl||0, idx: src.kind==='market' ? src.idx : -1, card:id, pay:Object.assign({}, p.pay, {y:p.gold})};
     addLog(`${pname(seat)} bought ${cardText(card)}${card.pv?` — now ${pointsOf(h)} prestige`:''}.`);
     clearSel();
     afterAction(seat);
@@ -1151,12 +1155,6 @@
     if(simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
-    SG.fx.once('merchants', state && state.lastEvent && state.lastEvent.id, ()=>{     // visual + sound for each action
-      const ev = state.lastEvent, col = state.players && state.players[ev.seat] ? state.players[ev.seat].color : null;
-      if(ev.kind==='buy') SG.fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.4, text:'💎 Card bought', sound:'coin'});
-      else if(ev.kind==='reserve') SG.fx.hit([col,'#F5B342'], {strength:.9, text:'Reserved', sound:'pop'});
-      else SG.fx.hit([col,'#46D2F0','#3FD9A0','#F0614F','#FFFFFF'], {strength:.8, sound:'coin'});
-    });
     if(!mode){
       hideAllCards();
       homeCard.classList.remove('hidden');
@@ -1199,6 +1197,7 @@
     safeRun(renderChatWidget, 'chatWidget');
     if(state.turnPhaseDeadline && state.phase==='playing') startTurnTicking(); else stopTurnTicking();
     maybeBotMove();
+    safeRun(cardMoves, 'cardMoves');
 
     if(state.phase==='gameover'){
       if(!overlayDismissed){
@@ -1282,6 +1281,61 @@
     startBtn.disabled = !(canStart && state.seats.indexOf(deviceId)!==-1);
   }
 
+  // ----- cards and gems on the move -----
+  // Runs after the table has been painted, so every card's real place is known. These are only pictures
+  // (shared/sg-cards.js); the game itself never waits for them.
+  let dealtGame, nobleSpots = {};
+  function cardMoves(){
+    const C = SG.cards, find = s=> ()=> document.querySelector(s);
+    const row = seat=> ()=> document.getElementById('playersList').children[seat];
+    const slot = (l,i)=> find(`#market .gcard[data-l="${l}"][data-idx="${i}"]`), deck = l=> find(`#market .deck[data-l="${l}"]`);
+    const purse = (seat,c)=> viewerSeat()===seat ? find(`#myTokens .tok[data-c="${c}"]`) : row(seat);
+    const pile = c=> find(c==='y' ? '#bank .tok.gold' : `#bank .tok[data-c="${c}"]`);
+    const gem = c=> `<span class="tok c-${c}">${GEM_SYM[c]}</span>`;
+    const colorOf = seat=> state.players[seat] ? state.players[seat].color : '#F5B342';
+    const refillCard = (l,i,delay)=>{ if(state.market['m'+l][i]>=0) C.deal([{to:slot(l,i)}], {from:deck(l), delay}); };
+
+    if(dealtGame!==state.gameId){                       // a new game: deal the whole market from its decks
+      const fresh = (state.log||[]).length<=1; dealtGame = state.gameId;
+      if(fresh){
+        const wait = SG.fx.opening();
+        for(let l=1;l<=3;l++) C.deal(state.market['m'+l].map((id,i)=> ({to:slot(l,i)})), {from:deck(l), gap:110, delay:wait + (l-1)*70});
+        C.deal(state.nobles.map(n=> ({to:find(`#noblesRow .noble[data-n="${n}"]`)})), {from:{x:innerWidth/2, y:-120}, gap:110, delay:wait + 500});
+      }
+    }
+    SG.fx.once('merchants', state.lastEvent && state.lastEvent.id, ()=>{
+      const ev = state.lastEvent, col = colorOf(ev.seat), mine = viewerSeat()===ev.seat;
+      if(ev.kind==='gems'){
+        (ev.gems||[]).forEach((c,i)=>{ C.tokens({from:pile(c), to:purse(ev.seat,c), html:gem(c), color:col, size:40, delay:i*130, dur:560}); });
+        SG.fx.sound('coin');
+      } else if(ev.kind==='reserve'){
+        const back = ev.card===undefined || ev.card<0;
+        const to = mine ? find('#resList .gcard:last-child') : row(ev.seat);
+        const id = state.hands[ev.seat].res[state.hands[ev.seat].res.length-1];
+        if(back && mine) C.deal([{to, glow:'#F5B342'}], {from:deck(ev.lvl), dur:760});        // you may look at it: it turns over on the way
+        else C.fly({from: back ? deck(ev.lvl) : slot(ev.lvl, ev.idx), to, html: back ? '' : cardHTML(id), endBack:back, back, hide: mine ? to : null, fade:!mine, glow:col, dur:760, w:94, h:134});
+        if(!back) refillCard(ev.lvl, ev.idx, 420);
+        if(ev.gold) C.tokens({from:pile('y'), to:purse(ev.seat,'y'), html:gem('y'), size:40, delay:300, dur:560});
+        SG.fx.sound('whoosh');
+      } else if(ev.kind==='buy' && ev.card>=0){
+        const pv = CARDS[ev.card].pv;
+        let k = 0;
+        Object.keys(ev.pay||{}).forEach(c=>{ if(ev.pay[c]>0) C.tokens({from:purse(ev.seat,c), to:pile(c), html:gem(c), n:ev.pay[c], size:34, delay:(k++)*70, gap:60}); });
+        C.play({from: ev.src==='market' ? slot(ev.lvl, ev.idx) : (mine ? find('#resList') : row(ev.seat)), to:row(ev.seat), html:cardHTML(ev.card), w:94, h:134, fade:true, color: pv>=3 ? '#F5B342' : col, hold: pv>=3 ? 520 : 300,
+          onLand:()=>{ const r = C.rect(row(ev.seat)); if(pv && r) SG.fx.floatText(Math.min(innerWidth-60, r.left+r.width-30), Math.max(40, r.top), '+'+pv+' prestige', '#F5B342'); if(pv>=4) SG.fx.shake(null, 6); }});
+        if(ev.src==='market') refillCard(ev.lvl, ev.idx, 420);
+      }
+    });
+    // a noble has come to visit
+    state.hands.forEach((h,seat)=> h.nobles.forEach(n=>{
+      const spot = nobleSpots[n]; if(!spot) return;
+      C.play({from:spot.rect, to:row(seat), html:spot.html, color:'#B98CE0', fade:true, scale:2, hold:620, onLand:()=> SG.fx.sound('chime')});
+      delete nobleSpots[n];
+    }));
+    nobleSpots = {};
+    document.querySelectorAll('#noblesRow .noble').forEach(el=>{ nobleSpots[el.dataset.n] = {rect:C.rect(el), html:el.cloneNode(true)}; });
+  }
+
   // ----- pieces of markup -----
   function gemDot(c, n, cls){
     return `<span class="${cls||'rq'} c-${c}" title="${GEM_NAME[c]}">${n===undefined?GEM_SYM[c]:n}</span>`;
@@ -1293,7 +1347,7 @@
     const cost = GEMS.filter(g=>c.cost[g]>0).map(g=>`<span class="c-${g}">${c.cost[g]}</span>`).join('');
     const topColor = {w:'#aeb7c4',u:'#2f6fd0',g:'#23995a',r:'#c4382f',k:'#2b303b'}[c.bonus];
     const attrs = Object.keys(o.data||{}).map(k=>`data-${k}="${o.data[k]}"`).join(' ');
-    return `<div class="gcard${o.sel?' sel':''}${o.afford?' afford':''}" ${attrs} title="${GEM_NAME[c.bonus]} bonus, ${c.pv} prestige">
+    return `<div class="gcard sgc-tilt${o.sel?' sel':o.afford?' sgc-ready':''}${o.afford?' afford':''}" ${attrs} title="${GEM_NAME[c.bonus]} bonus, ${c.pv} prestige">
       <div class="top" style="background:${topColor};color:#fff">
         <span class="pv">${c.pv||''}</span>
         <span class="bn c-${c.bonus}">${GEM_SYM[c.bonus]}</span>

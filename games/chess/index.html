@@ -23,7 +23,7 @@
   .sq{position:relative; display:flex; align-items:center; justify-content:center; cursor:default;}
   .sq.light{background:var(--sq-light);}
   .sq.dark{background:var(--sq-dark);}
-  .sq .coord{position:absolute; top:2px; left:4px; font-size:9px; font-family:'Space Grotesk',sans-serif; opacity:0.5;}
+  .sq .coord{position:absolute; top:2px; left:4px; font-size:10.5px; font-weight:600; font-family:'Space Grotesk',sans-serif; opacity:0.85;}
   .sq.light .coord{color:#1B3F63;}
   .sq.dark .coord{color:#9FB3C8;}
   .piece{width:82%; height:82%; object-fit:contain; z-index:3; pointer-events:none; user-select:none;
@@ -106,7 +106,7 @@
   .moves-nav{display:flex; gap:6px; margin-bottom:10px;}
   .moves-nav button{flex:1; padding:6px; font-size:13px;}
   .mv-entry{cursor:pointer; padding:1px 3px; border-radius:3px;}
-  .mv-entry:hover{background:rgba(232,163,61,0.15);}
+  @media (hover:hover){ .mv-entry:hover{background:rgba(232,163,61,0.15);} }
   .mv-entry.current{background:var(--accent); color:#1a1204;}
   .toggle-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0;}
   .toggle-row span{font-size:13px;}
@@ -156,7 +156,7 @@
   .score-row-points .side .count{font-size:26px; font-weight:700; color:var(--paper);}
   .match-log-entry{border-left:2px solid var(--grid-line); padding-left:8px;}
   .match-log-entry.reviewable{cursor:pointer;}
-  .match-log-entry.reviewable:hover{border-left-color:var(--accent);}
+  @media (hover:hover){ .match-log-entry.reviewable:hover{border-left-color:var(--accent);} }
   .match-log-entry .result{font-weight:600;}
   .match-log-entry .when{color:var(--paper-dim); font-size:11px; display:block; margin-top:2px;}
   .promo-btns{display:flex; gap:10px; justify-content:center; margin-top:8px;}
@@ -1163,10 +1163,17 @@ function renamePendingRandom(){
     const me = mode==='online' ? myColor() : null;
     return {game:'chess', over: !!me && !!state && state.phase==='gameover', won: (state && state.winner) ? state.winner===me : null, key: roomCode+':'+(state?state.turnStartTs:0)};
   }
+  // the captured piece is knocked off its square and tumbles off the table (called before the board is repainted)
+  function tossCaptured(san){
+    const sq = /x([a-h][1-8])/.exec(san), cell = sq && boardEl.querySelector(`.sq[data-sq="${sq[1]}"]`), pc = cell && cell.querySelector('.piece');
+    if(!pc || viewingIndex!==null) return;
+    const r = pc.getBoundingClientRect(), side = r.left + r.width/2 < innerWidth/2 ? -1 : 1;
+    SG.cards.fly({from:pc, to:{x:r.left + side*innerWidth*.6, y:innerHeight + 90}, html:pc, token:true, w:r.width, h:r.height, dur:760, arc:170, tumble:side*-500, land:false});
+  }
   function render(){
     SG.fx.track('chess', state && state.historySAN, san=>{     // captures and checks get a moment of their own
       if(/#/.test(san)) return;                               // mate has its own slow-motion finale
-      if(/x/.test(san)) SG.fx.hit(['#F0614F','#F5B342','#FFFFFF'], {strength:1.5, text:'Capture', sound:'boom'});
+      if(/x/.test(san)){ SG.fx.hit(['#F0614F','#F5B342','#FFFFFF'], {strength:1.5, text:'Capture', sound:'boom'}); tossCaptured(san); }
       else if(/O-O/.test(san)) SG.fx.hit(['#46D2F0','#FFFFFF'], {strength:1, text:'Castled', sound:'whoosh'});
       else if(/=/.test(san)) SG.fx.hit(['#F5B342','#FFFFFF'], {strength:1.8, text:'Promotion!', sound:'chime'});
       if(/\+/.test(san)){ SG.fx.flash('#F0614F'); SG.fx.floatText(innerWidth/2, innerHeight*.3, 'Check!', '#F0614F'); }
@@ -1200,6 +1207,7 @@ function renamePendingRandom(){
 
     if(reviewingGame){
       safeRun(renderGameReview, 'gameReview');
+      safeRun(renderChatWidget, 'chatWidget');
       return;
     }
 
@@ -1638,7 +1646,7 @@ function renamePendingRandom(){
     if(!dragState) return;
     const dx = e.clientX - dragState.startX, dy = e.clientY - dragState.startY;
     if(!dragState.moved){
-      if(Math.hypot(dx,dy) < DRAG_THRESHOLD) return;
+      if(Math.hypot(dx,dy) < (e.pointerType==='touch' ? 14 : DRAG_THRESHOLD)) return;
       dragState.moved = true;
 
       // Capture the rect and clone the piece BEFORE the selection call rebuilds the board
@@ -1693,7 +1701,9 @@ function renamePendingRandom(){
       const dropSq = sqEl ? sqEl.dataset.sq : null;
       dragState = null;
       if(kind==='live'){
+        const from = selectedSquare;
         if(dropSq && legalTargetsMap[dropSq]) attemptMove(dropSq);
+        else if(dropSq && dropSq===from) render();      // a wobbly tap: keep the piece picked up
         else deselect();
       } else {
         if(dropSq && premoveTargets.includes(dropSq)) attemptPremoveTo(dropSq);

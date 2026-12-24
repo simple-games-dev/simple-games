@@ -8,19 +8,23 @@
      • a living background: drifting glow orbs, twinkling stars and the odd shooting star
      • sparks where you tap the board, ripples on buttons, panels that glide in
      • a banner that sweeps across the screen when the turn passes to someone else
-     • "who goes first" dice reveal at the start of every game
+     • "who goes first" card draw at the start of every game
+     • a glowing screen edge in the colour of whoever's turn it is, a comet that carries the turn from one
+       player's row to the next, and a heartbeat when your clock runs low
+     • scores, gem piles, deck sizes and gold pop when they change (add data-num="key" for any other number)
      • a richer win card (spinning halo, shimmering title, burst of sparks)
 
    What a game can call for its own big moments (all of them are cheap and optional):
      SG.fx.burst(x, y, {colors, count, speed, size, gravity})   sparks from a screen point
      SG.fx.ring(x, y, color)                                    expanding shock ring
+     SG.fx.scatter(x, y, ['🍃'], {count})                       little pictures thrown in the air
      SG.fx.floatText(x, y, text, color)                         "+3", "Captured!" floating up
      SG.fx.shake(el, px)                                        short screen/board shake
      SG.fx.flash(color)                                         soft full-screen colour flash
      SG.fx.hit(colors, {strength, el})                          burst + ring where the player last tapped
                                                                 (or the middle of the board)
      SG.fx.banner(title, sub, color)                            big sweeping banner
-     SG.fx.starter(name, color)                                 dice reveal of the first player
+     SG.fx.starter(name, color)                                 card draw of the first player
    Everything turns itself down for people who ask their system for reduced motion.
    ========================================================================== */
 (function(){
@@ -64,28 +68,43 @@
   @keyframes sgfx-title{0%{opacity:0; transform:translateX(-60px); letter-spacing:.1em;} 20%{opacity:1; transform:none; letter-spacing:-.03em;} 80%{opacity:1;} 100%{opacity:0; transform:translateX(50px);}}
   @keyframes sgfx-shine{to{left:120%;}}
 
-  /* dice reveal of who goes first */
+  /* whose turn it is, felt at the edge of the screen (never over the content: it is only a thin inner glow) */
+  #sgAura{position:fixed; inset:0; z-index:57; pointer-events:none; opacity:0; transition:opacity .6s; box-shadow:inset 0 0 0 2px var(--c), inset 0 0 34px -8px var(--c);}
+  #sgAura.on{opacity:.55;} #sgAura.kick{animation:sgfx-kick 1.1s ease-out;}
+  @keyframes sgfx-kick{0%{opacity:0;} 25%{opacity:1; box-shadow:inset 0 0 0 4px var(--c), inset 0 0 90px -6px var(--c);} 100%{opacity:.55;}}
+  #sgAura.low{--c:#F0614F !important; animation:sgfx-beat 1s ease-in-out infinite;}
+  @keyframes sgfx-beat{0%,100%{opacity:.35;} 12%{opacity:1; box-shadow:inset 0 0 0 4px var(--c), inset 0 0 70px -4px var(--c);} 28%{opacity:.5;} 40%{opacity:.9;}}
+  .sgfx-bump{display:inline-block; animation:sgfx-bump .5s cubic-bezier(.3,1.6,.5,1);}
+  @keyframes sgfx-bump{0%{transform:scale(1);} 35%{transform:scale(1.55); filter:brightness(1.5);} 100%{transform:none;}}
+
+  /* cards reveal of who goes first */
   .sgfx-start{position:fixed; inset:0; z-index:245; display:flex; align-items:center; justify-content:center; pointer-events:none;
     background:radial-gradient(60% 50% at 50% 45%, rgba(8,12,24,.72), transparent 75%); animation:sgfx-fadeio 2.6s ease forwards;}
   .sgfx-start .box{text-align:center;}
-  .sgfx-start .die{font-size:54px; display:inline-block; animation:sgfx-roll .9s cubic-bezier(.3,1.4,.5,1) both; filter:drop-shadow(0 10px 22px rgba(0,0,0,.6));}
+  .sgfx-start .fan{display:flex; justify-content:center; padding:10px 0 16px;}
+  .sgfx-start .sc{width:clamp(58px,17vw,92px); aspect-ratio:5/7; margin:0 -3px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:#fff;
+    border:2px solid var(--sc); background:radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--sc) 45%, #131A33), #0D1328 78%); box-shadow:0 12px 26px rgba(0,0,0,.55);
+    transform:translateY(var(--y)) rotate(var(--r)); animation:sgfx-deal .45s cubic-bezier(.2,1.2,.4,1) backwards; transition:transform .25s, box-shadow .15s, opacity .3s, filter .3s;}
+  .sgfx-start .sc b{font:800 clamp(24px,7vw,38px)/1 'Space Grotesk',Inter,sans-serif;} .sgfx-start .sc span{font:600 11px Inter,sans-serif; max-width:92%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .sgfx-start .sc.lit{box-shadow:0 0 0 3px #fff, 0 0 26px var(--sc);}
+  .sgfx-start .sc.win{transform:translateY(-10px) scale(1.18); z-index:2; box-shadow:0 0 0 3px #FFC864, 0 0 44px var(--sc);} .sgfx-start .sc.lose{opacity:.5; filter:saturate(.5);}
+  @keyframes sgfx-deal{from{opacity:0; transform:translateY(60vh) rotate(-70deg) scale(.6);}}
   .sgfx-start .nm{font:800 clamp(30px,6vw,54px)/1.05 'Space Grotesk',Inter,sans-serif; letter-spacing:-.03em; color:#fff; margin-top:6px; min-height:1.1em;
     text-shadow:0 0 30px var(--c), 0 0 2px var(--c);}
   .sgfx-start .nm.lock{animation:sgfx-lock .5s cubic-bezier(.34,1.56,.64,1) both;}
   .sgfx-start .sub{font:700 12px 'Space Grotesk',Inter,sans-serif; letter-spacing:.3em; text-transform:uppercase; color:var(--c); margin-top:10px; opacity:0; transition:opacity .3s;}
   .sgfx-start .sub.on{opacity:1;}
-  @keyframes sgfx-roll{0%{transform:translateY(-80px) rotate(-540deg) scale(.4); opacity:0;} 100%{transform:none; opacity:1;}}
   @keyframes sgfx-lock{0%{transform:scale(1.5); opacity:.4;} 100%{transform:none; opacity:1;}}
   @keyframes sgfx-fadeio{0%{opacity:0;} 8%{opacity:1;} 82%{opacity:1;} 100%{opacity:0;}}
 
-  /* buttons: ripple + light sweep */
-  button{position:relative; overflow:hidden;}
+  /* buttons: ripple + light sweep. Both are drawn in a throw-away layer on top of the button (never inside it),
+     so nothing here may restyle the button itself: badges that hang over a button's edge must stay visible. */
+  .sgfx-over{position:fixed; overflow:hidden; pointer-events:none; z-index:237;}
   .sgfx-ripple{position:absolute; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%) scale(0); background:rgba(255,255,255,.45);
     animation:sgfx-ripple .6s ease-out forwards; mix-blend-mode:overlay;}
   @keyframes sgfx-ripple{to{transform:translate(-50%,-50%) scale(1); opacity:0;}}
-  button:not(.secondary):not(:disabled)::after{content:""; position:absolute; top:0; bottom:0; width:40%; left:-60%; pointer-events:none;
-    background:linear-gradient(100deg, transparent, rgba(255,255,255,.42), transparent); transform:skewX(-18deg);}
-  button:not(.secondary):not(:disabled):hover::after{animation:sgfx-sweep .7s ease-out;}
+  .sgfx-sweep{position:absolute; top:0; bottom:0; width:40%; left:-60%; transform:skewX(-18deg);
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.42), transparent); animation:sgfx-sweep .7s ease-out forwards;}
   @keyframes sgfx-sweep{to{left:130%;}}
 
   /* active player rows breathe; the turn chip pulses */
@@ -110,7 +129,7 @@
   @keyframes sgfx-shimmer{to{background-position:-200% 0;}}
 
   @media (prefers-reduced-motion: reduce){
-    .sgfx-banner,.sgfx-float,.sgfx-ripple{display:none !important;}
+    #sgAura,.sgfx-banner,.sgfx-float,.sgfx-over{display:none !important;}
     .player-row.active,#turnChip,#tbTurnChip,#turnSwatch,.overlay-card::before,.overlay-card::after,.overlay-card h2{animation:none !important;}
   }`;
   (document.head || document.documentElement).appendChild(css);
@@ -203,7 +222,10 @@
         if(p.life<=0){ parts.splice(i,1); continue; }
         ctx.globalAlpha = Math.min(1, p.life*1.4);
         ctx.fillStyle = p.c;
-        if(p.streak){
+        if(p.e){
+          ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(p.x, p.y); ctx.rotate(p.rot += p.vr*dt);
+          ctx.font = (p.r)+'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.e, 0, 0); ctx.restore();
+        } else if(p.streak){
           ctx.strokeStyle = p.c; ctx.lineWidth = p.r; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx*2.2, p.y - p.vy*2.2); ctx.stroke();
         } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r*(.4 + .6*p.life), 0, 6.283); ctx.fill(); }
@@ -235,6 +257,17 @@
     if(parts.length > 900) parts.splice(0, parts.length - 900);
     loop();
   };
+  // little pictures instead of sparks: fx.scatter(x, y, ['🍃'], {count, speed, size, up, gravity})
+  fx.scatter = function(x, y, list, o){
+    if(reduce || !layer()) return;
+    o = o || {};
+    for(let i=0;i<Math.min(40, o.count||12);i++){
+      const a = Math.random()*6.283, v = R(.3, 1)*(o.speed||4);
+      parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - (o.up===undefined ? 1.5 : o.up), g:o.gravity===undefined ? .09 : o.gravity, drag:.965, life:1, decay:R(.011,.02),
+        r:R(.7,1.25)*(o.size||17), c:'#fff', e:pick(list), rot:R(0,6), vr:R(-.12,.12)});
+    }
+    loop();
+  };
   fx.ring = function(x, y, color, size){
     if(reduce || !layer()) return;
     rings.push({x, y, c: color || '#FFC864', t:0, r0:6, r1: size || 70});
@@ -261,13 +294,16 @@
   };
   // the board area of a game page (canvas, svg or grid in the left column)
   function boardEl(){
-    return document.querySelector('.board-col .board-wrap, .board-col canvas, .board-col svg, .board-col .board, .board-col, #board, main');
+    // the board itself, not the column around it (which is much taller on phones)
+    const big = e=>{ const r = e.getBoundingClientRect(); return r.width>180 && r.height>150; };
+    for(const s of ['.board-col .board-wrap', '.board-col canvas', '.board-col svg', '.board-col .board', '#tblStage', '.board-col', '#board', 'main']){ const e = Array.from(document.querySelectorAll(s)).find(big); if(e) return e; }
+    return null;
   }
   fx.center = function(el){
     el = el || boardEl();
     if(!el){ return {x:innerWidth/2, y:innerHeight/2}; }
-    const r = el.getBoundingClientRect();
-    return {x:r.left + r.width/2, y:r.top + r.height/2};
+    const r = el.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);     // the middle of the part you can see
+    return {x:r.left + r.width/2, y: b-t>60 ? (t+b)/2 : innerHeight/2};
   };
   let lastTap = {x:0, y:0, t:0};
   fx.lastTap = ()=> lastTap;
@@ -289,7 +325,7 @@
   };
 
   // ------------------------------------------------------------------ little synth for game moments
-  // fx.sound('pop'|'thud'|'chime'|'boom'|'whoosh'|'coin'|'roll'). Quiet, and silent when the page is muted.
+  // fx.sound('pop'|'thud'|'chime'|'boom'|'whoosh'|'coin'|'roll'|'card'|'tok'|'slam'|'beat'). Quiet, and silent when the page is muted.
   let actx = null;
   function tone(f, d, type, v, delay, slide){
     if(SG.sfx && SG.sfx.muted) return;
@@ -310,6 +346,10 @@
     boom:  ()=>{ tone(120,.45,'sawtooth',.05,0,40); tone(60,.5,'sine',.09,0,30); },
     whoosh:()=>{ tone(900,.3,'sine',.03,0,200); },
     coin:  ()=>{ tone(988,.08,'square',.03); tone(1319,.25,'square',.03,.07); },
+    card:  ()=>{ tone(1500,.05,'triangle',.022,0,500); tone(260,.06,'sine',.035,.02,160); },
+    tok:   ()=>{ tone(1250+Math.random()*300,.09,'triangle',.028); },
+    slam:  ()=>{ tone(95,.28,'sine',.12,0,42); tone(300,.07,'square',.025,0,90); },
+    beat:  ()=>{ tone(70,.12,'sine',.11,0,48); tone(62,.14,'sine',.09,.18,42); },
     roll:  ()=>{ for(let i=0;i<6;i++) tone(300+Math.random()*400,.04,'square',.02,i*.045); }
   };
   fx.sound = k=>{ if(SOUNDS[k]) SOUNDS[k](); };
@@ -334,14 +374,26 @@
   };
 
   // ------------------------------------------------------------------ taps: sparks on the board, ripples on buttons
+  function overButton(btn, cls, style, ms){
+    const r = btn.getBoundingClientRect(), o = document.createElement('div'); o.className = 'sgfx-over';
+    o.style.cssText = 'left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(btn).borderRadius;
+    const s = document.createElement('span'); s.className = cls; s.style.cssText = style || ''; o.appendChild(s);
+    document.body.appendChild(o); setTimeout(()=> o.remove(), ms);
+    return r;
+  }
+  let swept = null;
+  document.addEventListener('pointerover', e=>{
+    if(reduce || e.pointerType!=='mouse') return;
+    const btn = e.target.closest && e.target.closest('button');
+    if(btn===swept) return; swept = btn;
+    if(btn && !btn.disabled && !btn.matches('.secondary, .su-seg button, .timer-preset-btn')) overButton(btn, 'sgfx-sweep', '', 720);
+  }, {passive:true});
   document.addEventListener('pointerdown', e=>{
     lastTap = {x:e.clientX, y:e.clientY, t:performance.now()};
     const btn = e.target.closest && e.target.closest('button');
     if(btn && !btn.disabled && !reduce){
       const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height)*2.2;
-      const s = document.createElement('span'); s.className = 'sgfx-ripple';
-      s.style.cssText = 'left:'+(e.clientX-r.left)+'px;top:'+(e.clientY-r.top)+'px;width:'+d+'px;height:'+d+'px;';
-      btn.appendChild(s); setTimeout(()=> s.remove(), 650);
+      overButton(btn, 'sgfx-ripple', 'left:'+(e.clientX-r.left)+'px;top:'+(e.clientY-r.top)+'px;width:'+d+'px;height:'+d+'px;', 650);
       return;
     }
     if(e.target.closest && e.target.closest('.board-col') && !e.target.closest('input,select,textarea,a')){
@@ -350,10 +402,48 @@
     }
   }, {passive:true, capture:true});
 
+  // ------------------------------------------------------------------ taps that must not get lost
+  // Games repaint their buttons whenever something changes (a friend's move, a chat line, the clock). When that
+  // happens between finger-down and finger-up, the pressed button no longer exists, the browser sends no click
+  // and the player has to tap again. So: if the pressed element was replaced meanwhile, click its replacement.
+  let press = null;
+  const kin = el=> el.tagName + '|' + (el.id || '') + '|' + Array.from(el.attributes).filter(a=> /^data-/.test(a.name) && a.name!=='data-sgfx-shown').map(a=> a.name+'='+a.value).join(',') +
+    '|' + (el.tagName==='BUTTON' ? el.textContent.trim() : '');
+  function pressEnd(x, y){
+    const p = press; press = null;
+    if(!p || p.el.isConnected || performance.now()-p.t > 900 || Math.hypot(x-p.x, y-p.y) > p.slack) return;
+    const now = document.elementFromPoint(p.x, p.y); if(!now) return;
+    const btn = now.closest('button'), el = p.isBtn ? btn : now;
+    if(!el || kin(el)!==p.kin || (el.matches && el.matches(':disabled'))) return;
+    el.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true, view:window, clientX:p.x, clientY:p.y}));
+    rescued = {x:p.x, y:p.y, t:performance.now()};
+  }
+  // some browsers do send the click to the replacement themselves: one tap must stay one click
+  let rescued = null;
+  window.addEventListener('click', e=>{
+    const r = rescued; if(!r || !e.isTrusted) return;
+    rescued = null;
+    if(performance.now()-r.t < 500 && Math.hypot(e.clientX-r.x, e.clientY-r.y) < 30){ e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  document.addEventListener('pointerdown', e=>{
+    rescued = null;
+    if(e.isPrimary===false || e.button>0 || !e.target.closest){ press = null; return; }
+    const btn = e.target.closest('button'), el = btn || e.target;
+    if(el.matches('canvas,input,select,textarea')){ press = null; return; }
+    press = {el, isBtn:!!btn, kin:kin(el), x:e.clientX, y:e.clientY, t:performance.now(), slack: e.pointerType==='touch' ? 13 : 5};
+    // Safari keeps sending touch events to the element that was pressed, even after it left the page
+    if(e.pointerType==='touch') e.target.addEventListener('touchend', ev=>{ const t = ev.changedTouches[0]; if(t && press && press.el===el) pressEnd(t.clientX, t.clientY); }, {once:true, passive:true});
+  }, {passive:true, capture:true});
+  document.addEventListener('pointerup', e=> pressEnd(e.clientX, e.clientY), {passive:true, capture:true});
+  document.addEventListener('pointercancel', ()=>{ press = null; }, {passive:true, capture:true});
+
   // ------------------------------------------------------------------ banners
-  let bannerEl = null, bannerTimer = 0;
+  let bannerEl = null, bannerTimer = 0, bannerWait = 0;
   fx.banner = function(title, sub, color){
     if(reduce || !document.body) return;
+    clearTimeout(bannerWait);
+    const wait = (fx.busyUntil||0) - performance.now();
+    if(wait > 30){ bannerWait = setTimeout(()=> fx.banner(title, sub, color), Math.min(wait, 2600)); return; }   // cards are still in the air
     if(bannerEl) bannerEl.remove();
     clearTimeout(bannerTimer);
     const b = bannerEl = document.createElement('div'); b.className = 'sgfx-banner';
@@ -368,33 +458,46 @@
   };
 
   let suppressTurnUntil = 0;
+  // every player's card is dealt, a light runs along them and the starter's card turns to gold
   fx.starter = function(name, color, n){
     suppressTurnUntil = performance.now() + 2800;
     if(reduce || !document.body) return;
     const old = document.querySelector('.sgfx-start'); if(old) old.remove();
+    const pool = (fx._names && fx._names.length ? fx._names : [name]).slice(), cols = fx._colors || [];
     const d = document.createElement('div'); d.className = 'sgfx-start';
     d.style.setProperty('--c', color || '#FFC864');
-    d.innerHTML = '<div class="box"><div class="die">🎲</div><div class="nm"></div><div class="sub">goes first</div></div>';
+    d.innerHTML = '<div class="box"><div class="fan"></div><div class="nm"></div><div class="sub">goes first</div></div>';
+    const fan = d.querySelector('.fan'), order = pool.map((_,i)=> i);
+    for(let i=order.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [order[i],order[j]] = [order[j],order[i]]; }   // so the winner isn't always the first card
+    const mid = (order.length-1)/2;
+    const cards = order.map((p,i)=>{
+      const c = document.createElement('div'); c.className = 'sc'; c.style.setProperty('--sc', cols[p] || '#8B7CFF');
+      c.style.setProperty('--r', ((i-mid)*7)+'deg'); c.style.setProperty('--y', (Math.abs(i-mid)*7)+'px'); c.style.animationDelay = (i*70)+'ms';
+      c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = (pool[p].replace(/[^\p{L}\p{N}]/gu,'')[0] || '?').toUpperCase(); c.querySelector('span').textContent = pool[p];
+      fan.appendChild(c); return c;
+    });
     document.body.appendChild(d);
-    const nm = d.querySelector('.nm');
-    const pool = (fx._names && fx._names.length ? fx._names : [name]).slice();
-    let k = 0, delay = 45;
-    const spin = ()=>{
-      if(delay > 160 || pool.length<2){
+    const nm = d.querySelector('.nm'), win = Math.max(0, order.findIndex(p=> pool[p]===name));
+    const hops = cards.length<2 ? 0 : cards.length*(cards.length>3 ? 1 : 2) + win;
+    let k = 0;
+    const hop = ()=>{
+      cards.forEach((c,i)=> c.classList.toggle('lit', i===k % cards.length));
+      if(k>=hops){
+        cards.forEach((c,i)=> c.classList.add(i===win ? 'win' : 'lose'));
         nm.textContent = name; nm.classList.add('lock'); d.querySelector('.sub').classList.add('on');
-        const r = nm.getBoundingClientRect();
-        fx.burst(r.left + r.width/2, r.top + r.height/2, {colors:[color||'#FFC864','#FFFFFF','#FFC864'], count:60, speed:6, size:2.6});
-        fx.ring(r.left + r.width/2, r.top + r.height/2, color || '#FFC864', 160);
+        const r = cards[win].getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+        fx.burst(x, y, {colors:[color||'#FFC864','#FFFFFF','#FFC864'], count:60, speed:6, size:2.6});
+        fx.ring(x, y, color || '#FFC864', 160); fx.sound('chime');
         return;
       }
-      nm.textContent = pool[k++ % pool.length];
-      delay *= 1.18; setTimeout(spin, delay);
+      fx.sound('card'); k++;
+      setTimeout(hop, 60 + 150*Math.pow(k/Math.max(1,hops), 3));
     };
-    setTimeout(spin, 350);
+    setTimeout(hop, 420 + cards.length*50);
     setTimeout(()=> d.remove(), 2700);
   };
-  // games may tell the dice which names to flicker through
-  fx.setNames = function(list){ fx._names = (list||[]).filter(Boolean); };
+  // the names (and colours) on the cards
+  fx.setNames = function(list, colors){ fx._names = (list||[]).filter(Boolean); fx._colors = colors || []; };
 
   // ------------------------------------------------------------------ automatic turn banner
   // Watches the "current turn" name that every game shows and announces each change.
@@ -423,7 +526,8 @@
     if(/\bwins?\b|draw|game over|^—$/i.test(txt)) return;
     if(performance.now() < suppressTurnUntil){ newGamePending = false; return; }
     const color = chipColor(el);
-    if(newGamePending || prev===null){ newGamePending = false; fx.banner(txt, 'goes first', color); return; }
+    if(newGamePending || prev===null){ newGamePending = false; aura(color); fx.banner(txt, 'goes first', color); return; }
+    fx.passTurn(color);
     const mine = /^you\b|your (move|turn)/i.test(txt);
     const name = txt.replace(/[’']s turn$/i, '').replace(/ to move$/i, '');
     fx.banner(name, mine ? 'your move' : 'turn', color);
@@ -446,12 +550,60 @@
     };
     attach(); setInterval(attach, 1500);
   });
+  // ------------------------------------------------------------------ the turn moves on
+  let auraEl = null;
+  function aura(color){
+    if(reduce || !document.body) return;
+    if(!auraEl){ auraEl = document.createElement('div'); auraEl.id = 'sgAura'; auraEl.setAttribute('aria-hidden','true'); document.body.appendChild(auraEl); }
+    auraEl.style.setProperty('--c', color); auraEl.classList.remove('kick'); void auraEl.offsetWidth; auraEl.classList.add('on','kick');
+  }
+  // a comet flies from the row of the player who just moved to the row of the next one
+  let rowBox = null;
+  fx.passTurn = function(color){
+    aura(color);
+    if(reduce) return;
+    const el = document.querySelector('.player-row.active, .pl-block.active, .clock-box.active, .clock.active');
+    const r = el && el.offsetParent ? el.getBoundingClientRect() : null, from = rowBox;
+    rowBox = r ? {x:r.left + 16, y:r.top + r.height/2 + scrollY} : null;
+    if(!r || !from || r.bottom<0 || r.top>innerHeight) return;
+    const a = {x:from.x, y:from.y - scrollY}, b = {x:rowBox.x, y:rowBox.y - scrollY}; let k = 0; const n = 20;
+    if(Math.hypot(a.x-b.x, a.y-b.y) < 8) return;
+    const fly = ()=>{
+      const t = ++k/n, e = t*t*(3-2*t), bow = Math.sin(Math.PI*e)*46;
+      fx.burst(a.x + (b.x-a.x)*e + bow, a.y + (b.y-a.y)*e, {colors:[color,'#FFFFFF'], count:4, speed:1, size:2.2, gravity:0, streaks:0, fast:true});
+      if(k<n) requestAnimationFrame(fly); else fx.ring(b.x, b.y, color, 34);
+    };
+    requestAnimationFrame(fly);
+  };
+  // the last seconds of a turn (called by sg-live.js)
+  // how long the "who goes first" cards still cover the table: opening deals wait for it
+  fx.opening = ()=> Math.max(0, suppressTurnUntil - performance.now() - 500);
+  fx.lowTime = function(on){ if(!auraEl) return; if(on && !auraEl.classList.contains('low')) fx.sound('beat'); auraEl.classList.toggle('low', !!on); };
+
+  // ------------------------------------------------------------------ numbers that change
+  const nums = {};
+  function checkNums(quiet){
+    const seen = {};
+    document.querySelectorAll('.player-row .vp, .pl-block .vp, .seat .gold, .tok .n, .deck b, .res-chip .amt, [data-num]').forEach(el=>{
+      const kind = el.dataset.num || el.parentNode.className.split(' ')[0]+'.'+el.className.split(' ')[0];
+      const k = kind + (seen[kind] = (seen[kind]||0)+1), m = /-?\d+/.exec(el.textContent), v = m ? +m[0] : NaN, was = nums[k];
+      if(isNaN(v)) return;
+      nums[k] = v;
+      if(quiet || was===undefined || was===v || reduce || !el.offsetParent) return;
+      el.classList.add('sgfx-bump'); setTimeout(()=> el.classList.remove('sgfx-bump'), 520);
+      if(v>was && /vp|gold/.test(el.className)){ const r = el.getBoundingClientRect(); fx.floatText(r.left + r.width/2, r.top, '+'+(v-was), '#FFC864'); }
+    });
+  }
+
   // SG.live (sg-live.js) is called by every game on every render with the round number:
   // a new round = a new game, so the next turn banner says who goes first.
   fx._live = function(o){
     if(!o) return;
     const round = o.rematch ? o.rematch.round : null;
-    if(o.active && (!liveActive || (round!==null && round!==liveRound))) newGamePending = true;
+    const fresh = o.active && (!liveActive || (round!==null && round!==liveRound));
+    if(fresh) newGamePending = true;
+    if(!o.active && auraEl) auraEl.classList.remove('on','kick','low');
+    requestAnimationFrame(()=> checkNums(fresh));
     liveActive = !!o.active; liveRound = round;
   };
 

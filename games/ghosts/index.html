@@ -1162,7 +1162,7 @@
         if(!dragStart) return;
         const moved = Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y);
         dragStart = null;
-        if(moved < 6) onBoard3DClick(e);
+        if(moved < (e.pointerType==='touch' ? 16 : 6)) onBoard3DClick(e);
         const hint = document.getElementById('rotateHint');
         if(hint) hint.classList.add('faded');
       });
@@ -1550,9 +1550,10 @@
       const ev = state.lastEvent;
       if(ev.kind==='capture'){
         const good = ev.type==='good';
-        SG.fx.hit(good ? ['#46D2F0','#B98CE0','#FFFFFF'] : ['#F0614F','#B98CE0','#3A0A0A'], {strength:2, text: good ? '👻 Good ghost caught' : '☠️ Evil ghost caught', sound:'boom'});
+        SG.fx.hit(good ? ['#46D2F0','#B98CE0','#FFFFFF'] : ['#F0614F','#B98CE0','#3A0A0A'], {strength:2, sound:'boom'});
+        SG.cards.show({icon: good ? '👻' : '😈', title: good ? 'A good ghost!' : 'An evil ghost!', text: state.players[ev.owner].name + (good ? ' loses a good one' : ' is glad to be rid of it'), color: good ? '#46D2F0' : '#F0614F', reveal:true, hold:950});   // the ghost's secret, turned over like a card
         if(!good) SG.fx.flash('#F0614F');
-      } else if(ev.kind==='exit'){ SG.fx.hit(['#46D2F0','#FFFFFF','#F5B342'], {strength:2.4, text:'Escaped!', sound:'chime'}); SG.fx.flash('#46D2F0'); }
+      } else if(ev.kind==='exit'){ SG.fx.hit(['#46D2F0','#FFFFFF','#F5B342'], {strength:2.4, sound:'chime'}); SG.cards.show({icon:'🚪', title:'Escaped!', text:'A good ghost slips away', color:'#46D2F0', hold:900}); SG.fx.flash('#46D2F0'); }
     });
     if(!mode){
       hideAllCards();

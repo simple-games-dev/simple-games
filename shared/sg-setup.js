@@ -176,7 +176,7 @@
     const players = order.map(i=> Object.assign({}, st.typed[i]));
     const cfg = {n: players.length, bot: st.bot, timer: st.timer, opts: Object.assign({}, st.opts), players,
                  humanSeat: players.findIndex(p=> !p.bot), order, game: (st.games = (st.games||0) + 1)};
-    if(SG.fx && SG.fx.starter){ SG.fx.setNames(players.map(p=> p.name)); SG.fx.starter(players[0].name, players[0].color, players.length); }
+    if(SG.fx && SG.fx.starter){ SG.fx.setNames(players.map(p=> p.name), players.map(p=> p.color)); SG.fx.starter(players[0].name, players[0].color, players.length); }
     st.o.onStart(cfg);
     return cfg;
   }
@@ -202,7 +202,7 @@
     .su-seg{display:flex; gap:4px; padding:4px; border-radius:12px; background:var(--inset); border:1px solid var(--hair);}
     .su-seg button{flex:1 1 0; min-width:0; padding:8px 4px; font-size:12.5px; background:transparent; color:var(--paper-dim);
       box-shadow:none; border:1px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-    .su-seg button:not(.on):hover:not(:disabled){background:rgba(255,255,255,.06); color:var(--paper); transform:none; box-shadow:none; filter:none;}
+    @media (hover:hover){ .su-seg button:not(.on):hover:not(:disabled){background:rgba(255,255,255,.06); color:var(--paper); transform:none; box-shadow:none; filter:none;} }
     .su-seg.many{flex-wrap:wrap;} .su-seg.many button{flex:1 1 30%;}
     .su-seg button::after,.su-timer button::after{display:none !important;}
     .su-seg button.on{background:linear-gradient(180deg,#FFC864,#F2A93A); color:#1b1204; box-shadow:0 6px 16px -8px rgba(245,179,66,.9), inset 0 1px 0 rgba(255,255,255,.5);}
@@ -215,13 +215,13 @@
     @keyframes su-in{from{opacity:0; transform:translateX(-8px);} to{opacity:1; transform:none;}}
     .su-seat .chip{width:20px; height:20px; color:var(--seat);}
     .su-seat input[type=text]{flex:1 1 auto; min-width:0; padding:7px 10px; background:rgba(0,0,0,.25); border-color:transparent; font-weight:600;}
-    .su-seat input[type=text]:hover{border-color:var(--hair);}
+    @media (hover:hover){ .su-seat input[type=text]:hover{border-color:var(--hair);} }
     .su-tag{font:700 10px 'Space Grotesk',sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--paper-dim);
       padding:3px 8px; border-radius:99px; border:1px solid var(--hair); white-space:nowrap;}
     .su-seat:not(.bot) .su-tag{color:var(--seat-ink,#1b1204); background:var(--seat); border-color:rgba(255,255,255,.25);}
     .su-timer .timer-preset-row{margin-top:0; gap:4px; padding:4px; border-radius:12px; background:var(--inset); border:1px solid var(--hair);}
     .su-timer .timer-preset-btn{background:transparent; border-color:transparent; color:var(--paper-dim);}
-    .su-timer .timer-preset-btn:not(.chosen):hover{background:rgba(255,255,255,.06); color:var(--paper);}
+    @media (hover:hover){ .su-timer .timer-preset-btn:not(.chosen):hover{background:rgba(255,255,255,.06); color:var(--paper);} }
     .su-timer .timer-preset-btn.chosen{background:linear-gradient(180deg,#FFC864,#F2A93A); color:#1b1204;}
     .su-timer > p, .su-timer > div > p{font:600 12px 'Space Grotesk',sans-serif !important; color:var(--paper-dim); text-align:left !important; margin:0 0 8px !important; opacity:1 !important;}
     .su-note{font-size:12px; color:var(--paper-dim); margin:14px 0 0; line-height:1.5;}
