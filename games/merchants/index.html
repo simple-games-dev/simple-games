@@ -51,7 +51,7 @@
   .deck:disabled{opacity:0.65; cursor:default;}
   .cards{display:flex; gap:8px; flex:1; flex-wrap:nowrap;}
   .gcard{
-    width:94px; min-height:134px; background:#F2EEE2 center/cover no-repeat border-box; color:#1c2733; border-radius:var(--radius-sm);
+    width:94px; min-height:134px; background:#2A3354 center/cover no-repeat border-box; color:#1c2733; border-radius:var(--radius-sm);
     border:2px solid transparent; position:relative; padding:5px 6px; flex:none;
     display:flex; flex-direction:column; justify-content:space-between; cursor:pointer;
     box-shadow:0 2px 6px rgba(0,0,0,0.35); font-family:'Space Grotesk',sans-serif; transition:transform .12s;
@@ -1371,10 +1371,10 @@
     const canAct = isMyTurnToAct() && !state.pending;
     // nobles
     const pend = state.pending && state.pending.kind==='noble' && isMyTurnToAct() ? state.pending.options : [];
-    document.getElementById('noblesRow').innerHTML = state.nobles.map(n=>{
+    SG.cards.paint(document.getElementById('noblesRow'), state.nobles.map(n=>{
       const req = GEMS.filter(c=>NOBLES[n][c]).map(c=>`<span class="rq c-${c}" title="${GEM_NAME[c]}">${NOBLES[n][c]}</span>`).join('');
       return `<div class="noble${pend.includes(n)?' pick':''}" data-act="noble" data-n="${n}" style="background-image:url('${SG.cards.pic(noblePic(n))}')"><span class="pts">3★</span><div class="req">${req}</div></div>`;
-    }).join('') || '<span style="color:var(--paper-dim);font-size:13px;">All nobles have been claimed.</span>';
+    }).join('') || '<span style="color:var(--paper-dim);font-size:13px;">All nobles have been claimed.</span>');
 
     // market
     let html = '';
@@ -1393,7 +1393,7 @@
       });
       html += `</div></div>`;
     }
-    document.getElementById('market').innerHTML = html;
+    SG.cards.paint(document.getElementById('market'), html);
 
     // bank
     const bankEl = document.getElementById('bank');
@@ -1421,10 +1421,10 @@
     document.getElementById('myBonuses').innerHTML =
       '<span class="bonus-pill">Bonuses:</span>' + GEMS.map(c=>gemDot(c, b[c], 'rq')).join('') +
       `<span class="bonus-pill" style="margin-left:auto">${pointsOf(h)} prestige</span>`;
-    document.getElementById('resList').innerHTML = h.res.length ? h.res.map(id=>{
+    SG.cards.paint(document.getElementById('resList'), h.res.length ? h.res.map(id=>{
       const isSel = sel.card && sel.card.kind==='res' && sel.card.id===id;
       return cardHTML(id, {sel:isSel, afford: isMyTurnToAct() && payment(h, CARDS[id]), data:{act:'res', id}});
-    }).join('') : '<span style="color:var(--paper-dim);font-size:13px;">None reserved.</span>';
+    }).join('') : '<span style="color:var(--paper-dim);font-size:13px;">None reserved.</span>');
   }
 
   // ---- turn dock: collapsed pill by default; opens by itself when you must act ----

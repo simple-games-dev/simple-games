@@ -11,6 +11,7 @@
      SG.cards.show({icon, title, text, img}) an announcement card for a big moment (a capture, a knock-out…)
      SG.cards.tokens({from, to, html, n})  a little stream of gems, coins or resources
      SG.cards.rect(elOrPoint)              where something is on the screen, or null
+     SG.cards.paint(el, html)              like el.innerHTML = html, but keeps the elements that are already there
      SG.cards.pic(name)                    address of a card picture, e.g. pic('colonist/knight') (images/cards/, credits in CREDITS.md)
      SG.cards.preload([names])             fetches pictures quietly in the background, so a dealt card never lands blank
 
@@ -66,6 +67,23 @@
     const go = ()=> names.forEach(n=>{ if(!kept[n]){ kept[n] = new Image(); kept[n].src = C.pic(n); } });
     if(window.requestIdleCallback) requestIdleCallback(go, {timeout:3000}); else setTimeout(go, 600);
   };
+  // Repaints in place. Replacing a card's element makes its picture load and decode again, which shows as a blink
+  // (above all on phones), so only what really changed is touched. Put click handlers on `el`, not inside it.
+  function patch(from, to){
+    for(let i=0; i<to.childNodes.length; i++){
+      const b = to.childNodes[i], a = from.childNodes[i];
+      if(!a){ from.appendChild(b.cloneNode(true)); continue; }
+      if(a.nodeName!==b.nodeName){ from.replaceChild(b.cloneNode(true), a); continue; }
+      if(a.nodeType!==1){ if(a.nodeValue!==b.nodeValue) a.nodeValue = b.nodeValue; continue; }
+      const hidden = a.style && a.style.visibility;      // a card still on its way stays hidden
+      Array.from(a.attributes).forEach(x=>{ if(!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+      Array.from(b.attributes).forEach(x=>{ if(a.getAttribute(x.name)!==x.value) a.setAttribute(x.name, x.value); });
+      if(hidden) a.style.visibility = hidden;
+      patch(a, b);
+    }
+    while(from.childNodes.length > to.childNodes.length) from.removeChild(from.lastChild);
+  }
+  C.paint = function(el, html){ const t = document.createElement('template'); t.innerHTML = html; patch(el, t.content); };
   const mid = r=> ({x:r.left + r.width/2, y:r.top + r.height/2});
   // things that fly off to a player's row that is scrolled away go to the nearest edge of the screen
   const onScreen = r=> ({left:Math.max(8, Math.min(innerWidth-8-r.width, r.left)), top:Math.max(8, Math.min(innerHeight-8-Math.min(r.height, 60), r.top)), width:r.width, height:r.height});

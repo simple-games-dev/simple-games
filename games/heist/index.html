@@ -230,16 +230,16 @@
     $('seats').innerHTML = sh;
     // centre
     if(banner){
-      $('center').innerHTML = '';
+      SG.cards.paint($('center'), '');
     } else if(v.phase==='over'){
-      $('center').innerHTML = `<div class="jobcard">${ph('city')}<div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
+      SG.cards.paint($('center'), `<div class="jobcard">${ph('city')}<div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`);
     } else {
       const j = v.jobs[v.job], jk = c.room.gamesPlayed+':'+v.job;
       let heat = ''; const maxTries = Math.ceil(j.value / H.HEAT); for(let k=0;k<Math.min(8,maxTries);k++) heat += `<i class="${k<v.tries?'on':''}"></i>`;
       const st = v.phase==='propose'
         ? (c.canAct(v.boss) ? 'You are the Boss. Split the loot below.' : esc(c.names[v.boss])+' is planning the split…')
         : `Vote! ${H.need(n)} of ${n} must say Deal · ${v.votes.filter(x=>x!==null).length}/${n} in`;
-      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}">${ph(JOB_PIC[j.name])}<div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
+      SG.cards.paint($('center'), `<div class="jobcard ${jk!==lastJobKey?'pop':''}">${ph(JOB_PIC[j.name])}<div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`);
       if(jk!==lastJobKey && lastJobKey!==null) table.sound('flip');
       lastJobKey = jk;
     }
@@ -300,14 +300,14 @@
   function renderTray(c, v, me, banner){
     const tray = $('tray');
     if(me<0){
-      tray.innerHTML = `<div class="waitline">${c.mode==='online' ? '👀 Spectating. Only seated thieves see their secrets.' : 'Hands off the table. The next thief is up.'}</div>`;
+      SG.cards.paint(tray, `<div class="waitline">${c.mode==='online' ? '👀 Spectating. Only seated thieves see their secrets.' : 'Hands off the table. The next thief is up.'}</div>`);
       return;
     }
     const g = v.grudge[me];
     let h = `<div class="secrets"><div class="secret"><b>Your grudge</b><span class="big" style="color:${c.colors[g]}">${esc(c.names[g])}</span><br>End with more gold than them: +${H.GRUDGE_BONUS}</div>
       <div class="secret knife ${v.crossUsed[me]?'used':''}"><b>Double-cross</b><span class="big">${v.crossUsed[me] ? 'Used 🗡️' : 'Ready 🗡️'}</span><br>${v.crossUsed[me] ? 'Your knife is spent.' : 'Steal 3 from the Boss, once.'}</div></div>`;
-    if(v.phase==='over'){ tray.innerHTML = h; return; }
-    if(banner){ tray.innerHTML = h + '<div class="waitline">The votes are in…</div>'; return; }
+    if(v.phase==='over'){ SG.cards.paint(tray, h); return; }
+    if(banner){ SG.cards.paint(tray, h + '<div class="waitline">The votes are in…</div>'); return; }
     if(v.phase==='propose' && c.canAct(me)){
       const key = c.room.gamesPlayed+':'+c.moves;
       if(draftKey!==key){ draftKey = key; draft = evenSplit(v, me); }
@@ -319,7 +319,7 @@
           <button class="secondary" data-d="-1" data-i="${i}" ${draft[i]<=0?'disabled':''}>−</button><span class="amt">${draft[i]}</span><button class="secondary" data-d="1" data-i="${i}" ${left<=0?'disabled':''}>+</button></div>`;
       }
       h += `<div class="left"><span>Left to hand out</span><b>${left}</b></div><button id="pitchBtn" style="width:100%" ${left!==0?'disabled':''}>${left===0?'Pitch the plan':'Hand out every coin first'}</button>`;
-      tray.innerHTML = h;
+      SG.cards.paint(tray, h);
       return;
     }
     if(v.phase==='vote'){
@@ -334,10 +334,10 @@
         const waiting = v.votes.filter(x=>x===null).length;
         h += `<div class="waitline">${mine ? 'Your vote is in: <b>'+(mine==='yes'?'Deal 🤝':mine==='no'?'No deal ✋':'Double-cross 🗡️')+'</b>. ' : ''}Waiting for ${waiting} more…</div>`;
       }
-      tray.innerHTML = h; return;
+      SG.cards.paint(tray, h); return;
     }
     h += `<div class="waitline">${c.isBot(v.boss) ? esc(c.names[v.boss])+' is counting the loot…' : 'Waiting for '+esc(c.names[v.boss])+' to pitch a plan. Haggle in the chat!'}</div>`;
-    tray.innerHTML = h;
+    SG.cards.paint(tray, h);
   }
   function evenSplit(v, me){
     const n = v.n, d = []; for(let i=0;i<n;i++) d.push(Math.floor(v.loot/n));

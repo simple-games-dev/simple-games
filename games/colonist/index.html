@@ -1593,22 +1593,16 @@ function offerTrade(give, want, recipients){
 
   function renderHand(){
     const row = document.getElementById('handRow');
-    row.innerHTML = '';
     let seat = mode==='online' ? mySeatIndex() : state.currentPlayer;
     if(seat<0 || !state.players[seat]){ row.innerHTML='<div style="color:var(--paper-dim);font-size:12px;">Not seated.</div>'; return; }
     const hand = state.players[seat].hand;
-    RESOURCES.forEach(r=>{
-      const chip = document.createElement('div'); chip.className='res-chip '+r;
-      chip.innerHTML = `<span class="ico">${RES_ICON[r]}</span><span class="amt">${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span>`;
-      row.appendChild(chip);
-    });
+    SG.cards.paint(row, RESOURCES.map(r=> `<div class="res-chip ${r}"><span class="ico">${RES_ICON[r]}</span><span class="amt">${hand[r]||0}</span><span class="lbl">${RES_LABEL[r]}</span></div>`).join(''));
   }
 
   function renderBuildCard(){
     const grid = document.getElementById('buildGrid');
     grid.innerHTML = '';
     const devWrap = document.getElementById('devCardHand');
-    devWrap.innerHTML = '';
     const myTurn = isMyTurn();
     const canAct = myTurn && state.phase==='playing' && state.turnSub==='main';
     const p = state.currentPlayer;
@@ -1638,25 +1632,15 @@ function offerTrade(give, want, recipients){
       grid.appendChild(btn);
     });
 
-    if(!canAct) return;
-    const cards = state.players[p].devCards;
-    if(cards.length===0) return;
-    const label = document.createElement('p'); label.style.cssText='font-size:11px;color:var(--paper-dim);margin:10px 0 4px;';
-    label.textContent = 'Your development cards:';
-    devWrap.appendChild(label);
-    const row = document.createElement('div'); row.className='dev-card-row';
-    cards.forEach((card,idx)=>{
-      const el = document.createElement('div');
+    const cards = canAct ? state.players[p].devCards : [];
+    SG.cards.paint(devWrap, !cards.length ? '' : '<p style="font-size:11px;color:var(--paper-dim);margin:10px 0 4px;">Your development cards:</p><div class="dev-card-row">' + cards.map((card,idx)=>{
       const playable = !state.devCardPlayedThisTurn && card.boughtTurn!==(state.turnCounter||0) && card.type!=='vp';
-      el.className = 'dev-card' + (playable?' sgc-tilt sgc-ready':' disabled');
-      el.innerHTML = `<img src="${SG.cards.pic('colonist/'+card.type)}" alt=""><span class="dname">${DEV_NAMES[card.type]}</span>`;
-      if(playable){
-        el.addEventListener('click', ()=>onPlayDevCard(card.type, idx));
-      }
-      row.appendChild(el);
-    });
-    devWrap.appendChild(row);
+      return `<div class="dev-card${playable?' sgc-tilt sgc-ready':' disabled'}"${playable?` data-type="${card.type}" data-idx="${idx}"`:''}><img src="${SG.cards.pic('colonist/'+card.type)}" alt=""><span class="dname">${DEV_NAMES[card.type]}</span></div>`;
+    }).join('') + '</div>');
   }
+  document.getElementById('devCardHand').addEventListener('click', e=>{
+    const el = e.target.closest('.dev-card[data-type]'); if(el) onPlayDevCard(el.dataset.type, +el.dataset.idx);
+  });
 
   function onPlayDevCard(type, idx){
     if(type==='knight'){ playKnight(idx); commit(); }
