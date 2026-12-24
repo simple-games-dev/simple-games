@@ -1043,7 +1043,7 @@ function renameSeat(idx){
       const b = /built storey (\d)/.exec(t);
       if(b){ const lv = +b[1]; SG.fx.hit(lv>=4 ? ['#46D2F0','#FFFFFF','#7B86FF'] : ['#F5B342','#FFFFFF'], {strength: lv>=4 ? 1.8 : .8 + lv*.2, text: lv>=4 ? '⛔ Capped' : 'Storey ' + lv, sound: lv>=4 ? 'boom' : 'thud'}); }
       else if(/\(storey 3\)/.test(t)) { SG.fx.hit(['#F5B342','#FFFFFF'], {strength:2, text:'⛰️ To the top!', sound:'chime'}); SG.fx.scatter(innerWidth/2, innerHeight*.35, ['⭐','✨'], {count:16, speed:6}); }
-      else if(/is out/.test(t)){ SG.fx.shake(null, 8); SG.cards.show({icon:'🧗', title:'Out of the climb', text:t.replace(/ is out.*/,'') + ' has nowhere left to go', color:'#F0614F', hold:900, sound:'boom'}); }
+      else if(/is out/.test(t)){ SG.fx.shake(null, 8); SG.cards.show({art:'m-fall', icon:'🧗', title:'Out of the climb', text:t.replace(/ is out.*/,'') + ' has nowhere left to go', color:'#F0614F', hold:900, sound:'boom'}); }
       else if(/moved pawn/.test(t)) SG.fx.sound('pop');
     });
     if(!mode){

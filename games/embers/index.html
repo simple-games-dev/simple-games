@@ -305,7 +305,7 @@
     SG.fx.hit(['#FF7A45','#F5B342','#F0614F','#FFE08A'], {strength:1.4, text:'🔥'});
     // a torch-bearer that has just been walled in gets a card of its own
     const near = (q)=> Math.abs(q.r-move.r)<=1 && Math.abs(q.c-move.c)<=1;
-    [0,1].forEach(i=>{ if(s.winner===null || s.winner===undefined) E.pieces(s, i).forEach(q=>{ if(near(q) && !E.rays(s, q.r, q.c).length) SG.cards.show({icon:'🔥', title:'Boxed in!', text:'A torch-bearer can\'t move any more', color:table.colors ? table.colors[i] : '#F0614F', hold:750}); }); });
+    [0,1].forEach(i=>{ if(s.winner===null || s.winner===undefined) E.pieces(s, i).forEach(q=>{ if(near(q) && !E.rays(s, q.r, q.c).length) SG.cards.show({art:'m-boxed', icon:'🔥', title:'Boxed in!', text:'A torch-bearer can\'t move any more', color:table.colors ? table.colors[i] : '#F0614F', hold:750}); }); });
     SG.noise(.35, .09, 0, 900); SG.noise(.5, .05, .08, 2500); SG.tone(110, .25, 'sine', .08, 0, 60);
     if(SG.vibrate) SG.vibrate(18);
   }

@@ -1299,7 +1299,7 @@
   function leaves(seat){
     const p = SG.fx.lastTap(), c = performance.now()-p.t < 1600 ? p : SG.fx.center();
     SG.fx.scatter(c.x, c.y, ['🍃','🌿','🍂'], {count:14, speed:5});
-    if(state.wallsLeft[seat]===0) SG.cards.show({icon:'🌿', title:'Last hedge', text:state.players[seat].name+' can only run now', color:state.players[seat].color, hold:900});
+    if(state.wallsLeft[seat]===0) SG.cards.show({art:'m-hedge', icon:'🌿', title:'Last hedge', text:state.players[seat].name+' can only run now', color:state.players[seat].color, hold:900});
   }
   function render(){
     if(typeof simulating!=='undefined' && simulating) return;

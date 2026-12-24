@@ -8,7 +8,8 @@
      SG.cards.fly({from, to, html, …})     one card (or token) flies in an arc, turning over on the way
      SG.cards.deal([{key, html, to}], …)   cards leave a deck one after another and land face up
      SG.cards.play({from, to, html, …})    a card is lifted, held up in the middle of the board, then slammed down
-     SG.cards.show({icon, title, text})    an announcement card for a big moment (a capture, a knock-out…)
+     SG.cards.show({icon, title, text})    an announcement card for a big moment (a capture, a knock-out…);
+                                           art: 'name' puts a picture from SG.art on it instead of the icon
      SG.cards.tokens({from, to, html, n})  a little stream of gems, coins or resources
      SG.cards.rect(elOrPoint)              where something is on the screen, or null
 
@@ -39,6 +40,7 @@
   .sgc-ann{width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:14px 12px; text-align:center; color:#fff;
     border-radius:16px; border:2px solid var(--c); background:radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--c) 42%, #131A33), #0D1328 75%);
     box-shadow:inset 0 0 0 4px #0D1328, inset 0 0 0 5px color-mix(in srgb, var(--c) 55%, transparent), 0 20px 44px rgba(0,0,0,.6);}
+  .sgc-ann em{display:block; align-self:stretch; height:108px; flex:none; margin:-6px -4px 2px; border-radius:11px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), 0 5px 12px rgba(0,0,0,.4);}
   .sgc-ann i{font-style:normal; font-size:50px; line-height:1.1;}
   .sgc-ann b{font:800 18px/1.12 'Space Grotesk',Inter,sans-serif; letter-spacing:-.01em;}
   .sgc-ann span{font:500 12.5px/1.35 Inter,sans-serif; color:rgba(255,255,255,.88);}
@@ -172,7 +174,9 @@
     c.y = Math.max(h/2+16, Math.min(innerHeight-h/2-16, c.y));
     const d = make({html:'<div class="sgc-ann"><i></i><b></b><span></span></div>', glow:col}, w, h), q = s=> d.querySelector('.sgc-ann '+s);
     d.querySelector('.sgc-ann').style.setProperty('--c', col);
-    q('i').textContent = o.icon || '✨'; q('b').textContent = o.title || ''; q('span').textContent = o.text || '';
+    const pic = o.art && SG.art ? SG.art.cls(o.art) : '';
+    if(pic){ const em = document.createElement('em'); em.className = pic; q('i').replaceWith(em); } else q('i').textContent = o.icon || '✨';
+    q('b').textContent = o.title || ''; q('span').textContent = o.text || '';
     const from = o.from ? mid(C.rect(o.from) || {left:c.x, top:innerHeight+h, width:0, height:0}) : {x:c.x + (o.side||0)*innerWidth*.6, y: innerHeight + h*.6};
     const keep = o.hold || 820;
     const r = run(d, [

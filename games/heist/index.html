@@ -11,6 +11,7 @@
 <script src="../../shared/boot.js"></script>
 <script src="../../shared/sg-table-party.js"></script>
 <script src="logic.js"></script>
+<script src="art.js"></script>
 <style>
   :root{ --gold:#F5C451; --deal:#3FD9A0; --nodeal:#F0614F; --cross:#B98CE0; }
   .board-col{max-width:600px;}
@@ -36,6 +37,7 @@
   .jobcard.pop{animation:pop .5s var(--ease);}
   @keyframes pop{0%{transform:rotate(-12deg) scale(.5); opacity:0;} 70%{transform:rotate(1deg) scale(1.06);} 100%{transform:rotate(-2deg) scale(1); opacity:1;}}
   .jobcard .ic{font-size:34px; line-height:1.1;}
+  .jobcard .pic{display:block; width:148px; height:83px; margin:0 auto 6px; border-radius:8px; box-shadow:0 0 0 2px #8a6a34, 0 3px 8px rgba(60,40,10,.4);}
   .jobcard .nm{font:700 14px 'Space Grotesk',sans-serif; margin:2px 0 4px;}
   .jobcard .loot{font:800 26px/1 'Space Grotesk',sans-serif; color:#8a5a00;}
   .jobcard .loot small{font-size:12px; font-weight:600; color:#6b5532;}
@@ -93,7 +95,7 @@
   .vote-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px;}
   .vcard{padding:14px 8px 12px; border-radius:14px; border:2px solid transparent; text-align:center; cursor:pointer; color:#fff; transition:transform .15s var(--ease), box-shadow .2s;}
   @media (hover:hover){ .vcard:hover{transform:translateY(-3px);} }
-  .vcard .e{font-size:30px; display:block;} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
+  .vcard .e{display:block; width:105px; max-width:100%; height:84px; border-radius:9px; margin:-4px auto 0; box-shadow:0 0 0 1px rgba(255,255,255,.3);} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
   .vcard.yes{background:linear-gradient(170deg,#2fbf8b,#1c7d5b);} .vcard.no{background:linear-gradient(170deg,#e65a4b,#a73a30);} .vcard.cross{background:linear-gradient(170deg,#9f72d6,#6a45a8);}
   .yourshare{text-align:center; margin:0 0 12px; font-size:14px;} .yourshare b{font:800 26px 'Space Grotesk',sans-serif; color:var(--gold); vertical-align:middle; margin:0 4px;}
   .waitline{text-align:center; font-size:13px; color:var(--paper-dim); padding:6px 0;}
@@ -111,9 +113,9 @@
     .seat .share{font-size:12px; padding:2px 7px; top:-8px;} .seat .vc{width:20px; height:27px; font-size:12px;}
     .hideout{aspect-ratio:1/1.25;} .tbl{top:18%; bottom:13%; left:8%; right:8%;}
     .jobs .j{font-size:11px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px;}
-    .jobcard{min-width:118px; padding:9px 12px 8px;} .jobcard .ic{font-size:26px;} .jobcard .loot{font-size:22px;}
+    .jobcard{min-width:118px; padding:7px 7px 7px;} .jobcard .pic{width:122px; height:69px; margin-bottom:4px;} .jobcard .ic{font-size:26px;} .jobcard .loot{font-size:22px;}
     .secret{font-size:11.5px; padding:8px 10px;} .secret .big{font-size:14px;} .secret::after{display:none;}
-    .vcard{padding:10px 6px;} .vcard .e{font-size:24px;}
+    .vcard{padding:10px 6px;} .vcard .e{width:90px; height:72px;}
   }
 </style>
 </head>
@@ -187,6 +189,9 @@
   const initial = s=> esc((s||'?').replace(/[^\p{L}\p{N}]/gu,'').charAt(0).toUpperCase() || '?');
   const lastKey = (c, l)=> l ? c.room.gamesPlayed+':'+l.job+':'+l.loot+':'+l.votes.join('')+':'+l.boss : null;
 
+  // a job's picture (art.js), or its emoji if a job has no picture yet
+  const pic = (name, icon)=> SG.art.cls(name) ? `<i class="pic ${SG.art.cls(name)}"></i>` : `<div class="ic">${icon}</div>`;
+
   function render(c){
     lastCtx = c;
     ['turnCard','crewCard','logCard','tray'].forEach(id=> $(id).classList.toggle('hidden', !c));
@@ -230,14 +235,14 @@
     if(banner){
       $('center').innerHTML = '';
     } else if(v.phase==='over'){
-      $('center').innerHTML = `<div class="jobcard"><div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
+      $('center').innerHTML = `<div class="jobcard">${pic('job-city','🏙️')}<div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
     } else {
       const j = v.jobs[v.job], jk = c.room.gamesPlayed+':'+v.job;
       let heat = ''; const maxTries = Math.ceil(j.value / H.HEAT); for(let k=0;k<Math.min(8,maxTries);k++) heat += `<i class="${k<v.tries?'on':''}"></i>`;
       const st = v.phase==='propose'
         ? (c.canAct(v.boss) ? 'You are the Boss. Split the loot below.' : esc(c.names[v.boss])+' is planning the split…')
         : `Vote! ${H.need(n)} of ${n} must say Deal · ${v.votes.filter(x=>x!==null).length}/${n} in`;
-      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}"><div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
+      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}">${pic('job-'+j.name, j.icon)}<div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
       if(jk!==lastJobKey && lastJobKey!==null) table.sound('flip');
       lastJobKey = jk;
     }
@@ -283,7 +288,7 @@
       if(l.bust) table.sound('gasp');
       else if(l.passed){ table.sound('coins');
         (l.paid||[]).forEach((g,i)=>{ if(g>0) SG.cards.tokens({from:$('center'), to:seatEl(i,'.gold'), html:'<span style="font-size:24px">🪙</span>', n:Math.min(6, Math.ceil(g/2)), size:28, delay:i*90, dur:620}); });
-        if(l.crosser>=0) SG.cards.show({icon:'🗡️', title:'Double-cross!', text:nm[l.crosser]+' robs the Boss', color:'#B98CE0', from:seatEl(l.crosser,'.av'), hold:900});
+        if(l.crosser>=0) SG.cards.show({art:'m-knife', icon:'🗡️', title:'Double-cross!', text:nm[l.crosser]+' robs the Boss', color:'#B98CE0', from:seatEl(l.crosser,'.av'), hold:900});
         if(l.crosser>=0) setTimeout(()=>table.sound('slam'), 300); }
       else table.sound('bad');
       if(me>=0 && l.crosser>=0 && l.boss===me) SG.vibrate([60,40,120]);
@@ -321,9 +326,9 @@
       if(mine===null && c.canAct(me)){
         const opts = H.voteOptions(v, me), share = v.split[me], bossCut = v.split[v.boss];
         h += `<p class="yourshare">${me===v.boss ? 'Your own plan. You get' : esc(c.names[v.boss])+' offers you'}<b>${share}</b>gold</p><div class="vote-cards">
-          <div class="vcard sgc-tilt yes" role="button" data-v="yes"><span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
-          <div class="vcard sgc-tilt no" role="button" data-v="no"><span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
-          ${opts.includes('cross') ? `<div class="vcard sgc-tilt cross" role="button" data-v="cross"><span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
+          <div class="vcard sgc-tilt yes" role="button" data-v="yes"><span class="e ${SG.art.cls('vote-yes')}"></span><span class="t">Deal</span><span class="s">Take the offer</span></div>
+          <div class="vcard sgc-tilt no" role="button" data-v="no"><span class="e ${SG.art.cls('vote-no')}"></span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
+          ${opts.includes('cross') ? `<div class="vcard sgc-tilt cross" role="button" data-v="cross"><span class="e ${SG.art.cls('vote-cross')}"></span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
       } else {
         const waiting = v.votes.filter(x=>x===null).length;
         h += `<div class="waitline">${mine ? 'Your vote is in: <b>'+(mine==='yes'?'Deal 🤝':mine==='no'?'No deal ✋':'Double-cross 🗡️')+'</b>. ' : ''}Waiting for ${waiting} more…</div>`;
