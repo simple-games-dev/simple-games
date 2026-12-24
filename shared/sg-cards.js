@@ -8,9 +8,12 @@
      SG.cards.fly({from, to, html, …})     one card (or token) flies in an arc, turning over on the way
      SG.cards.deal([{key, html, to}], …)   cards leave a deck one after another and land face up
      SG.cards.play({from, to, html, …})    a card is lifted, held up in the middle of the board, then slammed down
-     SG.cards.show({icon, title, text})    an announcement card for a big moment (a capture, a knock-out…)
+     SG.cards.show({icon, title, text, img}) an announcement card for a big moment (a capture, a knock-out…)
      SG.cards.tokens({from, to, html, n})  a little stream of gems, coins or resources
      SG.cards.rect(elOrPoint)              where something is on the screen, or null
+     SG.cards.paint(el, html)              like el.innerHTML = html, but keeps the elements that are already there
+     SG.cards.pic(name)                    address of a card picture, e.g. pic('colonist/knight') (images/cards/, credits in CREDITS.md)
+     SG.cards.preload([names])             fetches pictures quietly in the background, so a dealt card never lands blank
 
    `from` / `to` are an element, a rect, a point {x,y}, or a function returning one (looked up again on
    every frame, because games repaint their boards while a card is in the air).
@@ -19,6 +22,7 @@
 (function(){
   const SG = window.SG; if(!SG || !SG.fx || SG.cards) return;
   const fx = SG.fx, C = SG.cards = {};
+  const PICS = ((document.currentScript && document.currentScript.src) || '../../shared/sg-cards.js').replace(/shared\/sg-cards\.js.*$/, 'images/cards/');
   const off = ()=> fx.reduce || document.hidden || !document.body;
 
   const css = document.createElement('style');
@@ -40,6 +44,9 @@
     border-radius:16px; border:2px solid var(--c); background:radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--c) 42%, #131A33), #0D1328 75%);
     box-shadow:inset 0 0 0 4px #0D1328, inset 0 0 0 5px color-mix(in srgb, var(--c) 55%, transparent), 0 20px 44px rgba(0,0,0,.6);}
   .sgc-ann i{font-style:normal; font-size:50px; line-height:1.1;}
+  .sgc-ann.pic{justify-content:flex-start; padding:0 10px 10px; gap:5px; overflow:hidden;}
+  .sgc-ann img{flex:none; width:calc(100% + 20px); height:112px; object-fit:cover; margin:0 -10px; border-bottom:2px solid var(--c);}
+  .sgc-ann.pic i{font-size:24px; width:40px; height:40px; display:grid; place-items:center; margin:-27px 0 0; border-radius:50%; background:#0D1328; border:2px solid var(--c); position:relative;}
   .sgc-ann b{font:800 18px/1.12 'Space Grotesk',Inter,sans-serif; letter-spacing:-.01em;}
   .sgc-ann span{font:500 12.5px/1.35 Inter,sans-serif; color:rgba(255,255,255,.88);}
   `;
@@ -53,6 +60,30 @@
     if(t.x!==undefined && t.width===undefined) return {left:t.x, top:t.y, width:0, height:0};
     return {left:t.left, top:t.top, width:t.width, height:t.height};
   };
+  C.pic = name=> PICS + name + '.webp';
+  const kept = {};                                      // keeps the pictures decoded, so a repainted board shows them at once
+  C.preload = function(names){
+    if(navigator.connection && navigator.connection.saveData) return;
+    const go = ()=> names.forEach(n=>{ if(!kept[n]){ kept[n] = new Image(); kept[n].src = C.pic(n); } });
+    if(window.requestIdleCallback) requestIdleCallback(go, {timeout:3000}); else setTimeout(go, 600);
+  };
+  // Repaints in place. Replacing a card's element makes its picture load and decode again, which shows as a blink
+  // (above all on phones), so only what really changed is touched. Put click handlers on `el`, not inside it.
+  function patch(from, to){
+    for(let i=0; i<to.childNodes.length; i++){
+      const b = to.childNodes[i], a = from.childNodes[i];
+      if(!a){ from.appendChild(b.cloneNode(true)); continue; }
+      if(a.nodeName!==b.nodeName){ from.replaceChild(b.cloneNode(true), a); continue; }
+      if(a.nodeType!==1){ if(a.nodeValue!==b.nodeValue) a.nodeValue = b.nodeValue; continue; }
+      const hidden = a.style && a.style.visibility;      // a card still on its way stays hidden
+      Array.from(a.attributes).forEach(x=>{ if(!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+      Array.from(b.attributes).forEach(x=>{ if(a.getAttribute(x.name)!==x.value) a.setAttribute(x.name, x.value); });
+      if(hidden) a.style.visibility = hidden;
+      patch(a, b);
+    }
+    while(from.childNodes.length > to.childNodes.length) from.removeChild(from.lastChild);
+  }
+  C.paint = function(el, html){ const t = document.createElement('template'); t.innerHTML = html; patch(el, t.content); };
   const mid = r=> ({x:r.left + r.width/2, y:r.top + r.height/2});
   // things that fly off to a player's row that is scrolled away go to the nearest edge of the screen
   const onScreen = r=> ({left:Math.max(8, Math.min(innerWidth-8-r.width, r.left)), top:Math.max(8, Math.min(innerHeight-8-Math.min(r.height, 60), r.top)), width:r.width, height:r.height});
@@ -170,8 +201,9 @@
     onStage(420 + (o.hold||820) + 200, ()=>{
     const w = 158, h = 214, col = o.color || '#F5B342', c = fx.center();
     c.y = Math.max(h/2+16, Math.min(innerHeight-h/2-16, c.y));
-    const d = make({html:'<div class="sgc-ann"><i></i><b></b><span></span></div>', glow:col}, w, h), q = s=> d.querySelector('.sgc-ann '+s);
+    const d = make({html:'<div class="sgc-ann"><i></i><b></b><span></span></div>', glow:col}, w, h), q = s=> d.querySelector(('.sgc-ann '+s).trim());
     d.querySelector('.sgc-ann').style.setProperty('--c', col);
+    if(o.img){ const im = new Image(); im.alt = ''; im.onerror = ()=>{ im.remove(); q('').classList.remove('pic'); }; im.src = C.pic(o.img); q('').classList.add('pic'); q('').prepend(im); }
     q('i').textContent = o.icon || '✨'; q('b').textContent = o.title || ''; q('span').textContent = o.text || '';
     const from = o.from ? mid(C.rect(o.from) || {left:c.x, top:innerHeight+h, width:0, height:0}) : {x:c.x + (o.side||0)*innerWidth*.6, y: innerHeight + h*.6};
     const keep = o.hold || 820;
