@@ -9,6 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../shared/sg.css">
 <script src="../../shared/boot.js" data-libs="firebase"></script>
+<script src="logic.js"></script>
+<script src="net.js"></script>
 <style>
   /* ---------- Gem Merchants-specific ---------- */
   :root{
@@ -571,6 +573,7 @@
     const names = c.players.map(p=> p.name);
     if(c.bot){
       state.botLevel = c.bot;
+      if(c.bot==='expert') expertReady();
       state.seats = [null, null, null, null];
       c.players.forEach((p,i)=>{ state.seats[i] = p.bot ? 'bot'+i : 'local0'; });
       const mix = new URLSearchParams(location.search).get('botmix'); if(mix) state.botLevels = mix.split(',');   // test aid: a level per seat
@@ -905,9 +908,36 @@
     if(mode!=='online' || !state || !state.seats) return false;
     return state.seats.find(id=> id && !isBotId(id)) === deviceId;
   }
+  // Easy / Normal / Hard are the hand-written player below; Expert is the learned network in net.js (falls back to Hard
+  // for a move if its weights haven't loaded yet)
+  const BOT_LEVELS = [[null,'Humans'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['expert','Expert']];
+  function expertReady(){
+    if(window.MerchantsNet && MerchantsNet.ready()) return true;
+    if(window.MerchantsNet && !document.getElementById('netWeights')){
+      const sc = document.createElement('script'); sc.id = 'netWeights'; sc.src = 'net-weights.js';
+      sc.onload = ()=>{ if(window.MerchantsNetWeights) MerchantsNet.load(window.MerchantsNetWeights); };
+      document.head.appendChild(sc);
+    }
+    return false;
+  }
+  function expertMove(seat){
+    const mv = MerchantsNet.play(state, seat);
+    if(!mv) return false;
+    if(mv.t==='discard') doReturnToken(mv.c);
+    else if(mv.t==='noble') doChooseNoble(mv.n);
+    else {
+      let err = null;
+      if(mv.t==='take') err = doTakeGems(mv.gems);
+      else if(mv.t==='buy') err = doBuy(mv.res!==undefined ? {kind:'res', id:mv.res} : {kind:'market', lvl:mv.lvl, idx:mv.idx});
+      else if(mv.t==='reserve') err = doReserve(mv.idx<0 ? {kind:'deck', lvl:mv.lvl} : {kind:'market', lvl:mv.lvl, idx:mv.idx});
+      else doPass();
+      if(err){ console.warn('expert move rejected:', err, mv); return false; }
+    }
+    return true;
+  }
   function renderBotPicker(el, level, onPick, label){
     if(!el) return;
-    const opts = [[null,'Humans'],['easy','Easy'],['normal','Normal'],['hard','Hard']];
+    const opts = BOT_LEVELS;
     el.innerHTML = `<p style="font-size:13px;color:var(--paper-dim);margin:10px 0 6px;text-align:center;">${label}: <b>${level?'computer':'people only'}</b></p>
       <div class="count-btns">${opts.map(o=>`<button type="button" class="${(o[0]||null)===(level||null)?'':'secondary'}" data-bot="${o[0]||''}">${o[1]}</button>`).join('')}</div>`;
     el.querySelectorAll('button[data-bot]').forEach(b=> b.addEventListener('click', ()=> onPick(b.dataset.bot || null)));
@@ -1020,7 +1050,17 @@
   }
 
   function botPlay(){
-    const seat = currentSeat(), level = (state.botLevels && state.botLevels[seat]) || state.botLevel || 'normal';
+    const seat = currentSeat();
+    let level = (state.botLevels && state.botLevels[seat]) || state.botLevel || 'normal';
+    if(level==='expert'){
+      if(expertReady()){
+        // the main move, then any gems to return or a noble to pick, all within this seat's turn
+        let ok, guardN = 16;
+        do { ok = expertMove(seat); } while(ok && --guardN>0 && state.phase==='playing' && state.pending && state.pending.seat===seat);
+        if(ok) return;
+      }
+      level = 'hard';               // weights not loaded yet (or a move was refused): Hard finishes this turn
+    }
     let err = null;
     if(!state.pending){
       const mv = botChoose(seat, level);
@@ -1054,6 +1094,7 @@
   let botTimer = null, botKey = null;
   function maybeBotMove(){
     if(simulating || !state || state.phase!=='playing' || !isBotSeat(currentSeat()) || !iAmBotHost()){ return; }
+    if(((state.botLevels && state.botLevels[currentSeat()]) || state.botLevel)==='expert') expertReady();   // start loading the weights
     const gid = state.gameId, ti = state.turnIndex;
     const key = gid+'|'+ti+'|'+(state.pending?state.pending.kind:'m')+'|'+(state.log||[]).length;
     if(botTimer && botKey===key) return;
@@ -1596,7 +1637,7 @@
   }
   // the shared "New game" screen (shared/sg-setup.js): players, opponents, nicknames, colours, timer
   function showLocalSetup(){
-    SG.localSetup({key:'merchants', el:homeCard, counts:[2,3,4], colors:colorizer.defaults, bots:true, botNames:BOT_NAMES.slice(1).concat(BOT_NAMES[0]),
+    SG.localSetup({key:'merchants', el:homeCard, counts:[2,3,4], colors:colorizer.defaults, bots:true, botLevels:BOT_LEVELS, botNames:BOT_NAMES.slice(1).concat(BOT_NAMES[0]),
       onBack: resetHomeCard, onStart: startLocalGame});
   }
   function goOnlineSetup(){

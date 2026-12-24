@@ -25,7 +25,8 @@ async def open_page(browser):
     pg = await browser.new_page()
     async def route(r):
         u = r.request.url
-        if u.startswith('file:'): await r.continue_()
+        if u.endswith('firebase-config.js'): await r.fulfill(body='var FIREBASE_CONFIGURED=false;var FIREBASE_CONFIG={};', content_type='application/javascript')   # no sign-in gate
+        elif u.startswith('file:'): await r.continue_()
         elif 'firebase-app-compat' in u: await r.fulfill(body=FAKE_FB, content_type='application/javascript')
         elif 'gstatic.com/firebasejs' in u: await r.fulfill(body='', content_type='application/javascript')
         else: await r.abort()

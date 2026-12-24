@@ -47,7 +47,8 @@ games/
   livewire/  embers/  tidepool/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
-  chess/  colonist/  ghosts/  hedgerow/  merchants/
+  merchants/          index.html (whole game) + logic.js (its rules in the standard shape, for Node) + net.js / net-weights.js (the learned Expert player)
+  chess/  colonist/  ghosts/  hedgerow/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
 ```
@@ -61,6 +62,7 @@ shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rem
 manifest.webmanifest  \ makes the site installable ("Add to home screen")
 sw.js                 /  and lets the last pages you saw open offline
 tools/bot-tune.py     self-play tuner for the Gem Merchants computer player
+tools/merchants-nn/   trains the learned Gem Merchants player (Node plays the games, JAX learns)
 tools/check-rules.js  plays random games with any logic.js in the standard shape to catch rule bugs
 ```
 
@@ -175,7 +177,7 @@ These two pages only draw the game. Everything else comes from `shared/sg-table-
 ## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Tidepool, Brink, Supernova)
 
 
-Pick **Easy / Normal / Hard** under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
+Pick **Easy / Normal / Hard** (Gem Merchants also has **Expert**, see below) under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
 
 It is a hand-written evaluation (no model, no server): every legal move gets a score from prestige, discount value, noble progress, gem efficiency and denial, and the best-scoring move is played. The weights were found by self-play hill-climbing (`tools/bot-tune.py`). Measured over 300 games, alternating who goes first:
 
@@ -184,6 +186,41 @@ It is a hand-written evaluation (no model, no server): every legal move gets a s
 | Normal vs Easy | 83% |
 | Hard vs Normal | 75% |
 | Hard vs Easy | 95% |
+
+### Gem Merchants: Expert (a trained neural network)
+
+Gem Merchants has a fifth level, **Expert**. It is not hand-written: it is a small neural network that learned the game by playing it, and it runs entirely in the browser (no server, no libraries).
+
+- **What it sees.** The whole current position from its own seat: the bank, every card on the table and in its reserve (cost, colour, prestige, how far it and each opponent are from affording it), the nobles and how close everyone is to them, every player's gems, discounts and prestige, the deck sizes and whether the final round has started. Opponents' reserved cards are counted but not read, so it knows only what a person in its seat would. It needs no memory of earlier turns.
+- **What it outputs.** A score for each of the 72 possible actions (every way to take gems, buy or reserve each card, return a gem, pick a noble), with illegal ones masked out, plus a guess of who will win from here (the "value").
+- **How it plays.** In two-player games it tries its four favourite moves, finishes the turn in each, and asks the value head how good the position looks for the opponent, averaged over a few guesses of the hidden deck order. That look-ahead costs about 25 network runs (a few milliseconds). In 3–4 player games it plays the network's favourite move directly.
+- **How it was trained** (`tools/merchants-nn/`, all on a 4-core CPU, no GPU): first it copied the Hard bot over 12,000 games (imitation), then it improved by reinforcement learning (PPO): about 1,000 games per round against itself, older copies of itself and the Hard / Normal bots, rewarded only for winning. The games run in Node with the same `logic.js` and `net.js` the page uses.
+- **Size.** 669 inputs, two hidden layers of 256, 73 outputs, about 256,000 weights stored as int8 in `games/merchants/net-weights.js` (345 KB, loaded only when someone picks Expert). If the file hasn't loaded yet, that turn is played by Hard.
+
+Measured against the hand-written bot with the shipped weights (`node tools/merchants-nn/eval-shipped.js`, random seats):
+
+| Match-up | Games | Expert wins | A fair share would be |
+|---|---|---|---|
+| Expert vs Hard, 2 players | 2,000 | **84%** | 50% |
+| Expert vs Normal, 2 players | 2,000 | **93%** | 50% |
+| Expert without the look-ahead vs Hard, 2 players | 2,000 | 74% | 50% |
+| Expert vs two Hard bots, 3 players | 1,000 | 54% | 33% |
+| Expert vs three Hard bots, 4 players | 1,000 | 42% | 25% |
+
+Training ran for about two hours (420 rounds); the network alone went from 37% against Hard after imitation to 74%, and was still creeping up slowly when it stopped. Most of the training games were two-player, which is why it is relatively weaker with 3–4 players.
+
+To train further (any machine with Node and Python):
+
+```
+pip install jax optax numpy
+cd tools/merchants-nn
+python train.py bc  --games 12000 --out runs/bc                      # imitation warm start (~2 min)
+python train.py ppo --init runs/bc --out runs/ppo --iters 400        # self-play; ~10 s per round on 4 cores
+python train.py export --w runs/ppo/best                             # writes games/merchants/net-weights.js
+node eval-shipped.js 1000 hard 2
+```
+
+To keep improving the shipped player instead of starting over: `python train.py ppo --init ../../games/merchants/net-weights.js --out runs/more`. `tools/merchants-nn/baseline.js` is a copy of the hand-written bot for Node; if you change the bot in `index.html`, change it there too.
 
 Easy ignores nobles and blocking and plays random moves now and then; Normal plays the same evaluation but takes the 2nd or 3rd best move 30% of the time; Hard never slips and also denies cards that opponents can afford.
 
