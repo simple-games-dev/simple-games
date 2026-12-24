@@ -24,7 +24,7 @@
   @keyframes sn-shake-big{10%,90%{transform:translate(-2px,2px) rotate(-.3deg);}20%,80%{transform:translate(5px,-4px);}30%,50%,70%{transform:translate(-8px,4px) rotate(.4deg);}40%,60%{transform:translate(8px,-3px);}}
   .sn-share{position:absolute; left:12px; right:12px; top:12px; height:22px; z-index:3; display:flex; border-radius:99px; overflow:hidden; pointer-events:none;
     background:rgba(6,8,15,.6); border:1px solid var(--hair); backdrop-filter:blur(8px);}
-  .sn-share i{display:flex; align-items:center; justify-content:center; font:700 11px 'Space Grotesk',sans-serif; font-style:normal; color:rgba(0,0,0,.72); min-width:0; overflow:hidden; transition:flex-grow .5s cubic-bezier(.2,.8,.2,1);}
+  .sn-share i{display:flex; align-items:center; justify-content:center; font:800 13px 'Space Grotesk',sans-serif; font-style:normal; color:rgba(0,0,0,.88); min-width:0; overflow:hidden; transition:flex-grow .5s cubic-bezier(.2,.8,.2,1);}
   .sn-share i.lead{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);}
   .sn-pop{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%) scale(.6); z-index:4; pointer-events:none; opacity:0; white-space:nowrap;
     font:800 clamp(30px,8vw,52px) 'Space Grotesk',sans-serif; letter-spacing:-.5px; color:#fff;}
@@ -195,9 +195,9 @@
       shown.owner.forEach((o,i)=>{ if(o!==before[i] && o>=0) shown.flash[i] = performance.now(); });
       paintShare(g);
       const chain = fx.chain||0;
-      if(chain>=6){ snd.nova(); if(!q){ SG.vibrate([50,40,90,40,140]); SG.fx.hit(['#FFFFFF','#F5B342','#B98CE0','#46D2F0'], {strength:3}); SG.fx.flash('#FFFFFF'); } shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
+      if(chain>=6){ snd.nova(); if(!q){ SG.vibrate([50,40,90,40,140]); SG.fx.hit(['#FFFFFF','#F5B342','#B98CE0','#46D2F0'], {strength:3}); SG.fx.flash('#FFFFFF'); SG.fx.scatter(SG.fx.center().x, SG.fx.center().y, ['⭐','✨','🌟','☄️'], {count:26, speed:8, size:20}); } shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
       else if(chain>=3){ shake(false); if(fx.stolen>=4) shout('CHAIN ×'+chain, fx.stolen+' captured', fx.p); }
-      if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); }
+      if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); if(!q) g.out.forEach((o,i)=>{ if(o && !prevOut[i]) SG.cards.show({icon:'🕳️', title:'Swallowed', text:T.names()[i]+' is lost to the dark', color:T.colors()[i], hold:900}); }); }
       prevOut = g.out.slice();
     }});
     animUntil = t + 500;
@@ -309,9 +309,9 @@
       const own = shown.owner[i], n = shown.orbs[i], cap = g.cap[i], col = own>=0 ? cols[own] : null;
       const loaded = own>=0 && n===cap-1;
       // cell
-      ctx.fillStyle = col ? rgba(col, 0.12 + 0.10*n/cap) : 'rgba(150,160,255,.055)';
+      ctx.fillStyle = col ? rgba(col, 0.12 + 0.10*n/cap) : 'rgba(150,160,255,.13)';
       rr(x+inset, y+inset, c-inset*2, c-inset*2, c*0.16); ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = col ? rgba(col, 0.45 + (loaded ? 0.3*Math.sin(now/160)**2 : 0)) : 'rgba(255,255,255,.08)'; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = col ? rgba(col, 0.45 + (loaded ? 0.3*Math.sin(now/160)**2 : 0)) : 'rgba(190,200,255,.34)'; ctx.stroke();
       const fl = shown.flash[i] ? (now - shown.flash[i])/600 : 1;
       if(fl<1){ ctx.fillStyle = 'rgba(255,255,255,'+(0.35*(1-fl))+')'; rr(x+inset, y+inset, c-inset*2, c-inset*2, c*0.16); ctx.fill(); }
       // hover hint
@@ -319,8 +319,8 @@
       // capacity dots (filled = orbs held)
       for(let k=0;k<cap;k++){
         const dx = x + c*0.17 + k*c*0.1, dy = y + c*0.17;
-        ctx.fillStyle = k<n ? (col || '#fff') : 'rgba(255,255,255,.18)';
-        ctx.beginPath(); ctx.arc(dx, dy, c*0.028, 0, 6.283); ctx.fill();
+        ctx.fillStyle = k<n ? '#fff' : 'rgba(255,255,255,.42)';
+        ctx.beginPath(); ctx.arc(dx, dy, c*0.034, 0, 6.283); ctx.fill();
       }
       if(!n) continue;
       // orbs circling the centre; a loaded cell spins fast and trembles

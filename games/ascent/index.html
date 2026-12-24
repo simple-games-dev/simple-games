@@ -55,16 +55,16 @@
   .tile.selected-pawn .pawn{box-shadow:0 0 0 3px #fff,0 2px 8px rgba(0,0,0,0.5);}
   @keyframes pulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.25);}}
   .tile.placeable{cursor:pointer;}
-  .tile.placeable:hover{outline:2px dashed var(--accent); outline-offset:-2px;}
+  @media (hover:hover){ .tile.placeable:hover{outline:2px dashed var(--accent); outline-offset:-2px;} }
   .tile.valid-move{cursor:pointer;}
   .tile.valid-move::before{content:""; position:absolute; inset:4px; border:2px dashed var(--accent);
     border-radius:4px; z-index:2;}
-  .tile.valid-move:hover{background:#234a70;}
+  @media (hover:hover){ .tile.valid-move:hover{background:#234a70;} }
   .tile.valid-build{cursor:pointer;}
   .tile.valid-build::before{content:"+"; position:absolute; inset:0; display:flex; align-items:center;
     justify-content:center; color:var(--accent); font-size:22px; font-family:'Space Grotesk',sans-serif;
     z-index:2; text-shadow:0 0 6px rgba(0,0,0,0.6);}
-  .tile.valid-build:hover{background:#234a70;}
+  @media (hover:hover){ .tile.valid-build:hover{background:#234a70;} }
 </style>
 </head>
 <body>
@@ -778,7 +778,7 @@ function renameSeat(idx){
         if(!dragStart) return;
         const moved = Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y);
         dragStart = null;
-        if(moved < 6) onBoard3DClick(e);
+        if(moved < (e.pointerType==='touch' ? 16 : 6)) onBoard3DClick(e);
         const hint = document.getElementById('rotateHint');
         if(hint) hint.classList.add('faded');
       });
@@ -1042,8 +1042,8 @@ function renameSeat(idx){
       const t = (e && e.text) || '';
       const b = /built storey (\d)/.exec(t);
       if(b){ const lv = +b[1]; SG.fx.hit(lv>=4 ? ['#46D2F0','#FFFFFF','#7B86FF'] : ['#F5B342','#FFFFFF'], {strength: lv>=4 ? 1.8 : .8 + lv*.2, text: lv>=4 ? '⛔ Capped' : 'Storey ' + lv, sound: lv>=4 ? 'boom' : 'thud'}); }
-      else if(/\(storey 3\)/.test(t)) SG.fx.hit(['#F5B342','#FFFFFF'], {strength:2, sound:'chime'});
-      else if(/is out/.test(t)){ SG.fx.shake(null, 8); SG.fx.sound('boom'); }
+      else if(/\(storey 3\)/.test(t)) { SG.fx.hit(['#F5B342','#FFFFFF'], {strength:2, text:'⛰️ To the top!', sound:'chime'}); SG.fx.scatter(innerWidth/2, innerHeight*.35, ['⭐','✨'], {count:16, speed:6}); }
+      else if(/is out/.test(t)){ SG.fx.shake(null, 8); SG.cards.show({icon:'🧗', title:'Out of the climb', text:t.replace(/ is out.*/,'') + ' has nowhere left to go', color:'#F0614F', hold:900, sound:'boom'}); }
       else if(/moved pawn/.test(t)) SG.fx.sound('pop');
     });
     if(!mode){

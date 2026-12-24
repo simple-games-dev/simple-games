@@ -233,7 +233,8 @@
     <button id="chatSendBtn">Send</button>
   </div>
 </div>
-<div class="chat-toast hidden" id="chatToast"><span class="who" id="chatToastWho"></span><span id="chatToastText"></span></div>`;
+<div class="chat-toast hidden" id="chatToast" role="button"><span class="who" id="chatToastWho"></span><span id="chatToastText"></span></div>
+<div class="chat-toast chat-hint hidden" id="chatHint" role="status"></div>`;
 
   SG.createChat = function(o){
     if(!document.getElementById('chatFab')){
@@ -245,12 +246,18 @@
     const esc = SG.escapeHtml;
     const gifOn = typeof GIPHY_API_KEY!=='undefined' && GIPHY_API_KEY && GIPHY_API_KEY!=='YOUR_GIPHY_KEY';
     if(!gifOn) $('gifBtn').classList.add('hidden');
-    let open = false, lastSeen = 0, toastTimer = null;
+    let open = false, toastTimer = null, hintTimer = null;
     const isMuted = ()=> !!(SG.mute && SG.mute.chat);
-    // every message pops up at most once, ever (remembered on this device)
-    function seenSet(){ try{ return JSON.parse(localStorage.getItem('sg_toast_seen')||'[]'); }catch(e){ return []; } }
-    function markSeen(k){ const a = seenSet(); if(a.indexOf(k)===-1){ a.push(k); try{ localStorage.setItem('sg_toast_seen', JSON.stringify(a.slice(-300))); }catch(e){} } }
-    function keyOf(list, i){ const ref = o.getRoomRef(); const m = list[i]; return (ref&&ref.id||'')+'#'+i+'#'+(m.ts||'')+'#'+(m.from||''); }
+    // Which messages were popped up / read is remembered per message, not by counting them: a rematch or a new
+    // lobby can empty the chat, and a count from the old game would then hide every message of the new one.
+    function memo(key){
+      let a; try{ a = JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ a = []; }
+      const set = new Set(Array.isArray(a) ? a : []);
+      return {has: k=> set.has(k), add(ks){ const n = set.size; ks.forEach(k=> set.add(k)); if(set.size===n) return; try{ localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-600))); }catch(e){} }};
+    }
+    const shown = memo('sg_toast_seen2'), read = memo('sg_chat_read');
+    function keyOf(m){ const ref = o.getRoomRef(); return (ref&&ref.id||'')+'#'+(m.ts||m.id||'')+'#'+(m.from||'')+'#'+String(m.text||m.gifUrl||m.type||'').slice(0,24); }
+    function theirs(){ return msgs().filter(m=> m && m.type!=='move' && m.from!==o.deviceId); }
 
     function msgs(){ if(o.getMessages) return o.getMessages() || []; const s = o.getState(); return (s && s.chat) ? s.chat : []; }
     function defaultHtml(m){
@@ -270,16 +277,17 @@
       el.innerHTML = msgs().filter(m=> !isMuted() || m.type==='move' || m.from===o.deviceId).map(m=>{
         const h = o.renderMessage && o.renderMessage(m);
         return h!==undefined && h!==null ? h : defaultHtml(m);
-      }).join('');
+      }).join('') + (isMuted() ? '<div class="chat-muted">Chat is silenced, so messages from others are hidden. <button type="button" class="secondary" data-unmute>Show them</button></div>' : '');
       el.scrollTop = el.scrollHeight;
     }
+    $('chatLog').addEventListener('click', e=>{ if(e.target.closest('[data-unmute]')) SG.muteChat(false); });
     function closeGif(){ $('gifPicker').classList.add('hidden'); $('chatLog').classList.remove('hidden'); }
     function toggle(force){
       open = (force!==undefined) ? force : !open;
       $('chatPanel').classList.toggle('hidden', !open);
       closeGif();
       if(open){
-        lastSeen = msgs().length;
+        read.add(msgs().map(keyOf));
         $('chatToast').classList.add('hidden');
         $('chatBadge').classList.add('hidden');
         renderLog();
@@ -302,34 +310,33 @@
       const input = $('chatInput');
       input.disabled = !can;
       input.placeholder = can ? 'Say something…' : 'Take a seat to chat';
-      const list = msgs();
-      if(open){ renderLog(); lastSeen = list.length; return; }
-      const unseen = list.length - lastSeen;
-      if(unseen>0 && !isMuted()){
-        const badge = $('chatBadge');
-        badge.textContent = unseen>9 ? '9+' : String(unseen);
-        badge.classList.remove('hidden');
-        const newest = list[list.length-1];
-        const nk = newest ? keyOf(list, list.length-1) : null;
-        if(newest && newest.from!==o.deviceId && !seenSet().includes(nk)){
-          markSeen(nk);
-          const p = previewOf(newest);
-          $('chatToastWho').textContent = p.who ? p.who+':' : '';
-          $('chatToastText').textContent = p.text;
-          $('chatToast').classList.remove('hidden');
-          if(toastTimer) clearTimeout(toastTimer);
-          toastTimer = setTimeout(()=> $('chatToast').classList.add('hidden'), 5000);
-        }
-      } else $('chatBadge').classList.add('hidden');
-      if(unseen>0 && isMuted()) lastSeen = list.length;
+      if(open){ renderLog(); read.add(msgs().map(keyOf)); return; }
+      const fresh = theirs().filter(m=> !read.has(keyOf(m))), badge = $('chatBadge');
+      if(isMuted()){ read.add(fresh.map(keyOf)); badge.classList.add('hidden'); return; }
+      badge.classList.toggle('hidden', !fresh.length);
+      badge.textContent = fresh.length>9 ? '9+' : String(fresh.length);
+      popNewest();
     }
-    // A brief message in the toast slot (also used by games for "can't do that" hints).
+    // the newest message that hasn't popped up yet (not only the last line: mine may already be below it)
+    function popNewest(){
+      if(open || isMuted() || document.hidden) return;         // in a background tab: wait until somebody is looking
+      const fresh = theirs().filter(m=> !read.has(keyOf(m)) && !shown.has(keyOf(m)));
+      if(!fresh.length) return;
+      shown.add(fresh.map(keyOf));
+      const p = previewOf(fresh[fresh.length-1]), t = $('chatToast');
+      $('chatToastWho').textContent = p.who ? p.who+':' : '';
+      $('chatToastText').textContent = p.text;
+      t.classList.add('hidden'); void t.offsetWidth; t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> t.classList.add('hidden'), 7000);
+    }
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && o.isOnline() && o.getState() && o.getRoomRef()) popNewest(); });
+    // A brief "can't do that" hint from the game. It has its own bubble, so it never wipes a friend's message.
     function flash(msg, ms){
-      $('chatToastWho').textContent = '';
-      $('chatToastText').textContent = msg;
-      $('chatToast').classList.remove('hidden');
-      if(toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(()=> $('chatToast').classList.add('hidden'), ms||2500);
+      const h = $('chatHint');
+      h.textContent = msg; h.classList.remove('hidden');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(()=> h.classList.add('hidden'), ms||2500);
     }
     function sendMessage(extra){
       const ref = o.getRoomRef();
@@ -382,11 +389,12 @@
     $('chatFab').addEventListener('click', ()=> toggle());
     $('chatCloseBtn').addEventListener('click', ()=> toggle(false));
     $('chatToast').addEventListener('click', ()=> toggle(true));
+    $('chatHint').addEventListener('click', ()=> $('chatHint').classList.add('hidden'));
     $('chatSendBtn').addEventListener('click', ()=>{ const i=$('chatInput'); send(i.value); i.value=''; });
     $('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const i=$('chatInput'); send(i.value); i.value=''; } });
     if(o.onLogClick) $('chatLog').addEventListener('click', o.onLogClick);
 
-    window.addEventListener('sg-mute', ()=>{ if(isMuted()) $('chatToast').classList.add('hidden'); if(open) renderLog(); });
+    window.addEventListener('sg-mute', ()=>{ if(isMuted()) $('chatToast').classList.add('hidden'); if(open) renderLog(); if(o.isOnline()) flash(isMuted() ? 'Chat silenced. Tap 🙊 to hear your friends again.' : 'Chat is on.'); });
     return {render, toggle, send, sendMessage, flash, isOpen: ()=>open};
   };
 

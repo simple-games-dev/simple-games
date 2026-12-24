@@ -191,7 +191,7 @@
     }
     const pushedFalls = fx.falls.filter(id=> fx.moves.some(m=>m.id===id));
     pushedFalls.forEach(id=>{ const d = disp[id]; if(d){ d.fall = {t0: now+delay, dur: 900}; } });
-    if(pushedFalls.length){ setTimeout(()=>{ sfx.fall(); vib([40,30,80]); if(!quietly) SG.fx.hit(['#F0614F','#F5B342','#FFFFFF'], {strength:2.2}); shout(pushedFalls.length>1 ? 'DOUBLE KO!' : 'KNOCKED OFF!'); }, delay); hold(delay+900); }
+    if(pushedFalls.length){ setTimeout(()=>{ sfx.fall(); vib([40,30,80]); if(!quietly) { SG.fx.hit(['#F0614F','#F5B342','#FFFFFF'], {strength:2.2}); SG.fx.scatter(SG.fx.center().x, SG.fx.center().y, ['💥','⭐','💫'], {count:12, speed:6, size:22}); } shout(pushedFalls.length>1 ? 'DOUBLE KO!' : 'KNOCKED OFF!'); }, delay); hold(delay+900); }
     if(fx.collapse>=0){
       const t0 = now + delay + (pushedFalls.length ? 500 : 150);
       for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(R.ring(r,c)===fx.collapse){
@@ -199,7 +199,7 @@
         tileFall[r*N+c] = {t0: t0 + ((ang+Math.PI)/(2*Math.PI))*600, dur: 1100};
       }
       fx.falls.forEach(id=>{ if(pushedFalls.indexOf(id)!==-1) return; const d = disp[id]; if(!d) return; const tf = tileFall[d.r*N+d.c]; d.fall = {t0: tf ? tf.t0 : t0, dur: 1100, withTile:true}; });
-      setTimeout(()=>{ sfx.crumble(); vib([60,40,60,40,120]); if(!quietly){ SG.fx.burst(SG.fx.center().x, SG.fx.center().y, {colors:['#8A93A8','#5E6988','#F5B342'], count:120, speed:9, size:3, gravity:.18}); SG.fx.flash('#F5B342'); } wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); shout(fx.collapse===0 ? 'THE EDGE CRUMBLES' : 'ONLY THE CORE REMAINS'); }, t0-now);
+      setTimeout(()=>{ sfx.crumble(); vib([60,40,60,40,120]); if(!quietly){ SG.fx.burst(SG.fx.center().x, SG.fx.center().y, {colors:['#8A93A8','#5E6988','#F5B342'], count:120, speed:9, size:3, gravity:.18}); SG.fx.scatter(SG.fx.center().x, SG.fx.center().y, ['🪨'], {count:16, speed:8, size:20, gravity:.2}); SG.fx.flash('#F5B342'); } wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); shout(fx.collapse===0 ? 'THE EDGE CRUMBLES' : 'ONLY THE CORE REMAINS'); }, t0-now);
       hold(t0-now+1800);
     }
   }

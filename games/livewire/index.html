@@ -26,9 +26,9 @@
   .lw-wrap svg{display:block; width:100%; height:auto; position:relative;}
   .lw-idle{position:absolute; inset:auto 0 14px 0; text-align:center; font-size:12px; color:var(--paper-dim); pointer-events:none;}
 
-  .hx{fill:#101A30; stroke:#22304F; stroke-width:1.2; transition:fill .15s;}
+  .hx{fill:#16223F; stroke:#45598A; stroke-width:1.2; transition:fill .15s;}
   .lw.can .hx.empty{cursor:pointer;}
-  .lw.can.mouse .hx.empty:hover{fill:color-mix(in srgb, var(--cur) 28%, #101A30);}
+  @media (hover:hover){ .lw.can.mouse .hx.empty:hover{fill:color-mix(in srgb, var(--cur) 28%, #101A30);} }
   .hx.pre{fill:color-mix(in srgb, var(--cur) 34%, #101A30); stroke:var(--cur); stroke-width:2; animation:lwPre 1s ease-in-out infinite;}
   @keyframes lwPre{50%{stroke-opacity:.35;}}
 
@@ -225,7 +225,8 @@
     const s = table.state, i = +t.getAttribute('data-i');
     if(s.cells[i]!==-1) return;
     // on touch screens the first tap only previews, so a fat finger never costs you the game
-    if(lastPointer!=='mouse' && preview!==i){
+    // (only where hexes are smaller than a fingertip; otherwise one tap places)
+    if(lastPointer!=='mouse' && preview!==i && t.getBoundingClientRect().width < 27){
       preview = i;
       built.cells.forEach((c,k)=> c.classList.toggle('pre', k===i));
       SG.tone(700, .05, 'sine', .04);
@@ -238,14 +239,14 @@
 
   // ---------- sound ----------
   function sound(s, move, seat){
-    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); SG.fx.banner('Swap!', 'first node taken over', '#46D2F0'); return; }
+    if(move.t==='swap'){ SG.tone(300, .25, 'sawtooth', .04, 0, 900); SG.tone(900, .25, 'sine', .05, .12, 300); SG.cards.show({icon:'⇄', title:'Swap!', text:'The first node changes hands', color:'#46D2F0', hold:800}); return; }
     const base = seat===0 ? 392 : 523;
     SG.tone(base, .09, 'triangle', .08); SG.tone(base*1.5, .12, 'sine', .05, .05);
     SG.noise(.07, .05, 0, 3000);
     const col = table && table.colors ? table.colors[seat] : null;
     SG.fx.hit([col,'#FFFFFF'], {strength:.7});
     if(s.winner!==null && s.winner!==undefined){
-      setTimeout(()=>{ SG.fx.hit([col,'#FFFFFF','#F5B342'], {strength:3}); SG.fx.flash(col); }, 120);
+      setTimeout(()=>{ SG.fx.hit([col,'#FFFFFF','#F5B342'], {strength:3}); SG.fx.flash(col); SG.fx.scatter(SG.fx.center().x, SG.fx.center().y, ['⚡','✨'], {count:26, speed:8, size:22}); }, 120);
       SG.noise(.4, .06, .1, 1500);
       [0,1,2,3,4].forEach(k=> SG.tone(200+k*120, .12, 'square', .03, .1+k*.06, 900+k*200));
     }
