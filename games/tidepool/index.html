@@ -196,7 +196,7 @@
   function danger(s, ui){
     [0,1].forEach(p=>{
       const n = T.around(s, p);
-      if(n===5 && warned[p]!==5 && s.winner===null) SG.cards.show({icon:'🦪', title:'One side left!', text:ui.name(p)+'\'s Pearl is almost closed in', color:ui.colors[p], hold:850, sound:'beat'});
+      if(n===5 && warned[p]!==5 && s.winner===null) SG.cards.show({icon:'🦪', img:'events/pearl', title:'One side left!', text:ui.name(p)+'\'s Pearl is almost closed in', color:ui.colors[p], hold:850, sound:'beat'});
       if(n>warned[p] && n<5 && n>2){ const pearl = T.pearlOf(s, p), r = pearl && SG.cards.rect(tileEl(pearl.id)); if(r) SG.fx.floatText(r.left+r.width/2, r.top, n+' of 6 closed', '#FFB3A8'); }
       warned[p] = n;
     });

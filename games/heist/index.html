@@ -32,10 +32,11 @@
   .jobs .j.now{background:rgba(245,196,81,.16); border-color:rgba(245,196,81,.6); color:#fff; box-shadow:0 0 14px -2px rgba(245,196,81,.6);}
   .jobs .j.done{opacity:.6; text-decoration:line-through;}
   .center{position:absolute; left:50%; top:57%; transform:translate(-50%,-50%); width:52%; text-align:center; z-index:3;}
-  .jobcard{display:inline-block; padding:12px 16px 10px; border-radius:14px; background:linear-gradient(170deg,#f6ecd2,#d9c9a0); color:#2b2114; box-shadow:0 12px 26px rgba(0,0,0,.55); transform:rotate(-2deg); min-width:150px;}
+  .jobcard{display:inline-block; overflow:hidden; padding:0 12px 9px; border-radius:14px; background:linear-gradient(170deg,#f6ecd2,#d9c9a0); color:#2b2114; box-shadow:0 12px 26px rgba(0,0,0,.55); transform:rotate(-2deg); min-width:150px;}
   .jobcard.pop{animation:pop .5s var(--ease);}
   @keyframes pop{0%{transform:rotate(-12deg) scale(.5); opacity:0;} 70%{transform:rotate(1deg) scale(1.06);} 100%{transform:rotate(-2deg) scale(1); opacity:1;}}
-  .jobcard .ic{font-size:34px; line-height:1.1;}
+  .jobcard .ph{display:block; width:calc(100% + 24px); height:78px; margin:0 -12px; object-fit:cover;}
+  .jobcard .ic{font-size:20px; line-height:1; width:34px; height:34px; display:grid; place-items:center; margin:-19px auto 0; border-radius:50%; background:#f6ecd2; position:relative; box-shadow:0 2px 5px rgba(0,0,0,.4);}
   .jobcard .nm{font:700 14px 'Space Grotesk',sans-serif; margin:2px 0 4px;}
   .jobcard .loot{font:800 26px/1 'Space Grotesk',sans-serif; color:#8a5a00;}
   .jobcard .loot small{font-size:12px; font-weight:600; color:#6b5532;}
@@ -91,9 +92,10 @@
   .left b{color:#fff; font:700 16px 'Space Grotesk',sans-serif;}
   .presets{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;} .presets button{flex:1; padding:7px 6px; font-size:12px;}
   .vote-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(90px,1fr)); gap:10px;}
-  .vcard{padding:14px 8px 12px; border-radius:14px; border:2px solid transparent; text-align:center; cursor:pointer; color:#fff; transition:transform .15s var(--ease), box-shadow .2s;}
+  .vcard{overflow:hidden; padding:0 8px 12px; border-radius:14px; border:2px solid transparent; text-align:center; cursor:pointer; color:#fff; transition:transform .15s var(--ease), box-shadow .2s;}
   @media (hover:hover){ .vcard:hover{transform:translateY(-3px);} }
-  .vcard .e{font-size:30px; display:block;} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
+  .vcard .ph{display:block; width:calc(100% + 16px); height:112px; margin:0 -8px; object-fit:cover; object-position:50% 25%;}
+  .vcard .e{font-size:20px; width:36px; height:36px; display:grid; place-items:center; margin:-20px auto 0; border-radius:50%; background:#10142a; position:relative; box-shadow:0 0 0 2px rgba(255,255,255,.7);} .vcard .t{font:700 15px 'Space Grotesk',sans-serif; display:block; margin-top:4px;} .vcard .s{font-size:11px; opacity:.85; display:block; margin-top:3px; line-height:1.3;}
   .vcard.yes{background:linear-gradient(170deg,#2fbf8b,#1c7d5b);} .vcard.no{background:linear-gradient(170deg,#e65a4b,#a73a30);} .vcard.cross{background:linear-gradient(170deg,#9f72d6,#6a45a8);}
   .yourshare{text-align:center; margin:0 0 12px; font-size:14px;} .yourshare b{font:800 26px 'Space Grotesk',sans-serif; color:var(--gold); vertical-align:middle; margin:0 4px;}
   .waitline{text-align:center; font-size:13px; color:var(--paper-dim); padding:6px 0;}
@@ -110,10 +112,10 @@
     .seat .av{width:36px; height:36px; font-size:14px;} .seat .nm{font-size:11px;} .seat .gold{font-size:11px;}
     .seat .share{font-size:12px; padding:2px 7px; top:-8px;} .seat .vc{width:20px; height:27px; font-size:12px;}
     .hideout{aspect-ratio:1/1.25;} .tbl{top:18%; bottom:13%; left:8%; right:8%;}
-    .jobs .j{font-size:11px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px;}
-    .jobcard{min-width:118px; padding:9px 12px 8px;} .jobcard .ic{font-size:26px;} .jobcard .loot{font-size:22px;}
+    .jobs .j{font-size:11px; padding:2px 6px;} .center{width:58%; top:54%;} .status{font-size:11.5px; padding:0 9%;}
+    .jobcard{min-width:118px; padding:0 12px 7px;} .jobcard .ph{height:48px;} .jobcard .ic{font-size:17px; width:28px; height:28px; margin-top:-16px;} .jobcard .loot{font-size:22px;}
     .secret{font-size:11.5px; padding:8px 10px;} .secret .big{font-size:14px;} .secret::after{display:none;}
-    .vcard{padding:10px 6px;} .vcard .e{font-size:24px;}
+    .vcard{padding:0 6px 10px;} .vcard .ph{height:58px; width:calc(100% + 12px); margin:0 -6px;}
   }
 </style>
 </head>
@@ -230,14 +232,14 @@
     if(banner){
       $('center').innerHTML = '';
     } else if(v.phase==='over'){
-      $('center').innerHTML = `<div class="jobcard"><div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
+      $('center').innerHTML = `<div class="jobcard">${ph('city')}<div class="ic">🏙️</div><div class="nm">The city is yours</div><div class="loot">${esc(c.over.seats.map(s=>c.names[s]).join(' & '))}</div></div>`;
     } else {
       const j = v.jobs[v.job], jk = c.room.gamesPlayed+':'+v.job;
       let heat = ''; const maxTries = Math.ceil(j.value / H.HEAT); for(let k=0;k<Math.min(8,maxTries);k++) heat += `<i class="${k<v.tries?'on':''}"></i>`;
       const st = v.phase==='propose'
         ? (c.canAct(v.boss) ? 'You are the Boss. Split the loot below.' : esc(c.names[v.boss])+' is planning the split…')
         : `Vote! ${H.need(n)} of ${n} must say Deal · ${v.votes.filter(x=>x!==null).length}/${n} in`;
-      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}"><div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
+      $('center').innerHTML = `<div class="jobcard ${jk!==lastJobKey?'pop':''}">${ph(JOB_PIC[j.name])}<div class="ic">${j.icon}</div><div class="nm">${esc(j.name)}</div><div class="loot">${v.loot}<small> gold${v.loot<j.value?' (was '+j.value+')':''}</small></div><div class="heat" title="Heat: each No deal shrinks the loot">${heat}</div></div><div class="status">${st}</div>`;
       if(jk!==lastJobKey && lastJobKey!==null) table.sound('flip');
       lastJobKey = jk;
     }
@@ -248,6 +250,10 @@
   }
 
   // ---------- cards on the move (the table is already painted, these are only pictures above it) ----------
+  // a picture for every card (images/cards/heist, credits in images/cards/CREDITS.md)
+  const JOB_PIC = {'Corner Bakery':'bakery', 'Pawn Shop':'pawn', 'Jewelry Store':'jewelry', 'Armored Truck':'truck', 'Hilltop Mansion':'mansion', 'Art Museum':'museum', 'Night Train':'train',
+    'Casino Vault':'casino', 'Diamond Expo':'diamond', 'Racetrack Safe':'racetrack', 'Yacht Party':'yacht', 'Federal Reserve':'reserve', 'The Big One':'bigone'};
+  const ph = name=> name ? `<img class="ph" src="${SG.cards.pic('heist/'+name)}" alt="">` : '';
   let dealtJob = null, dealtVote = null, votesIn = null;
   const seatEl = (i, s)=> ()=>{ const el = $('seats').children[i]; return el && (s ? el.querySelector(s) : el); };
   function dealCards(c, v, me){
@@ -283,7 +289,7 @@
       if(l.bust) table.sound('gasp');
       else if(l.passed){ table.sound('coins');
         (l.paid||[]).forEach((g,i)=>{ if(g>0) SG.cards.tokens({from:$('center'), to:seatEl(i,'.gold'), html:'<span style="font-size:24px">🪙</span>', n:Math.min(6, Math.ceil(g/2)), size:28, delay:i*90, dur:620}); });
-        if(l.crosser>=0) SG.cards.show({icon:'🗡️', title:'Double-cross!', text:nm[l.crosser]+' robs the Boss', color:'#B98CE0', from:seatEl(l.crosser,'.av'), hold:900});
+        if(l.crosser>=0) SG.cards.show({icon:'🗡️', img:'heist/cross', title:'Double-cross!', text:nm[l.crosser]+' robs the Boss', color:'#B98CE0', from:seatEl(l.crosser,'.av'), hold:900});
         if(l.crosser>=0) setTimeout(()=>table.sound('slam'), 300); }
       else table.sound('bad');
       if(me>=0 && l.crosser>=0 && l.boss===me) SG.vibrate([60,40,120]);
@@ -321,9 +327,9 @@
       if(mine===null && c.canAct(me)){
         const opts = H.voteOptions(v, me), share = v.split[me], bossCut = v.split[v.boss];
         h += `<p class="yourshare">${me===v.boss ? 'Your own plan. You get' : esc(c.names[v.boss])+' offers you'}<b>${share}</b>gold</p><div class="vote-cards">
-          <div class="vcard sgc-tilt yes" role="button" data-v="yes"><span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
-          <div class="vcard sgc-tilt no" role="button" data-v="no"><span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
-          ${opts.includes('cross') ? `<div class="vcard sgc-tilt cross" role="button" data-v="cross"><span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
+          <div class="vcard sgc-tilt yes" role="button" data-v="yes">${ph('deal')}<span class="e">🤝</span><span class="t">Deal</span><span class="s">Take the offer</span></div>
+          <div class="vcard sgc-tilt no" role="button" data-v="no">${ph('nodeal')}<span class="e">✋</span><span class="t">No deal</span><span class="s">Loot shrinks to ${Math.max(0, v.loot-H.HEAT)}</span></div>
+          ${opts.includes('cross') ? `<div class="vcard sgc-tilt cross" role="button" data-v="cross">${ph('cross')}<span class="e">🗡️</span><span class="t">Double-cross</span><span class="s">Counts as Deal. Steal ${Math.min(H.STEAL, bossCut)} if it passes</span></div>` : ''}</div>`;
       } else {
         const waiting = v.votes.filter(x=>x===null).length;
         h += `<div class="waitline">${mine ? 'Your vote is in: <b>'+(mine==='yes'?'Deal 🤝':mine==='no'?'No deal ✋':'Double-cross 🗡️')+'</b>. ' : ''}Waiting for ${waiting} more…</div>`;

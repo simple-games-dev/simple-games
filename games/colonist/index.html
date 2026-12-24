@@ -24,17 +24,19 @@
   .hand-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;}
   .res-chip{
     flex:1 1 60px; min-width:56px; display:flex; flex-direction:column; align-items:center; gap:2px;
-    background:var(--inset); border:1px solid var(--grid-line); border-radius:var(--radius-sm); padding:7px 4px;
+    background:var(--inset) center/cover no-repeat; border:1px solid var(--grid-line); border-radius:var(--radius-sm); padding:4px 4px 5px;
+    position:relative; min-height:84px; box-sizing:border-box; justify-content:flex-end; color:#fff; text-shadow:0 1px 3px #000, 0 0 6px #000;
   }
+  .res-chip .ico{position:absolute; left:3px; top:3px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:rgba(10,14,26,.72); text-shadow:none;}
   @media (max-width:560px){ #handRow{display:grid; grid-template-columns:repeat(5,1fr);} #handRow .res-chip{min-width:0;} }     /* all five side by side */
-  .res-chip .ico{font-size:16px;}
+  .res-chip .ico{font-size:14px;}
   .res-chip .amt{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;}
-  .res-chip .lbl{font-size:10.5px; color:var(--paper-dim); text-transform:uppercase; letter-spacing:0.4px;}
-  .res-chip.brick{border-color:#a85c3c;}
-  .res-chip.wood{border-color:#3f7a4e;}
-  .res-chip.wool{border-color:#8fbf6a;}
-  .res-chip.wheat{border-color:#d8b34a;}
-  .res-chip.ore{border-color:#8f96a3;}
+  .res-chip .lbl{font-size:10.5px; color:#fff; text-transform:uppercase; letter-spacing:0.4px;}
+  .res-chip.brick{border-color:#a85c3c; background-image:linear-gradient(rgba(10,14,26,0) 25%, rgba(10,14,26,.88) 72%), url(../../images/cards/colonist/brick.webp);}
+  .res-chip.wood{border-color:#3f7a4e; background-image:linear-gradient(rgba(10,14,26,0) 25%, rgba(10,14,26,.88) 72%), url(../../images/cards/colonist/wood.webp);}
+  .res-chip.wool{border-color:#8fbf6a; background-image:linear-gradient(rgba(10,14,26,0) 25%, rgba(10,14,26,.88) 72%), url(../../images/cards/colonist/wool.webp);}
+  .res-chip.wheat{border-color:#d8b34a; background-image:linear-gradient(rgba(10,14,26,0) 25%, rgba(10,14,26,.88) 72%), url(../../images/cards/colonist/wheat.webp);}
+  .res-chip.ore{border-color:#8f96a3; background-image:linear-gradient(rgba(10,14,26,0) 25%, rgba(10,14,26,.88) 72%), url(../../images/cards/colonist/ore.webp);}
   .build-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .build-btn{
     display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
@@ -56,13 +58,14 @@
   .dev-card-row{display:flex; gap:6px; flex-wrap:wrap;}
   .dev-card{
     background:var(--inset); border:1px solid var(--grid-line); border-radius:var(--radius-sm);
-    padding:7px 9px; font-size:11px; cursor:pointer; min-width:78px; text-align:center;
+    padding:0 0 6px; font-size:11px; cursor:pointer; width:92px; text-align:center; overflow:hidden; box-sizing:border-box;
   }
   @media (hover:hover){ .dev-card:hover{border-color:var(--accent);} }
   .piece-drop{transform-box:fill-box; transform-origin:center; animation:piece-drop .5s cubic-bezier(.3,1.4,.5,1);}
   @keyframes piece-drop{0%{transform:translateY(-46px) scale(2.1); opacity:0;} 60%{transform:translateY(0) scale(.9); opacity:1;} 100%{transform:none;}}
   .dev-card.disabled{opacity:0.65; cursor:not-allowed;}
-  .dev-card .dname{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; display:block;}
+  .dev-card .dname{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; display:block; padding:0 4px;}
+  .dev-card img{display:block; width:100%; height:68px; object-fit:cover; margin-bottom:5px;}
   .turn-banner{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
   .turn-banner .swatch{width:14px;height:14px;border-radius:50%;}
   .turn-banner .tname{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px;}
@@ -1360,7 +1363,7 @@ function offerTrade(give, want, recipients){
     if(m){
       ['die1','die2'].forEach((id,i)=> C.fly({from:row(p), to:()=>document.getElementById(id), hide:()=>document.getElementById(id), html:document.getElementById(id), token:true, tumble:(i?-1:1)*900, dur:620, delay:i*70}));
       fx.floatText(mid.x, mid.y, '🎲 ' + m[3], m[3]==='7' ? '#F0614F' : '#F5B342'); fx.sound('roll');
-      if(m[3]==='7'){ fx.shake(null, 5); C.show({icon:'🦹', title:'Seven!', text:'The robber is on the move', color:'#F0614F', hold:620}); return; }
+      if(m[3]==='7'){ fx.shake(null, 5); C.show({icon:'🦹', img:'colonist/robber', title:'Seven!', text:'The robber is on the move', color:'#F0614F', hold:620}); return; }
       // every hex that pays out sends its resources to the players around it
       const svg = document.getElementById('boardSvg'), ctm = svg.getScreenCTM(); if(!ctm) return;
       Object.values(state.board.hexes).forEach(hex=>{
@@ -1374,17 +1377,17 @@ function offerTrade(give, want, recipients){
     else if(/upgraded a settlement to a city/.test(t)) fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.8, text:'🏙️ City!', sound:'chime'});
     else if(/(built|placed) a settlement/.test(t)) fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.2, text:'🏠', sound:'thud'});
     else if(/(built|placed) a road/.test(t)) fx.hit([col,'#C9A26B','#FFFFFF'], {strength:.6, sound:'pop'});
-    else if(/takes the (Longest Route|Largest Army)/.test(t)){ const l = /Longest/.test(t); C.show({icon:l?'🛤️':'🛡️', title:l?'Longest Route':'Largest Army', text:t.replace(/ takes the .*/,'')+' gains 2 points', color:'#F5B342', hold:1000, sound:'chime'}); }
+    else if(/takes the (Longest Route|Largest Army)/.test(t)){ const l = /Longest/.test(t); C.show({icon:l?'🛤️':'🛡️', img:l?'colonist/route':'colonist/army', title:l?'Longest Route':'Largest Army', text:t.replace(/ takes the .*/,'')+' gains 2 points', color:'#F5B342', hold:1000, sound:'chime'}); }
     else if(/moved the robber/.test(t)){ fx.shake(null, 6); fx.sound('boom'); }
     else if(/bought a development card/.test(t)){
       const btn = ()=> document.querySelector('#buildGrid .build-btn:last-child'), cards = state.players[p].devCards, last = cards[cards.length-1];
-      if(mode==='online' && p===me && last) C.show({icon:last.type==='vp' ? '🏆' : (DEV_LOOK[DEV_NAMES[last.type]]||['🃏'])[0], title:DEV_NAMES[last.type], text:last.type==='vp' ? 'Worth 1 point, kept secret' : 'Playable from your next turn', color:'#B98CE0', from:btn, reveal:true, hold:900});   // only its owner sees the face
+      if(mode==='online' && p===me && last) C.show({icon:last.type==='vp' ? '🏆' : (DEV_LOOK[DEV_NAMES[last.type]]||['🃏'])[0], img:'colonist/'+last.type, title:DEV_NAMES[last.type], text:last.type==='vp' ? 'Worth 1 point, kept secret' : 'Playable from your next turn', color:'#B98CE0', from:btn, reveal:true, hold:900});   // only its owner sees the face
       else C.fly({from:btn, to:row(p), html:'', back:true, endBack:true, fade:true, w:70, h:98, dur:800, glow:'#B98CE0'});
       fx.sound('whoosh');
     }
     else if(/played (a )?(Knight|Monopoly|Invention|Road Building)/.test(t)){
       const n = /(Knight|Monopoly|Invention|Road Building)/.exec(t)[1], mono = /Monopoly on (\S+)/.exec(t), r = mono && resOf(mono[1]);
-      C.show({icon:DEV_LOOK[n][0], title:n, text:r ? 'All the '+RES_LABEL[r].toLowerCase()+', please' : DEV_LOOK[n][1], color:col, from:row(p), hold:760, sound:'slam'});
+      C.show({icon:DEV_LOOK[n][0], img:'colonist/'+Object.keys(DEV_NAMES).find(k=>DEV_NAMES[k]===n), title:n, text:r ? 'All the '+RES_LABEL[r].toLowerCase()+', please' : DEV_LOOK[n][1], color:col, from:row(p), hold:760, sound:'slam'});
       if(r) state.players.forEach((_,i)=>{ if(i!==p) C.tokens({from:row(i), to:purse(p,r), html:icon(r), n:2, delay:1100}); });
     }
     else if(/ stole a card from /.test(t)){ const v = state.players.findIndex(q=> t.endsWith('from '+q.name+'.')); if(v>=0) C.fly({from:row(v), to:row(p), html:'', back:true, endBack:true, fade:true, w:52, h:73, dur:800, arc:90, glow:'#F0614F'}); fx.sound('whoosh'); }
@@ -1646,7 +1649,7 @@ function offerTrade(give, want, recipients){
       const el = document.createElement('div');
       const playable = !state.devCardPlayedThisTurn && card.boughtTurn!==(state.turnCounter||0) && card.type!=='vp';
       el.className = 'dev-card' + (playable?' sgc-tilt sgc-ready':' disabled');
-      el.innerHTML = `<span class="dname">${DEV_NAMES[card.type]}</span>`;
+      el.innerHTML = `<img src="${SG.cards.pic('colonist/'+card.type)}" alt=""><span class="dname">${DEV_NAMES[card.type]}</span>`;
       if(playable){
         el.addEventListener('click', ()=>onPlayDevCard(card.type, idx));
       }
