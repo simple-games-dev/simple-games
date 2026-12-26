@@ -197,7 +197,7 @@
       const chain = fx.chain||0;
       if(chain>=6){ snd.nova(); if(!q){ SG.vibrate([50,40,90,40,140]); SG.fx.hit(['#FFFFFF','#F5B342','#B98CE0','#46D2F0'], {strength:3}); SG.fx.flash('#FFFFFF'); SG.fx.scatter(SG.fx.center().x, SG.fx.center().y, ['⭐','✨','🌟','☄️'], {count:26, speed:8, size:20}); } shout('SUPERNOVA', chain+' waves'+(fx.stolen ? ' · '+fx.stolen+' orbs captured' : ''), fx.p); shake(true); burstFlash(fx.i); }
       else if(chain>=3){ shake(false); if(fx.stolen>=4) shout('CHAIN ×'+chain, fx.stolen+' captured', fx.p); }
-      if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); if(!q) g.out.forEach((o,i)=>{ if(o && !prevOut[i]) SG.cards.show({icon:'🕳️', title:'Swallowed', text:T.names()[i]+' is lost to the dark', color:T.colors()[i], hold:900}); }); }
+      if(g.out.some((o,i)=> o && !prevOut[i])){ snd.out(); if(!q) g.out.forEach((o,i)=>{ if(o && !prevOut[i]) SG.cards.show({icon:'🕳️', img:'events/swallowed', title:'Swallowed', text:T.names()[i]+' is lost to the dark', color:T.colors()[i], hold:900}); }); }
       prevOut = g.out.slice();
     }});
     animUntil = t + 500;

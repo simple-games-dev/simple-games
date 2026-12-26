@@ -30,7 +30,8 @@ Online rooms disappear on their own about an hour after the last move.
 
 ```
 index.html            the main page (game cards)
-images/               card pictures for the main page
+images/               pictures for the main page
+images/cards/         the paintings and photos on the cards inside the games (all CC0, listed in CREDITS.md)
 shared/
   firebase-config.js  Firebase + GIPHY settings — the ONLY place they live
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
