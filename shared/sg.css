@@ -39,7 +39,7 @@
 *{box-sizing:inherit;}
 html{scroll-padding-top:env(safe-area-inset-top,0px); -webkit-text-size-adjust:100%; touch-action:manipulation;}   /* quick taps are taps, not double-tap zoom */
 button,a,[role=button],summary,.chip.pick{-webkit-tap-highlight-color:transparent; touch-action:manipulation;}
-html,body{height:100%;}
+html,body{height:100%; overscroll-behavior-y:none;}   /* zooming out at the top of a page must not turn into pull-to-refresh */
 ::selection{background:rgba(245,179,66,.35); color:#fff;}
 *{scrollbar-width:thin; scrollbar-color:#2A3658 transparent;}
 ::-webkit-scrollbar{width:8px;height:8px;}

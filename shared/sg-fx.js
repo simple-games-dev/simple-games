@@ -128,11 +128,44 @@
     animation:sgfx-shimmer 3s linear infinite;}
   @keyframes sgfx-shimmer{to{background-position:-200% 0;}}
 
+  /* after a pinch zoom on a phone: nothing that has to be redrawn at the zoomed size (see "pinch zoom" below) */
+  .sg-lite body::before,.sg-lite body::after,.sg-lite #sgAmbient{display:none !important;}
+  .sg-lite *,.sg-lite *::before,.sg-lite *::after{-webkit-backdrop-filter:none !important; backdrop-filter:none !important; will-change:auto !important;}
+  .sg-lite .card{background-color:rgba(13,19,34,.94);}
+
   @media (prefers-reduced-motion: reduce){
     #sgAura,.sgfx-banner,.sgfx-float,.sgfx-over{display:none !important;}
     .player-row.active,#turnChip,#tbTurnChip,#turnSwatch,.overlay-card::before,.overlay-card::after,.overlay-card h2{animation:none !important;}
   }`;
   (document.head || document.documentElement).appendChild(css);
+
+  // ------------------------------------------------------------------ pinch zoom on phones
+  // iPhones redraw every layer of the page at the zoomed size. The drifting glow, the frosted panels and the moving
+  // background are the expensive ones: together they ran the page out of memory, and Safari then loads it again
+  // (usually at the moment of zooming back out). So from the first pinch on, the page goes without them.
+  // Zooming also fires "resize" although the layout has not changed, which made every canvas and 3D board
+  // rebuild itself many times a second; those events stop here.
+  const viewW = ()=> document.documentElement.clientWidth || innerWidth, viewH = ()=> document.documentElement.clientHeight || innerHeight;
+  fx.lite = false;
+  const onLite = [];
+  (function(){
+    const vv = window.visualViewport; if(!vv) return;
+    let w = viewW(), h = innerHeight;
+    const zoomed = ()=> vv.scale > 1.01;
+    function check(){
+      if(fx.lite || !zoomed()) return;
+      fx.lite = true; document.documentElement.classList.add('sg-lite');
+      onLite.forEach(f=> f());
+    }
+    vv.addEventListener('resize', check); vv.addEventListener('scroll', check);
+    addEventListener('resize', e=>{
+      if(e.target!==window) return;
+      check();
+      const same = viewW()===w && innerHeight===h;
+      if(zoomed() ? viewW()===w : same){ if(fx.lite && e.isTrusted) e.stopImmediatePropagation(); return; }
+      w = viewW(); h = innerHeight;
+    }, true);
+  })();
 
   function onReady(fn){ if(document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
@@ -143,7 +176,7 @@
     document.body.insertBefore(cv, document.body.firstChild);
     const ctx = cv.getContext('2d');
     let W = 0, H = 0, dpr = 1;
-    function size(){ dpr = Math.min(window.devicePixelRatio||1, 1.5); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    function size(){ dpr = Math.min(window.devicePixelRatio||1, 1.5); if(fx.lite) return; W = viewW(); H = viewH(); cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
     size(); addEventListener('resize', size);
     const ORB_COLS = ['139,124,255','245,179,66','70,210,240','255,122,69','63,217,160'];
     const orbs = [], stars = [], dust = [];
@@ -192,9 +225,10 @@
       if(!reduce) raf = requestAnimationFrame(frame);
     }
     let raf = requestAnimationFrame(frame);
+    onLite.push(()=>{ cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 0; });
     document.addEventListener('visibilitychange', ()=>{
       if(document.hidden){ cancelAnimationFrame(raf); raf = 0; }
-      else if(!raf && !reduce){ last = performance.now(); raf = requestAnimationFrame(frame); }
+      else if(!raf && !reduce && !fx.lite){ last = performance.now(); raf = requestAnimationFrame(frame); }
     });
   });
 
@@ -205,7 +239,7 @@
     if(!document.body) return false;
     cv = document.createElement('canvas'); cv.id = 'sgFx'; cv.setAttribute('aria-hidden','true');
     document.body.appendChild(cv); ctx = cv.getContext('2d');
-    const size = ()=>{ const d = Math.min(window.devicePixelRatio||1, 2); cv.width = innerWidth*d; cv.height = innerHeight*d; ctx.setTransform(d,0,0,d,0,0); };
+    const size = ()=>{ const d = Math.min(window.devicePixelRatio||1, 2); cv.width = viewW()*d; cv.height = viewH()*d; ctx.setTransform(d,0,0,d,0,0); };
     size(); addEventListener('resize', size);
     return true;
   }
@@ -214,7 +248,7 @@
     let last = performance.now();
     const step = now=>{
       const dt = Math.max(0, Math.min(2.5, (now-last)/16.67)); last = now;
-      ctx.clearRect(0,0,innerWidth,innerHeight);
+      ctx.clearRect(0,0,viewW(),viewH());
       ctx.globalCompositeOperation = 'lighter';
       for(let i=parts.length-1;i>=0;i--){
         const p = parts[i];
@@ -239,7 +273,7 @@
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       if(parts.length || rings.length) requestAnimationFrame(step);
-      else { running = false; ctx.clearRect(0,0,innerWidth,innerHeight); }
+      else { running = false; ctx.clearRect(0,0,viewW(),viewH()); }
     };
     requestAnimationFrame(step);
   }
