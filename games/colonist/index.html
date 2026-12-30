@@ -519,6 +519,7 @@ function addLog(text, isWin){ logInto(state, text, isWin); }
     state.numPlayers = 2; // default seat count, host can add up to 4
     state.expireAt = expireTs();
     state.owner = deviceId;                // the creator may set the room up before taking a seat
+    SG.seat.arrive(roomCode, true);
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -526,12 +527,13 @@ function addLog(text, isWin){ logInto(state, text, isWin); }
       history.replaceState(null,'',url.toString());
     });
   }
-  async function joinRoom(code){
+  async function joinRoom(code, fromLink){
     if(!fbDb || !code) return;
     deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';
+    SG.seat.arrive(roomCode, !fromLink);
     roomRef.get().then(snap=>{
       if(!snap.exists){
         alert('No room with that code. Check it and try again.');
@@ -552,6 +554,7 @@ function addLog(text, isWin){ logInto(state, text, isWin); }
       if(!state.feed) state.feed=[];
       if(!state.log) state.log=[];
       render();
+      SG.seat.tick(state, deviceId, ()=> claimSeat());
     }, err=>console.error('room subscription error', err));
   }
 
@@ -565,15 +568,18 @@ function addLog(text, isWin){ logInto(state, text, isWin); }
     return state.seats.indexOf(deviceId);
   }
 async function claimSeat(idx){
-    if(!state || state.seats[idx]) return;
+    if(!state || (idx!==undefined && state.seats[idx])) return true;
+    const auto = idx===undefined;          // no seat named: the first open one
     const res = await mutateRoom(['seats','seatNames','seatColors'], s=>{
+      if(auto){ idx = SG.seat.open(s, deviceId); if(idx<0) return true; }
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. One browser can only hold one seat.";
       s.seats[idx] = deviceId;
       s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
-    if(typeof res==='string') alert(res);
+    if(typeof res==='string' && !auto) alert(res);
+    return res;
   }
 function renameSeat(idx){
     if(!state || state.seats[idx]!==deviceId) return;
@@ -1299,6 +1305,7 @@ function offerTrade(give, want, recipients){
     SG.celebrateOnce(w!==null && mine, {colors: (w!==null && state.players && state.players[w]) ? [state.players[w].color] : []});
   }
   function render(){
+    SG.keep.save(mode==='local' ? state : null);
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
     if(!mode){
@@ -1486,7 +1493,7 @@ function offerTrade(give, want, recipients){
   }
 
   function renderLobby(){
-    document.getElementById('lobbyCode').textContent = roomCode || '(local)';
+    SG.paintRoomCode(document.getElementById('lobbyCode'), roomCode);
     const seatsEl = document.getElementById('lobbySeats');
     seatsEl.innerHTML = '';
     const already = deviceAlreadySeated();
@@ -1505,6 +1512,7 @@ function offerTrade(give, want, recipients){
           rename.style.cssText='padding:3px 7px;'; rename.addEventListener('click', ()=>renameSeat(i));
           row.appendChild(rename);
           const you=document.createElement('div'); you.className='you'; you.textContent='you'; row.appendChild(you);
+          row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
         }
       } else {
         const label=document.createElement('div'); label.textContent=`Seat ${i+1} — open`; label.style.flex='1';
@@ -2077,11 +2085,13 @@ function offerTrade(give, want, recipients){
   homeLink.addEventListener('click', (e)=>{ e.preventDefault(); location.href = baseUrl; });
 
   const urlRoom = new URLSearchParams(location.search).get('room');
+  const kept = SG.keep.load();               // a same-device game this tab was in the middle of
+  if(kept){ mode = 'local'; state = kept; }
   render();
   if(urlRoom && FIREBASE_CONFIGURED && fbDb){
     goOnlineSetup();
     document.getElementById('joinCodeInput').value = urlRoom;
-    joinRoom(urlRoom);
+    joinRoom(urlRoom, true);
   }
 })();
 </script>

@@ -290,10 +290,10 @@
       state.owner = deviceId;
       try{ await roomRef.set(state); }catch(e){ console.error(e); alert('Could not create the room. Check your connection (and that firestore.rules lists '+cfg.rooms+').'); mode = null; state = null; roomRef = null; render(); return; }
       finally{ $('tbCreate').disabled = false; }
+      SG.seat.arrive(roomCode, true);
       setUrl(roomCode); subscribe();
-      claimSeat(0);
     }
-    async function joinRoom(code){
+    async function joinRoom(code, fromLink){
       if(!fbDb || !code) return;
       deviceId = await SG.signIn();
       roomCode = code.trim().toUpperCase();
@@ -302,6 +302,7 @@
       let snap;
       try{ snap = await roomRef.get(); }catch(e){ snap = null; }
       if(!snap || !snap.exists){ alert('No room with that code. Check it and try again.'); roomRef = null; roomCode = null; mode = 'online'; state = null; setUrl(null); render(); return; }
+      SG.seat.arrive(roomCode, !fromLink);
       setUrl(roomCode); subscribe();
     }
     function subscribe(){
@@ -313,11 +314,14 @@
         if(pending && data.g && (data.g.moveNo||0) < pending && state && state.g){ data.g = state.g; data.phase = state.phase; data.deadline = state.deadline; }
         else pending = null;
         state = data; fixRoom(); render();
+        SG.seat.tick(state, deviceId, ()=> claimSeat());
       }, err=> console.error('room subscription error', err));
     }
     async function claimSeat(idx){
+      const auto = idx===undefined;        // no seat named: the first open one
       const res = await mutate(['seats','seatNames','seatColors'], s=>{
         if(!Array.isArray(s.seats)) s.seats = emptyArr(null);
+        if(auto){ idx = SG.seat.open(s, deviceId); if(idx<0) return true; }
         if(s.seats[idx]) return 'That seat was just taken.';
         if(s.seats.indexOf(deviceId)!==-1) return "You're already seated here. Use another browser or device for the next player.";
         while(s.seats.length<MAXP) s.seats.push(null);
@@ -327,10 +331,8 @@
         s.seatNames[idx] = nm || SG.names.seat(idx);
         SG.assignSeatColor(s, idx, colorizer.defaults);
       });
-      if(typeof res==='string') alert(res);
-    }
-    function leaveSeat(idx){
-      mutate(['seats','seatNames','seatColors'], s=>{ if(s.seats[idx]!==deviceId) return true; s.seats[idx] = null; s.seatNames[idx] = ''; s.seatColors[idx] = null; });
+      if(typeof res==='string' && !auto) alert(res);
+      return res;
     }
     function renameSeat(idx){
       if(!state || state.seats[idx]!==deviceId) return;
@@ -379,7 +381,7 @@
         onBack: home, onStart: startLocal});
     }
     function renderLobby(){
-      $('tbCode').textContent = roomCode;
+      SG.paintRoomCode($('tbCode'), roomCode);
       const me = mySeat(), seated = me>=0;
       $('tbLobbyCount').innerHTML = COUNTS.map(n=> `<button class="${n===state.numPlayers?'':'secondary'}" data-ln="${n}" ${seated?'':'disabled'}>${n}</button>`).join('');
       SG.renderTimerPicker($('tbLobbyTimer'), secs=>{ if(!seated) return; state.turnTimerSeconds = secs; commit(); }, state.turnTimerSeconds||0, 'Turn timer:');
@@ -395,8 +397,8 @@
           const nm = document.createElement('div'); nm.className = 'tb-seatname'; nm.textContent = state.seatNames[i] || DEFAULT_NAMES[i]; row.appendChild(nm);
           if(id===deviceId){
             const b = document.createElement('button'); b.className = 'secondary tb-mini'; b.textContent = '✎'; b.title = 'Change your name'; b.onclick = ()=> renameSeat(i); row.appendChild(b);
-            const l = document.createElement('button'); l.className = 'secondary tb-mini'; l.textContent = '↩'; l.title = 'Leave this seat'; l.onclick = ()=> leaveSeat(i); row.appendChild(l);
             const you = document.createElement('div'); you.className = 'you'; you.textContent = 'you'; row.appendChild(you);
+            row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
           }
         } else {
           const lab = document.createElement('div'); lab.className = 'tb-seatname dim';
@@ -472,6 +474,7 @@
     }
 
     function render(){
+      SG.keep.save(mode==='local' ? state : null);
       colorizer.apply(state ? state.seatColors : null);
       safe(live, 'live');
       safe(chat.render, 'chat');
@@ -561,8 +564,10 @@
     // (after the page has its T, so its onRender can use it)
     const urlRoom = new URLSearchParams(location.search).get('room');
     setTimeout(()=>{
+      const kept = SG.keep.load();         // a same-device game this tab was in the middle of
+      if(kept){ mode = 'local'; state = kept; }
       render();
-      if(urlRoom && fbDb){ mode = 'online'; render(); $('tbJoinCode').value = urlRoom; joinRoom(urlRoom); }
+      if(urlRoom && fbDb){ mode = 'online'; render(); $('tbJoinCode').value = urlRoom; joinRoom(urlRoom, true); }
       // first visit: open the rules once
       try{ if(!localStorage.getItem('sg_rules_'+cfg.id) && !urlRoom && !/[?&]poster/.test(location.search)){ localStorage.setItem('sg_rules_'+cfg.id, '1'); $('tbRules').classList.remove('hidden'); } }catch(e){}
     }, 0);

@@ -289,6 +289,7 @@
     appUnsub = ref.onSnapshot(function(snap){
       var st = snap.exists ? snap.data().status : null;
       if(st === 'approved') approve(user);
+      else if(SGAuth.user && snap.metadata && snap.metadata.fromCache) return;   // weak connection, nothing from the server yet: keep playing
       else if(SGAuth.user){ lsSet('sg_approved', null); location.reload(); }  // approval was withdrawn while playing
       else if(st === 'rejected'){ lsSet('sg_approved', null); screenRejected(user); }
       else if(st === 'pending'){ lsSet('sg_approved', null); screenPending(user); }

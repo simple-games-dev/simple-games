@@ -335,6 +335,7 @@
     state.phase = 'lobby';
     state.expireAt = expireTs();
     state.owner = deviceId;                // the creator may set the room up before taking a seat
+    SG.seat.arrive(roomCode, true);
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -343,12 +344,13 @@
     });
   }
 
-  async function joinRoom(code){
+  async function joinRoom(code, fromLink){
     if(!fbDb || !code) return;
     deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';
+    SG.seat.arrive(roomCode, !fromLink);
     roomRef.get().then(snap=>{
       if(!snap.exists){
         alert('No room with that code. Check it and try again.');
@@ -370,22 +372,25 @@
       if(!state.chat) state.chat = [];
       if(!state.log) state.log = [];
       render();
+      SG.seat.tick(state, deviceId, ()=> claimSeat());
     }, err=>{
       console.error('room subscription error', err);
     });
   }
 
-async function claimSeat(idx, name){
+async function claimSeat(idx){
     if(!state) return;
-    const cleanName = (name||'').trim().slice(0,20) || SG.names.seat(idx);
+    const auto = idx===undefined;          // no seat named: the first open one
     const res = await mutateRoom(['seats','seatNames','seatColors'], s=>{
+      if(auto){ idx = SG.seat.open(s, deviceId); if(idx<0) return true; }
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. Use another browser or device for the next player.";
       s.seats[idx] = deviceId;
-      s.seatNames[idx] = cleanName;
+      s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
-    if(res) alert(res);
+    if(typeof res==='string' && !auto) alert(res);
+    return res;
   }
 function renameSeat(idx){
     if(!state || state.seats[idx]!==deviceId) return;
@@ -1035,6 +1040,7 @@ function renameSeat(idx){
     SG.celebrateOnce(w!==null && mine, {colors: (w!==null && state.players && state.players[w]) ? [state.players[w].color] : []});
   }
   function render(){
+    SG.keep.save(mode==='local' ? state : null);
     if(typeof simulating!=='undefined' && simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
@@ -1119,7 +1125,7 @@ function renameSeat(idx){
   }
 
   function renderLobby(){
-    document.getElementById('lobbyCode').textContent = roomCode;
+    SG.paintRoomCode(document.getElementById('lobbyCode'), roomCode);
     const countPick = document.getElementById('lobbyCountPick');
     const seatsEl = document.getElementById('lobbySeats');
     const startBtn = document.getElementById('startOnlineBtn');
@@ -1157,6 +1163,7 @@ function renameSeat(idx){
           const you = document.createElement('div');
           you.className='you'; you.textContent='you';
           row.appendChild(you);
+          row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
         }
       } else {
         const label = document.createElement('div');
@@ -1166,7 +1173,7 @@ function renameSeat(idx){
         claimBtn.className='secondary';
         claimBtn.style.marginLeft='auto';
         claimBtn.textContent='Join';
-        claimBtn.addEventListener('click', ()=> claimSeat(i, null));
+        claimBtn.addEventListener('click', ()=> claimSeat(i));
         row.appendChild(claimBtn);
       }
       seatsEl.appendChild(row);
@@ -1370,12 +1377,14 @@ function renameSeat(idx){
   // ---------- INIT ----------
   deviceId = SG.getDeviceId();
   const urlRoom = new URLSearchParams(location.search).get('room');
+  const kept = SG.keep.load();               // a same-device game this tab was in the middle of
+  if(kept){ mode = 'local'; state = kept; }
   render();
   window.addEventListener('load', ()=>{ updateBoard3D(); resizeThree3D(); });
   if(urlRoom && FIREBASE_CONFIGURED && fbDb){
     goOnlineSetup();
     document.getElementById('joinCodeInput').value = urlRoom;
-    joinRoom(urlRoom);
+    joinRoom(urlRoom, true);
   }
 })();
 </script>
