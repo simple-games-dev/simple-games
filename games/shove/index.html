@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shove</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#3a3f52; --st2:#0b0d15;}
+  .hexb{display:block; width:100%; max-width:560px; margin:0 auto; touch-action:manipulation;} .hexb .m{transition:transform .28s var(--ease);} .hexb .mine{cursor:pointer;} .hexb .go{cursor:pointer; animation:gp 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center;} @keyframes gp{50%{transform:scale(1.13);}}
+  .outs{display:flex; justify-content:space-between; gap:10px; margin-top:6px;} .outs div{display:flex; gap:4px; align-items:center;} .outs i{width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.1); box-shadow:inset 0 2px 4px rgba(0,0,0,.5);} .outs i.f{background:radial-gradient(circle at 35% 30%, #fff, var(--c) 55%);}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Shove, S = 23, X = c=> 250 + S*Math.sqrt(3)*(c[0]+c[1]/2), Y = c=> 222 + S*1.5*c[1], esc = SG.escapeHtml; let sel = [], key = '';
+  const DV = R.D.map(d=>[Math.sqrt(3)*(d[0]+d[1]/2), 1.5*d[1]]);
+  const line = a=>{ if(a.length<2) return a; a = a.slice().sort((x,y)=>x-y); for(let d=0;d<3;d++) for(const s of a){ const l = [s]; while(l.length<a.length && a.includes(R.NB[l[l.length-1]][d])) l.push(R.NB[l[l.length-1]][d]); if(l.length===a.length) return l; } return null; };
+  const T = SG.kit({
+    R, title:'<span>Shove</span>', icon:'⚫', rooms:'shoveRooms', defaultCount:2, tagline:'Line up your marbles and push the others off the edge.',
+    options:[{key:'layout', label:'Starting position', values:[1,2], labels:['Daisies','Classic'], def:1}],
+    how:'<p>On your turn move one, two or three of your marbles that sit in a straight line, one step in any direction.</p><p><b>Pushing:</b> moving along the line, two can push one, and three can push one or two, as long as there is room behind them (or the edge!). Sideways moves can\'t push.</p><p>Tap up to three marbles, then tap an arrow. First to push six marbles off the board wins.</p>',
+    status:(c,i)=> c.g.out[i]+' of '+R.GOAL+' pushed off', score:(c,i)=> c.g.out[i],
+    draw(c){
+      const v = c.view, can = c.act>=0, me = String(c.act), k = c.room.gamesPlayed+':'+c.moves; if(k!==key){ key = k; sel = []; }
+      const b = v.b, cols = c.colors; let g = '';
+      R.CELLS.forEach((p,i)=>{ g += `<circle cx="${X(p)}" cy="${Y(p)}" r="16.5" fill="#12151f" stroke="rgba(255,255,255,.10)"/>`; });
+      R.CELLS.forEach((p,i)=>{ if(b[i]==='.') return; const mine = can && b[i]===me, s = sel.includes(i), l = v.last && v.last.c.includes(i); g += `<g class="${mine?'mine':''}" ${mine?`data-ui="pick" data-i="${i}"`:''}><circle cx="${X(p)}" cy="${Y(p)}" r="18" fill="url(#mb${b[i]})" stroke="${s?'#FFE08A':l?'rgba(255,255,255,.75)':'rgba(0,0,0,.35)'}" stroke-width="${s?4:l?2:1}"/></g>`; });
+      const ln = line(sel);
+      if(can && ln && ln.length){ const cx = ln.reduce((a,i)=>a+X(R.CELLS[i]),0)/ln.length, cy = ln.reduce((a,i)=>a+Y(R.CELLS[i]),0)/ln.length, ax = ln.length>1 ? R.NB[ln[0]].indexOf(ln[1]) : -1;
+        for(let d=0;d<6;d++){ if(!R.attempt(b.split(''), me, ln, d)) continue; const inl = ln.length>1 && d%3===ax%3, off = S*(inl ? (ln.length+1)/2 : 1.0), x = cx+DV[d][0]*off, y = cy+DV[d][1]*off, a = Math.atan2(DV[d][1], DV[d][0])*180/Math.PI; g += `<g ${SG.kit.mv({t:'m', c:ln, d})} transform="translate(${x} ${y})"><circle r="22" fill="transparent"/><g class="go"><circle r="14" fill="#FFE08A" stroke="#7a5200" stroke-width="2"/><path transform="rotate(${a})" d="M-6 -5 L1 -5 L1 -9 L9 0 L1 9 L1 5 L-6 5 Z" fill="#3b2600"/></g></g>`; } }
+      return `<div class="kit-msg">${c.over?'':can ? (sel.length ? 'Tap an arrow, or add a marble' : 'Tap one, two or three of your marbles') : esc(c.names[v.t])+' is lining up…'}</div>
+      <svg class="hexb" viewBox="35 25 430 394"><defs>${[0,1].map(i=>`<radialGradient id="mb${i}" cx="35%" cy="28%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${cols[i]}"/><stop offset="1" stop-color="${cols[i]}" stop-opacity=".55"/></radialGradient>`).join('')}<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5169"/><stop offset="1" stop-color="#232738"/></linearGradient></defs>
+        <polygon points="${[0,1,2,3,4,5].map(i=>{ const a = i*Math.PI/3; return (250+204*Math.cos(a))+','+(222+204*Math.sin(a)); }).join(' ')}" fill="url(#bg)" stroke="#6b7392" stroke-width="3" stroke-linejoin="round"/>${g}</svg>
+      <div class="outs">${[0,1].map(p=>`<div style="--c:${cols[1-p]}">${SGLogic.range(R.GOAL).map(i=>`<i class="${i<v.out[p]?'f':''}"></i>`).join('')}</div>`).join('')}</div>`;
+    },
+    ui:{ pick(el){ const i = +el.dataset.i; let n = sel.includes(i) ? sel.filter(x=>x!==i) : sel.concat(i); if(n.length>3 || !line(n)) n = [i]; sel = n; SG.sfx.tick(); return true; } },
+    event(ev, c){ if(ev.t==='off'){ T.sound('slam'); SG.vibrate(80); SG.cards.show({icon:'💥', title:'Off the edge!', text:c.names[ev.p]+' has '+c.g.out[ev.p]+' of '+R.GOAL, color:c.colors[ev.p], hold:450}); } else T.sound(ev.t==='push'?'slam':'tick'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

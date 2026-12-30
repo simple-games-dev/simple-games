@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spook Snatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#31406f; --st2:#0b0f22;}
+  .spcard{width:min(100%,330px); margin:0 auto; aspect-ratio:1.45; border-radius:18px; background:linear-gradient(160deg,#FFF6DC,#EBD9AE); box-shadow:0 0 0 5px #6B4B2A, 0 20px 40px rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; gap:4%;}
+  .spcard svg{width:43%;} .spcard .big{animation:pop .3s var(--ease);} @keyframes pop{from{transform:scale(.4) rotate(-20deg);}}
+  .items{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:18px;}
+  .kit .items button{padding:6px 2px; border-radius:16px; background:rgba(255,255,255,.07) !important; border:2px solid rgba(255,255,255,.14) !important; box-shadow:0 8px 16px rgba(0,0,0,.3);}
+  .items svg{width:100%; max-width:84px; display:block; margin:0 auto; filter:drop-shadow(0 4px 5px rgba(0,0,0,.4));}
+  .kit .items button.yes{border-color:#3FD9A0 !important; background:rgba(63,217,160,.3) !important; animation:sgc-land .4s;} .kit .items button.off{opacity:.4;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const COL = ['#FFFFFF','#E5392F','#35A853','#2F7DE1','#FFC83A'], EDGE = ['#8C93AD','#8E1912','#1A6B31','#174E99','#A06A00'], NAME = ['White ghost','Red apple','Green leaf','Blue fish','Yellow crown'];
+  function art(o, c, cls){
+    const f = COL[c], e = EDGE[c], s = `fill="${f}" stroke="${e}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+    const P = [
+      `<path ${s} d="M20 88 V44 a30 32 0 0 1 60 0 V88 l-10 -9 -10 9 -10 -9 -10 9 -10 -9 Z"/><circle cx="40" cy="44" r="5" fill="#1b1f33"/><circle cx="60" cy="44" r="5" fill="#1b1f33"/><ellipse cx="50" cy="59" rx="6" ry="8" fill="#1b1f33"/>`,
+      `<path ${s} d="M50 32 C28 18 10 34 14 58 C18 84 38 94 50 86 C62 94 82 84 86 58 C90 34 72 18 50 32 Z"/><path d="M50 32 C49 22 53 13 60 9" fill="none" stroke="#5b3a1c" stroke-width="5" stroke-linecap="round"/><path d="M28 46 Q24 54 27 64" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="5" stroke-linecap="round"/>`,
+      `<path ${s} d="M16 84 C6 40 40 12 88 14 C92 62 60 94 16 84 Z"/><path d="M12 90 C32 66 50 48 74 28 M36 66 L34 46 M52 50 L52 32 M40 62 L62 62" fill="none" stroke="${e}" stroke-width="4" stroke-linecap="round"/>`,
+      `<path ${s} d="M10 50 Q34 18 66 44 L90 26 Q84 50 90 74 L66 56 Q34 82 10 50 Z"/><circle cx="28" cy="46" r="5" fill="#1b1f33"/><path d="M42 38 Q50 50 42 62" fill="none" stroke="${e}" stroke-width="4" stroke-linecap="round"/>`,
+      `<path ${s} d="M14 78 L10 32 L32 52 L50 20 L68 52 L90 32 L86 78 Z"/><circle ${s} cx="50" cy="18" r="6"/><circle ${s} cx="10" cy="30" r="5"/><circle ${s} cx="90" cy="30" r="5"/><path d="M18 67 H82" stroke="${e}" stroke-width="4"/>`][o];
+    return `<svg class="${cls||''}" viewBox="0 0 100 100" aria-hidden="true">${P}</svg>`;
+  }
+  const T = SG.kit({
+    R:Spook, title:'Spook <span>Snatch</span>', icon:'👻', rooms:'spookRooms', defaultCount:3, race:true, together:'Everyone at once',
+    tagline:'Five objects, five colours, and your eyes are lying to you.',
+    options:[{key:'goal', label:'Points to win', values:[5,7,12], def:7}],
+    how:'<p>Five things sit on the table: a <b>white ghost</b>, a <b>red apple</b>, a <b>green leaf</b>, a <b>blue fish</b> and a <b>yellow crown</b>. Each card shows two of them, usually in the wrong colours.</p><p><b>If one thing on the card has its true colour</b>, grab that thing.</p><p><b>If both are wrong</b>, grab the one thing that isn\'t on the card and whose colour isn\'t on the card either. Example: a blue ghost and a red crown. No fish, no apple… and no green: grab the leaf.</p><p>First correct grab scores a point. A wrong grab costs one and you sit out the round.</p>',
+    status:(c,i)=> c.g.score[i]+' / '+c.g.goal+(c.g.lock[i] && !c.over?' ✋':''), score:(c,i)=> c.g.score[i],
+    draw(c){
+      const v = c.view, k = v.card, me = c.viewer, done = v.phase==='done', ans = done ? Spook.answer(k) : -1, locked = me>=0 && v.lock[me];
+      const why = done ? (k.a===k.ac || k.b===k.bc ? NAME[ans]+' had its true colour' : 'Only the '+NAME[ans].toLowerCase()+' was missing in shape and colour') : '';
+      return `<div class="kit-msg">${done ? (v.by>=0 ? SG.escapeHtml(c.names[v.by])+' got it!' : 'Nobody got it.')+`<br><span class="kit-dim">${why}</span>` : locked ? 'Wrong one! Wait for the next card.' : 'Grab the right thing!<br><span class="kit-dim">True colour on the card? Take it. Otherwise: not there at all.</span>'}</div>
+        <div class="spcard" id="spcard">${`<div style="display:contents" data-r="${v.round}">`+art(k.a, k.ac, 'big')+art(k.b, k.bc, 'big')+'</div>'}</div>
+        <div class="items">${[0,1,2,3,4].map(i=>`<button class="${i===ans?'yes':''} ${locked && !done?'off':''}" ${!done && me>=0 && !locked ? SG.kit.mv({t:'grab', p:me, i}) : 'disabled style="opacity:1"'} aria-label="${NAME[i]}">${art(i,i)}</button>`).join('')}</div>`;
+    },
+    auto:c=> c.view.phase==='done' ? {key:c.room.gamesPlayed+':'+c.view.round, ms:2300, move:{t:'next'}} : null,
+    botSeat:s=> s[Math.floor(Math.random()*s.length)],
+    botWait(c){
+      if(c.g.phase==='done') return {key:'d'+c.room.gamesPlayed+':'+c.g.round, ms:9e6};
+      const lv = c.room.botLevel, base = lv==='easy' ? 5200 : lv==='hard' ? 1900 : 3200;
+      return {key:c.room.gamesPlayed+':'+c.g.round+':'+c.g.lock.filter(Boolean).length, ms:(c.g.lock.some(Boolean) ? base*.5 : base)*(.7+Math.random()*.7)};
+    },
+    event(ev, c){ if(ev.t==='yes'){ T.sound(ev.p===c.viewer?'good':'flip'); } else if(ev.p===c.viewer){ T.sound('bad'); } else T.sound('tick'); }
+  });
+  window.T = T; window.spookArt = art;
+})();
+</script>
+</body>
+</html>

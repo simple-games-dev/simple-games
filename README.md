@@ -23,6 +23,27 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 | 👻 | **[Ghosts](games/ghosts/)** | 2 | Each side has good and poisoned ghosts, and only you know which is which. Capture the wrong one and you lose your own. Get a good ghost across to win. |
 | 🏝️ | **[Colonist](games/colonist/)** | 2–4 | Settle the island, trade with friends, build roads and cities, and race to 10 points. |
 | ♞ | **[Tempo Chess](games/chess/)** | 2 | Chess with a clock. Premoves, move highlights, sudden-death finish. |
+| 🐊 | **[Snappy Croc](games/croc/)** | 2–6 | Press a tooth. Any tooth. One of them is sore, and the croc will not be polite about it. Last player with all their fingers wins. 2–5 minutes. |
+| 👀 | **[Twin Spotter](games/twins/)** | 2–6 | Any two cards share exactly one picture. Spot it before the others do. Simple rules, very loud players. 3–5 minutes. |
+| 👻 | **[Spook Snatch](games/spook/)** | 2–6 | Five objects, five colours. Grab the one shown in its true colour, or the one that is not there at all. Your eyes will lie to you. 5–10 minutes. |
+| 3️⃣ | **[Threefold](games/threefold/)** | 2–6 | Ask for the lowest or highest card of any player and hunt for three of a kind. Memory, luck and a little cheek. 10–15 minutes. |
+| 🤫 | **[Hush](games/hush/)** | 2–5 | A team game without a single word. Play all your cards from low to high, with no turns and no talking. Just feel it. 10–20 minutes. |
+| 🍡 | **[Night Bites](games/nightbites/)** | 2–5 | Pick one dish, pass the rest. Collect rolls, dumplings and skewers, and end the night with the best plate at the market. 10–15 minutes. |
+| 🐪 | **[Caravan Duel](games/caravan/)** | 2 | Two merchants, one market. Take, swap or sell: go early for the best price, or hoard for the bonus. 15–20 minutes. |
+| 🐚 | **[Paper Sea](games/papersea/)** | 2–4 | Collect shells, fish and crabs, play pairs for tricks, and decide when to shout stop. One more turn could win it, or give it away. 15–20 minutes. |
+| 🎷 | **[Back Alley](games/alley/)** | 2 | Two rival bosses share one street. Every card you play is one your rival can grab. Three city keys win on the spot. 10–15 minutes. |
+| 🀄 | **[Tile Rummy](games/tilerummy/)** | 2–4 | Make runs and groups, and rearrange anything on the table to get rid of your last tile. Undo as often as you like before you commit. 20–30 minutes. |
+| 🔤 | **[Wordsmith](games/wordsmith/)** | 2–4 | Seven letters, one board, double and triple squares. An English dictionary of 170,000 words checks every play. 20–40 minutes. |
+| ⚫ | **[Shove](games/shove/)** | 2 | Line up two or three marbles and push the smaller group back. First to shove six off the edge wins. 10–20 minutes. |
+| 🧭 | **[Unseen Walls](games/unseen/)** | 2–4 | The maze is right in front of you, you just cannot see it. Bump into a wall and it is back to the start. Remember, or suffer. 10–20 minutes. |
+| 🚂 | **[Iron Rails](games/rails/)** | 2–4 | Collect wagons and lay track across Spain and Portugal, before somebody takes the route you needed. Secret tickets decide it all. 25–40 minutes. |
+| 🏛️ | **[Terraces](games/terraces/)** | 2–4 | Build a hilltop city from three-hex tiles. Go wide for space or high for points, and mind which colours the stars will count. 20–30 minutes. |
+| 🦌 | **[Wildlands](games/wildlands/)** | 2–4 | Stack water, trees and rock into a small landscape of your own, and invite the animals who like it there. 25–35 minutes. |
+| 🕵️ | **[Manor Mystery](games/manor/)** | 3–6 | A painting is gone. Who took it, with what, and from which room? Ask around, keep notes and accuse only when you are sure. 20–30 minutes. |
+| 💣 | **[Wire Crew](games/wirecrew/)** | 3–5 | One bomb, one crew. Cut matching wires together using only logic and small hints, and stay away from the red ones. 15–25 minutes. |
+| 🖍️ | **[Odd Doodler](games/oddoodler/)** | 3–6 | Everybody adds one line to the same drawing. One player has no idea what it is. Find them before they find out the word. 10–15 minutes. |
+| ✏️ | **[Doodle Chain](games/doodlechain/)** | 3–6 | Draw it, guess it, draw the guess. After a full round, open the books and see what is left of your word. 10–20 minutes. |
+| 🤐 | **[Don't Say It](games/dontsay/)** | 4–6 | Two teams. Make yours say the word on the card, without using the four words everybody would use. The other team holds the buzzer. 10–20 minutes. |
 
 Online rooms disappear on their own about an hour after the last move.
 
@@ -51,6 +72,7 @@ games/
   livewire/  embers/  tidepool/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
+  croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
@@ -59,6 +81,9 @@ FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App C
 ```
 shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers, Tidepool): menus, rooms, lobby, seats, timer, bots, rematch
 shared/sg-table-multi.js  the same for 2–4 player turn-based games (Brink, Supernova): adds colours, chat, reactions, stats, How-to-play sheet
+shared/sg-kit.js          the page around a card or party game (on top of sg-table-party.js), see "Short games on sg-kit.js"
+shared/sg-logic.js        small helpers for rules files: seeded dice and shuffles, log, who won
+shared/sg-draw.js, sg-words.js   the drawing pad and the words to draw (Odd Doodler, Doodle Chain)
 shared/sg-table-party.js  the same for party games (Liar's Cove, Honor Among Thieves): same-device play with a
                       "pass the device" screen for secrets, simultaneous moves, online rooms + lobby, computer players, timers, rematch
 shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rematch vote, stats, app install
@@ -167,6 +192,15 @@ See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version: paste your config int
 
 Some of these games are inspired by well-known board games. They're fan-made, free, unofficial projects and aren't affiliated with or endorsed by the original publishers. If you're a rights holder and want something changed, please open an issue.
 
+
+## Short games on sg-kit.js
+
+Snappy Croc and the twenty games after it in the table share one page frame. A game brings two files:
+
+- `logic.js`: the rules in the standard shape, plus `bot(view, seat, level)`. `shared/sg-logic.js` has the helpers.
+- `index.html`: one call to `SG.kit({R, title, how, rooms, draw, …})`. `draw(c)` returns the HTML of the table. Buttons with `data-mv='{…}'` send that move, buttons with `data-ui="name"` call `ui.name`. All options are listed at the top of `shared/sg-kit.js`.
+
+In a phase where everybody acts at once, `turn()` returns -1 and each move carries its player in `p`. A state may not hold an array directly inside an array, because Firestore refuses it: `tools/check-rules.js` checks for that. `node tools/check-bots.js games/<id>/logic.js --games=20 --levels=normal,hard` plays computer levels against each other.
 
 ## Party games on sg-table-party.js (Liar's Cove, Honor Among Thieves)
 

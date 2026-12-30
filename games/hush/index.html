@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#1c2f6b; --st2:#05070f;}
+  .hud{display:flex; justify-content:space-between; font:600 14px 'Space Grotesk',sans-serif; margin-bottom:6px; gap:8px; flex-wrap:wrap;}
+  .pile{position:relative; height:220px; display:grid; place-items:center;}
+  .halo{position:absolute; width:210px; height:210px; border-radius:50%; background:radial-gradient(circle, rgba(140,170,255,.4), transparent 68%); animation:breathe 5s ease-in-out infinite;} @keyframes breathe{0%,100%{transform:scale(.8); opacity:.5;} 50%{transform:scale(1.15); opacity:1;}}
+  .hc{width:76px; height:108px; border-radius:12px; display:grid; place-items:center; font:700 32px 'Space Grotesk',sans-serif; color:#fff; background:radial-gradient(circle at 50% 25%, hsl(var(--h) 75% 52%), hsl(var(--h) 65% 17%)); box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 10px 22px rgba(0,0,0,.5); flex:none;}
+  .pile .hc{width:112px; height:158px; font-size:50px; position:relative;}
+  .fan{display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px;} .fan .hc{width:56px; height:78px; font-size:22px;} .fan .hc:first-child{outline:3px solid #9FB6FF; outline-offset:2px;}
+  .lost{display:flex; gap:6px; justify-content:center; align-items:center; font-size:13px; color:#FFB1A6;} .lost .hc{width:34px; height:46px; font-size:15px; border-radius:7px; filter:saturate(.3);}
+  .kit .bigbtn{font-size:18px; padding:16px 30px; border-radius:16px;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, hue = v=> 235 - v*2.2, card = (v, x)=> `<div class="hc ${x||''}" style="--h:${hue(v)}">${v}</div>`;
+  const T = SG.kit({
+    R:Hush, title:'<span>Hush</span>', icon:'🤫', rooms:'hushRooms', defaultCount:3, race:true, countWord:'minds', together:'All together, in silence',
+    tagline:'A team game without a single word. Play your cards in order. Just feel it.',
+    options:[{key:'levels', label:'Length', values:[4,7,0], labels:['Short (4)','Medium (7)','Full'], def:4}],
+    how:'<p>You all win or lose together. On level 1 everyone gets one card from 1 to 100, on level 2 two cards, and so on.</p><p>Put all the cards on the pile <b>from lowest to highest</b>. There are no turns and no talking: play your lowest card when you feel it is time. Low card? Go quickly. High card? Wait.</p><p>If someone still held a lower card, it is thrown away and the team loses a life.</p><p><b>⭐ Star:</b> if everybody asks for it, everyone throws away their lowest card. Finishing some levels earns an extra star or life.</p>',
+    status(c,i){ const h = c.view.hands[i], n = h.c ? h.c.length : h.n; return c.view.phase==='ready' && !c.over ? (c.view.ready[i] ? 'ready' : 'getting ready…') : n+' card'+(n===1?'':'s')+(c.view.vote[i] ? ' ⭐?' : ''); },
+    draw(c){
+      const v = c.view, me = c.viewer, h = me>=0 && v.hands[me].c || [], can = c.act>=0;
+      return `<div class="hud"><span>Level ${v.level} of ${v.levels}</span><span>${'❤️'.repeat(Math.max(0,v.lives))||'💔'} &nbsp; ${'⭐'.repeat(v.stars)||'no stars'}</span></div>
+        <div class="pile"><div class="halo"></div>${v.top ? `<div style="position:relative" data-k="${v.top}" class="kit-in" id="top${v.top}">${card(v.top)}</div>` : '<div class="kit-dim" style="position:relative">The pile is empty</div>'}</div>
+        ${v.lost && v.lost.length ? `<div class="lost">Too late for ${v.lost.map(x=> card(x.v)).join('')}</div>` : ''}
+        ${c.over ? '' : v.phase==='ready' ? `<div class="btns">${me>=0 && !v.ready[me] ? `<button class="bigbtn" ${SG.kit.mv({t:'ready',p:me})}>I'm ready</button>` : '<span class="kit-dim">Waiting for everyone to be ready…</span>'}</div>`
+          : me>=0 ? `<div class="btns">${h.length ? `<button class="bigbtn" ${can?SG.kit.mv({t:'play',p:me}):'disabled'}>Play ${h[0]}</button>${v.stars ? `<button class="secondary" ${can && !v.vote[me] ? SG.kit.mv({t:'star',p:me}) : 'disabled'}>⭐ ${v.vote[me]?'Asked':'Use a star?'}</button>` : ''}` : '<span class="kit-dim">Your hand is empty. Trust the others.</span>'}</div>` : ''}
+        ${h.length ? `<div class="kit-lbl" style="text-align:center">Your cards</div><div class="fan">${h.map(x=> card(x)).join('')}</div>` : ''}`;
+    },
+    instr:c=> c.view.phase==='ready' ? 'Look at your cards, then press ready.' : 'Lowest card first. No talking!',
+    botSeat(s){ const g = T.room.g; if(g.phase==='play' && !g.vote.some(Boolean)) return s.slice().sort((a,b)=> (g.hands[a].c[0]||999)-(g.hands[b].c[0]||999))[0]; return s.find(p=> !g.vote[p]) ?? s[0]; },
+    botWait(c){
+      const g = c.g, key = [c.room.gamesPlayed, g.evn, g.phase, g.ready.filter(Boolean).length, g.vote.filter(Boolean).length].join(':');
+      if(g.phase==='ready') return {key, ms:500}; if(g.vote.some(Boolean)) return {key, ms:900};
+      const bots = SGLogic.range(c.n).filter(i=> c.isBot(i) && g.hands[i].c.length); if(!bots.length) return {key, ms:0};
+      if(!c.humans.some(i=> g.hands[i].c.length)) return {key, ms:650};
+      const gap = Math.min(...bots.map(i=> g.hands[i].c[0])) - g.top, lv = c.room.botLevel, j = lv==='easy' ? .35 : lv==='hard' ? .06 : .18;
+      return {key, ms:gap*480*(1-j+Math.random()*2*j)+(g.top?0:900)};
+    },
+    event(ev, c){ if(ev.t==='oops'){ T.sound('bad'); SG.vibrate(120); } else if(ev.t==='level'){ T.sound('good'); SG.cards.show({icon:'🌙', title:'Level '+ev.level, text:ev.gift ? 'The team earns a '+ev.gift : 'Deeper into the silence', color:'#7B86FF', hold:500}); } else if(ev.t==='star') T.sound('reveal'); else T.sound('flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

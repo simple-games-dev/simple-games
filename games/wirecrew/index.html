@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wire Crew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#23424a; --st2:#090d12;}
+  .bomb{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#11181d; border:2px solid #33444c; border-radius:14px; padding:8px 12px; font:700 14px 'Space Grotesk',sans-serif;} .led{font:700 24px ui-monospace,Menlo,monospace; color:#FF5A4A; text-shadow:0 0 12px #FF5A4A; letter-spacing:2px;}
+  .cnt{display:grid; grid-template-columns:repeat(var(--n),1fr); gap:3px; margin:8px 0;} .cnt div{text-align:center; font:700 12px 'Space Grotesk',sans-serif; border-radius:7px; background:rgba(255,255,255,.07); padding:3px 0;} .cnt div.dn{background:#1F9D63;} .cnt small{display:block; font-size:9px; letter-spacing:1px; color:#7DE8B5;} .cnt .dn small{color:#fff;}
+  .rk{border-radius:13px; padding:7px 8px 9px; background:rgba(0,0,0,.3); margin-top:7px; border-left:5px solid var(--c);} .rk h4{margin:0 0 5px; font:600 12.5px 'Space Grotesk',sans-serif; display:flex; gap:8px; justify-content:space-between;} .rk h4 span{color:#B4BCD6; font-weight:500; text-align:right;}
+  .ws{display:flex; gap:4px; flex-wrap:wrap;} .kit .w{width:32px; height:44px; padding:0; border-radius:7px; border:0; color:#fff; font:700 16px 'Space Grotesk',sans-serif; background:linear-gradient(90deg,#26323a,#50626d 45%,#26323a); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); letter-spacing:0; position:relative;} .kit .w:disabled{opacity:1;}
+  .kit .w.me{background:linear-gradient(90deg,#1d5fa8,#4FA3F0 45%,#1d5fa8);} .kit .w.rd{background:linear-gradient(90deg,#8e1b1b,#F0564A 45%,#8e1b1b); font-size:12px;} .kit .w.cut{background:#13241d; color:#4CC58D; opacity:.6; height:30px; margin-top:14px; font-size:13px;} .kit .w.kn::after{content:""; position:absolute; top:-3px; right:-3px; width:11px; height:11px; border-radius:50%; background:#FFD25E;} .kit .w.sel{outline:3px solid #FFD25E; outline-offset:1px;} .kit .w.sel2{outline:3px dashed #7DFFC2; outline-offset:1px;} .kit .w.can{box-shadow:inset 0 0 0 2px #7DFFC2;}
+  .kit .nums button{min-width:46px; min-height:46px; font-size:18px; padding:6px;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = WireCrew, esc = SG.escapeHtml; let q = -1, i1 = -1, i2 = -1, dbl = false, key = '';
+  const T = SG.kit({
+    R, title:'Wire <span>Crew</span>', icon:'💣', rooms:'crewRooms', defaultCount:4, countWord:'in the crew', together:'Everyone gives a hint', tagline:'One bomb, one crew. Cut matching wires together before your luck runs out.',
+    options:[{key:'red', label:'Red wires', values:[0,1,2,3], labels:['None','1','2','3'], def:1}],
+    how:'<p>You are one team: everybody wins or everybody loses.</p><p>The numbered wires (four of each) are dealt out and stand <b>in order from low to high</b>. You only see your own. First everyone gives one hint: a yellow dot shows that number to all.</p><p>On your turn point at a wire of another player and name a number <b>you hold too</b>. Right: both wires are cut. Wrong: the crew loses a life and the wire is shown to everyone. If you hold all that is left of a number you can cut it alone.</p><p><b>🔴 Red wires</b> explode at once when you point at them. They stand between two numbers; the crew knows which ones are in the bomb.</p><p><b>🔎 Detector:</b> once per game you may point at two wires of the same player. One of them has to match.</p><p>Same-device games pass the phone. No talking about your numbers!</p>',
+    status:(c,i)=>{ const l = c.g.rack[i].w.filter(w=>!w.c).length; return c.g.ph==='info' && !c.over ? (c.g.ready[i]?'hint given':'choosing…') : l+' left'+(c.g.det[i]?' 🔎':''); },
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, mv = SG.kit.mv, k = c.room.gamesPlayed+':'+c.moves; if(k!==key){ key = k; q = i1 = i2 = -1; dbl = false; }
+      const info = can && v.ph==='info', play = can && v.ph==='play', mine = me>=0 ? R.own(v, me) : {}, legal = play ? R.legalMoves(v, me) : [], solo = legal.filter(m=>m.t==='solo'), reds = legal.find(m=>m.t==='reds');
+      const rack = p=>`<div class="rk" style="--c:${c.colors[p]}"><h4>${p===me?'Your wires':esc(c.names[p])}<span>${v.has[p].v.length?'has a '+v.has[p].v.join(', '):''}</span></h4><div class="ws">${v.rack[p].w.map((w,i)=>{ const rd = w.v!==undefined && R.red(w.v), sel = p===q && i===i1 ? 'sel' : p===q && i===i2 ? 'sel2' : '', at = info && p===me && !rd ? mv({t:'info',p:me,i}) : play && !reds && p!==me && !w.c ? `data-ui="w" data-q="${p}" data-i="${i}"` : 'disabled'; return `<button class="w ${w.c?'cut':''} ${rd?'rd':p===me?'me':''} ${w.k&&!w.c?'kn':''} ${sel} ${info&&at!=='disabled'?'can':''}" ${at} aria-label="wire ${w.v===undefined?'hidden':w.v}">${w.v===undefined?'':w.v}</button>`; }).join('')}</div></div>`;
+      const msg = c.over?'':info?'Tap one of your wires to give a hint':v.ph==='info'?'Waiting for the hints…':!can?esc(c.names[v.t])+' is thinking…':reds?'Only red wires left in your rack':i1<0?'Point at someone’s wire'+(solo.length?', or cut alone':''):dbl&&i2<0?'Now tap a second wire of the same player':'Which number is it?';
+      const order = SGLogic.range(c.n).map(x=> me>=0 ? (me+1+x)%c.n : x).filter(p=>p!==me);
+      const acts = play ? `<div class="btns nums">${reds?`<button ${mv(reds)}>Disarm the red wires</button>`:i1<0?solo.map(m=>`<button ${mv(m)}>✂️ all ${m.v}s</button>`).join(''):!(dbl&&i2<0)?Object.keys(mine).map(n=>`<button ${mv(Object.assign({t:'cut',q,i:i1,v:+n}, i2>=0?{j:i2}:{}))}>${n}</button>`).join(''):''}</div>${i1>=0&&v.det[me]?`<div class="btns"><button class="secondary" data-ui="dbl">${dbl?'Without detector':'🔎 Use detector (two wires)'}</button></div>`:''}` : '';
+      return `<div class="bomb"><span>${v.lives>0?'❤️'.repeat(v.lives)+'<span style="opacity:.3">'+'🖤'.repeat(v.max-v.lives)+'</span>':'💥'}</span><span class="led">${c.over?(v.lives>0&&!v.boom?'SAFE':'BOOM'):'00:'+String(v.rack.reduce((a,r)=>a+r.w.filter(w=>!w.c).length,0)).padStart(2,'0')}</span><span>${v.reds.length?'🔴 '+v.reds.map(x=> Math.floor(x)+'|'+Math.ceil(x)).join('  '):'no red'}</span></div>
+        <div class="cnt" style="--n:${v.top}">${SGLogic.range(v.top).map(x=>{ const l = 4-R.left(v,x+1); return `<div class="${l===4?'dn':''}">${x+1}<small>${l===4?'✓':'•'.repeat(l)||'&nbsp;'}</small></div>`; }).join('')}</div>
+        <div class="kit-msg">${msg}</div>${acts}${order.map(rack).join('')}${me>=0?rack(me):''}`;
+    },
+    instr:c=> c.act>=0 ? (c.view.ph==='info'?'Give a hint.':'Your turn to cut.') : 'Watch the wires.',
+    ui:{ w(el){ const p = +el.dataset.q, i = +el.dataset.i; SG.sfx.tick(); if(dbl && p===q && i!==i1) i2 = i; else { q = p; i1 = i; i2 = -1; } return true; }, dbl(){ dbl = !dbl; i2 = -1; return true; } },
+    botDelay:1900, botWait:null,
+    event(ev, c){ if(ev.t==='miss'){ T.sound('bad'); SG.vibrate(150); } else if(ev.t==='boom'){ T.sound('slam'); SG.fx.shake(null, 14); SG.fx.flash('#FF5A4A'); SG.vibrate(400); } else if(ev.t==='cut') T.sound('good'); else T.sound('tick'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

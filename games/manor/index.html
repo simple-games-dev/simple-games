@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manor Mystery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#4a2038; --st2:#0f0a16;}
+  .house{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; background:#2a1a12; padding:7px; border-radius:16px; box-shadow:inset 0 0 0 2px #7d5a34;}
+  .kit .rm{position:relative; min-height:86px; border-radius:9px; padding:6px 4px; background:linear-gradient(160deg,var(--a),var(--b)); color:#fff; border:2px solid rgba(255,255,255,.12); box-shadow:none; font:600 12px 'Space Grotesk',sans-serif; display:flex; flex-direction:column; align-items:center; gap:2px; letter-spacing:0;} .rm i{font-style:normal; font-size:25px; line-height:1.1;} .kit .rm.can{border-color:#FFD25E; box-shadow:0 0 14px -2px #FFD25E;} .kit .rm:disabled{opacity:1;}
+  .pw{display:flex; gap:2px; min-height:19px; flex-wrap:wrap; justify-content:center;} .pw span{width:19px; height:19px; border-radius:50%; background:var(--c); color:#0b0e1a; font:700 11px/19px 'Space Grotesk',sans-serif; text-align:center; box-shadow:0 2px 4px rgba(0,0,0,.5);}
+  .clue{display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:74px; min-height:74px; border-radius:11px; background:linear-gradient(170deg,#FFF6E2,#E6D2A8); color:#3a2410; font:700 11px/1.15 'Space Grotesk',sans-serif; text-align:center; padding:5px 3px; box-shadow:0 5px 10px rgba(0,0,0,.45);} .clue i{font-style:normal; font-size:25px; line-height:1.15;}
+  .pickg{display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:5px 0;} .kit .pickg button{padding:5px 1px; font:600 10.5px/1.15 'Space Grotesk',sans-serif; background:rgba(0,0,0,.3); color:#fff; border:2px solid transparent; box-shadow:none; min-height:58px; border-radius:10px; letter-spacing:0;} .kit .pickg button i{display:block; font-style:normal; font-size:21px;} .kit .pickg button.on{border-color:#FFD25E; background:rgba(255,210,94,.22);} .kit .pickg button.no{opacity:.45;}
+  .nb{width:100%; border-collapse:collapse; background:#FFF9EA; color:#2c2418; border-radius:12px; overflow:hidden; font:600 12.5px Inter,sans-serif;} .nb td,.nb th{border:1px solid #E2D5B4; text-align:center; padding:4px 2px; height:27px;} .nb td:first-child{text-align:left; padding-left:8px; white-space:nowrap;} .nb th{background:var(--c,#EADBB4); color:#0b0e1a;} .nb .y{color:#198345; font-weight:800;} .nb .x{color:#B9A98A;} .nb tr.gone td:first-child{text-decoration:line-through; color:#9a8c70;} .nb tr.sep td{border-top:3px solid #C9B27C;} .nb .mk{cursor:pointer; color:#C0392B; font-weight:800; min-width:26px;}
+  .bub{background:rgba(0,0,0,.35); border-radius:14px; padding:9px 12px; text-align:center; font-size:14px; line-height:1.45; margin:8px 0;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Manor, N = R.NAMES, I = R.ICONS, esc = SG.escapeHtml, TINT = ['#6B4A2B','#7A3B63','#2F6B45','#A4552B','#5C4A7D','#2F5673','#4B2A36','#7D6A2C','#33456F'];
+  let S = -1, W = -1, RR = -1, acc = false, key = '', marks = {}, gm = -1;
+  const clue = c=> `<div class="clue"><i>${I[c]}</i>${N[c]}</div>`;
+  const T = SG.kit({
+    R, title:'Manor <span>Mystery</span>', icon:'🕵️', rooms:'manorRooms', defaultCount:4, countWord:'detectives', tagline:'A painting is gone. Who took it, with what, and from which room?',
+    how:'<p>There are six suspects, six tools and nine rooms, each on a card. One of each is hidden: that is the answer. The other cards are dealt out.</p><p>On your turn walk to another room (up to two doors away, or through the secret passage between opposite corners). Then ask about one suspect and one tool <b>in that room</b>.</p><p>Going round the table, the first player who holds one of those three cards must secretly show you one. If nobody can, that tells you a lot!</p><p>When you are sure, <b>accuse</b>. Right: you win. Wrong: you are off the case, but still show your cards.</p><p>The notebook fills itself in with what you have been shown and who had nothing to show. Tap the last column to add your own marks.</p>',
+    isOut:(c,i)=> c.g.out[i], status:(c,i)=> c.g.out[i] ? 'off the case' : I[12+c.g.at[i]]+' '+N[12+c.g.at[i]],
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, mv = SG.kit.mv, k = c.room.gamesPlayed+':'+c.moves; if(k!==key){ key = k; S = W = RR = -1; acc = false; } if(c.room.gamesPlayed!==gm){ gm = c.room.gamesPlayed; marks = {}; }
+      const go = can && v.ph==='go' ? R.reach(v.at[me]) : [], g = me>=0 && v.hands[me].c ? R.notes(v, me, false) : null, last = v.asks[v.asks.length-1];
+      const house = SGLogic.range(9).map(r=>`<button class="rm ${go.includes(r)?'can':''}" style="--a:${TINT[r]};--b:#1a1118" ${go.includes(r)?mv({t:'go',r}):'disabled'}><i>${I[12+r]}</i>${N[12+r]}<div class="pw">${v.at.map((a,i)=> a===r && !v.out[i] ?`<span style="--c:${c.colors[i]}">${esc((c.names[i].match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase())}</span>`:'').join('')}</div></button>`).join('');
+      const opt = (a,b,cur,ui)=> `<div class="pickg">${SGLogic.range(b-a).map(i=>{ const x = a+i, no = g && Object.keys(g[x]).some(q=> g[x][q]===1); return `<button class="${cur===x?'on':''} ${no?'no':''}" data-ui="${ui}" data-i="${x}"><i>${I[x]}</i>${N[x]}</button>`; }).join('')}</div>`;
+      let act = '';
+      if(c.over) act = v.sol ? `<div class="kit-row" style="margin:12px 0">${clue(v.sol.s)}${clue(v.sol.w)}${clue(v.sol.r)}</div>` : '';
+      else if(can && v.ph==='show'){ act = `<div class="kit-msg">Show ${esc(c.names[last.p])} one of these</div><div class="kit-row">${v.hands[me].c.filter(x=> [last.s,last.w,last.r].includes(x)).map(x=>`<button class="bare" ${mv({t:'show',c:x})}>${clue(x)}</button>`).join('')}</div>`; }
+      else if(can && v.ph==='go') act = '<div class="kit-msg">Tap a glowing room to walk there</div>';
+      else if(can && (v.ph==='ask' || acc)) act = `<div class="kit-msg">${acc?'Accuse: this is your only chance!':'Ask about someone in the '+N[12+v.at[me]]}</div>${opt(0,6,S,'s')}${opt(6,12,W,'w')}${acc?opt(12,21,RR,'r'):''}<div class="btns">${acc?`<button ${S>=0&&W>=0&&RR>=0?mv({t:'accuse',s:S,w:W,r:RR}):'disabled'}>Accuse!</button><button class="secondary" data-ui="acc">Back</button>`:`<button ${S>=0&&W>=0?mv({t:'ask',s:S,w:W}):'disabled'}>Ask</button><button class="secondary" data-ui="acc">I know it! Accuse…</button>`}</div>`;
+      else if(can) act = `<div class="btns"><button ${mv({t:'end'})}>End turn</button><button class="secondary" data-ui="acc">I know it! Accuse…</button></div>`;
+      else act = `<div class="kit-msg">${esc(c.names[R.turn(v)])} ${v.ph==='show'?'is choosing a card to show':'is investigating…'}</div>`;
+      let bub = ''; if(last && !c.over && v.ph!=='go' || last && !can && !c.over){ bub = `<div class="bub"><b>${esc(c.names[last.p])}</b> asked: ${I[last.s]} ${N[last.s]}, ${I[last.w]} ${N[last.w]}, ${I[last.r]} ${N[last.r]}<br>${v.ph==='show'?'…':last.by<0?'<b>Nobody could show a card!</b>':last.c>=0?(last.p===me?`<b>${esc(c.names[last.by])}</b> shows you: <b>${I[last.c]} ${N[last.c]}</b>`:`You showed ${I[last.c]} ${N[last.c]}`):`<b>${esc(c.names[last.by])}</b> showed a card.`}</div>`; if(can && v.ph==='ask') bub = ''; }
+      const nb = !g ? '' : `<div class="kit-lbl">Your notebook</div><table class="nb"><tr><th></th>${SGLogic.range(c.n).map(i=>`<th style="--c:${c.colors[i]}">${i===me?'You':esc(c.names[i].slice(0,3))}</th>`).join('')}<th>Me</th></tr>${SGLogic.range(21).map(x=>{ const own = Object.keys(g[x]).find(q=>g[x][q]===1); return `<tr class="${own!==undefined?'gone':''} ${x===6||x===12?'sep':''}"><td>${I[x]} ${N[x]}${own==='-1'?' (spare)':''}</td>${SGLogic.range(c.n).map(i=>`<td class="${g[x][i]===1?'y':'x'}">${g[x][i]===1?'✓':g[x][i]===0?'·':''}</td>`).join('')}<td class="mk" data-ui="mark" data-i="${x}">${['','?','!','✗'][marks[me+':'+x]||0]}</td></tr>`; }).join('')}</table><div class="kit-dim" style="text-align:center;margin-top:5px">✓ has the card &nbsp; · does not have it</div>`;
+      return `<div class="house">${house}</div>${bub}${act}${me>=0&&v.hands[me].c?`<div class="kit-lbl">Your cards</div><div class="kit-row">${v.hands[me].c.map(clue).join('')}</div>`:''}${nb}`;
+    },
+    ui:{ s(el){ S = +el.dataset.i; SG.sfx.tick(); return true; }, w(el){ W = +el.dataset.i; SG.sfx.tick(); return true; }, r(el){ RR = +el.dataset.i; SG.sfx.tick(); return true; }, acc(){ acc = !acc; return true; }, mark(el, c){ const k = c.viewer+':'+el.dataset.i; marks[k] = ((marks[k]||0)+1)%4; return true; } },
+    botDelay:1500,
+    event(ev, c){ const a = c.view.asks[c.view.asks.length-1]; if(ev.t==='show' && a && a.p===c.viewer && a.c>=0){ T.sound('reveal'); SG.cards.show({icon:I[a.c], title:N[a.c], text:c.names[a.by]+' has this card', color:c.colors[a.by], hold:900}); } else if(ev.t==='none') T.sound('gasp'); else if(ev.t==='wrong') T.sound('bad'); else T.sound(ev.t==='go'?'tick':'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

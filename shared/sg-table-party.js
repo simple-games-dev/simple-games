@@ -17,6 +17,8 @@
        idle(stageEl, info)     // optional: draw the stage when no game is running
        result(ctx) -> html     // optional: extra text in the game-over box
        defaultCount, countWord // e.g. 4, 'players'
+       people, race            // optional: no computer players / same-device play is one person against computers
+       botSeat(seats), botSpread // optional: which computer acts when several may, and how much its pause varies
      });
    ctx = {mode, room, g (full state), view (what the viewer may see), viewer, mySeat, n, names, colors,
           isBot(i), canAct(seat), act (seat the viewer acts for or -1), send(move), flash(msg), over, deadline, host, moves}
@@ -274,8 +276,8 @@
       });
       var counts = []; for(var n=R.minPlayers;n<=R.maxPlayers;n++) counts.push(n);
       SG.localSetup({key: R.id, el: $('tbLocalCard'), counts: counts, defaultCount: clampN(cfg.defaultCount || 4), colors: COLORS,
-        bots: true, defaultBot: 'normal', botNames: BOTN, options: opts,
-        onBack: function(){ mode = null; render(); }, onStart: startLocal});
+        bots: !cfg.people, defaultBot: 'normal', botNames: BOTN, options: opts,
+        onBack: function(){ mode = null; render(); }, onStart: function(c){ if(cfg.race && !c.bot){ flash('This game is a race. On one device you play against the computer: pick Easy, Normal or Hard, or play online with friends.'); renderLocalSetup(); return; } startLocal(c); }});
     }
     function optsHtml(o, pre, n){
       var h = '';
@@ -292,7 +294,7 @@
     }
     // ---------- online ----------
     function freshRoom(){
-      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:'normal',
+      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:cfg.people ? null : 'normal',
                turnTimerSeconds:0, opts:defaultOpts(), g:null, moves:0, deadline:null, chat:[], log:[], gamesPlayed:0, rematchVotes:{}, expireAt:SG.expireTs()};
       for(var i=0;i<MAXS;i++){ r.seats.push(null); r.seatNames.push(''); r.seatColors.push(null); }
       return r;
@@ -374,7 +376,7 @@
       h += '</div></div>' + optsHtml(room.opts||{}, 'oo', n) + '<div id="tbOTimer" class="tb-opt"></div><div id="tbOBots"></div><div class="tb-opt"><p>Seats</p><div id="tbSeats"></div></div>';
       $('tbLobbyBody').innerHTML = h;
       SG.renderTimerPicker($('tbOTimer'), function(s){ setRoom(['turnTimerSeconds'], function(r){ r.turnTimerSeconds = s; }); }, room.turnTimerSeconds||0, 'Turn timer:');
-      SG.bots.picker($('tbOBots'), room.botLevel||null, function(l){ setRoom(['botLevel'], function(r){ r.botLevel = l; }); }, 'Empty seats');
+      if(!cfg.people) SG.bots.picker($('tbOBots'), room.botLevel||null, function(l){ setRoom(['botLevel'], function(r){ r.botLevel = l; }); }, 'Empty seats');
       var seatsEl = $('tbSeats'), cols = colors();
       for(var i=0;i<n;i++){
         var row = document.createElement('div'); row.className = 'tb-seat' + (room.seats[i] ? '' : ' open');
@@ -399,7 +401,7 @@
       $('tbStartOnline').classList.toggle('hidden', !(canStart && ready));
       var w = $('tbLobbyWait');
       w.classList.toggle('hidden', ready && canStart);
-      w.textContent = !ready ? (open+' open seat'+(open===1?'':'s')+'. Send the invite link, or let the computer fill them.') : 'Waiting for a seated player to start.';
+      w.textContent = !ready ? (open+' open seat'+(open===1?'':'s')+'. Send the invite link'+(cfg.people ? '.' : ', or let the computer fill them.')) : 'Waiting for a seated player to start.';
     }
     $('tbLobbyBody').addEventListener('click', function(e){
       var b = e.target.closest('button'); if(!b) return;
@@ -417,9 +419,9 @@
     var driver = SG.bots.driver({
       active: function(){ return isHost() && inGame() && !gameOver() && pending().some(isBot); },
       key: function(){ return (room.gamesPlayed||0)+':'+(room.moves||0); },
-      min: cfg.botDelay || 1100, spread: 900, paused: cfg.paused,
+      min: cfg.botDelay || 1100, spread: cfg.botSpread || 900, paused: cfg.paused,
       play: function(){
-        var seat = pending().filter(isBot)[0];
+        var bs = pending().filter(isBot), seat = cfg.botSeat ? cfg.botSeat(bs) : bs[0];
         if(seat===undefined) return;
         var m = botMove(seat);
         if(m) return send(m, seat);

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wordsmith</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#2d4a3a; --st2:#0b1512;}
+  .bd{display:grid; grid-template-columns:repeat(15,1fr); gap:1.5px; background:#13231c; padding:4px; border-radius:10px; container-type:inline-size; touch-action:manipulation;}
+  .bd>*{aspect-ratio:1; border-radius:3px; display:grid; place-items:center; background:#26503F; font:700 2.1cqw/1 'Space Grotesk',sans-serif; color:rgba(255,255,255,.85); position:relative; min-width:0; overflow:hidden;}
+  .kit .bd button.bare{background:#26503F; border-radius:3px; font:700 2.1cqw/1 'Space Grotesk',sans-serif; transition:none;} .kit .bd .q-W{background:#D0483C !important;} .kit .bd .q-w{background:#D98A8A !important; color:#4b1210;} .kit .bd .q-L{background:#2F78C4 !important;} .kit .bd .q-l{background:#8FC1E3 !important; color:#0d3350;}
+  .lt{background:linear-gradient(170deg,#FFF3D4,#E7CB92) !important; color:#2b1b07 !important; box-shadow:inset 0 -2px 0 rgba(0,0,0,.16); position:relative;} .bd .lt{font-size:4.1cqw !important; animation:none;} .lt sub{position:absolute; right:7%; bottom:5%; font-size:.42em; line-height:1;} .lt.bl{color:#B03A2E !important;} .bd .fresh{background:linear-gradient(170deg,#FFE28A,#F2B53C) !important;} .bd .mine{background:linear-gradient(170deg,#C9FFE4,#63D8A2) !important;}
+  .rk{display:flex; gap:5px; justify-content:center; padding:9px 6px; margin-top:10px; border-radius:12px; background:linear-gradient(180deg,#8a5a2e,#5b3819);} .kit .rk button{width:42px; height:46px; border-radius:7px; font:700 23px 'Space Grotesk',sans-serif; padding:0; flex:0 1 42px;} .rk .sel{outline:3px solid #7DFFC2; outline-offset:1px; transform:translateY(-5px);} .kit .rk .used{opacity:.15;}
+  .abc{display:grid; grid-template-columns:repeat(9,1fr); gap:5px; margin-top:8px;} .kit .abc button{padding:9px 0;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, R = Wordsmith, LBL = {W:'3W', w:'2W', L:'3L', l:'2L', '.':''};
+  let pl = [], sel = -1, key = '', order = [], swap = null, ask = -1, fail = false;
+  fetch('words.txt').then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(t=>{ R.load(t); T.render(); }).catch(()=>{ fail = true; T.render(); });
+  const lt = (l, blank)=> `${l.toUpperCase()}<sub>${blank?'':R.LET[l.toUpperCase()][1]||''}</sub>`;
+  function put(rackIdx, cell, letter, blank){ pl.push({i:cell, l:letter, b:blank?1:0, r:rackIdx}); sel = -1; T.sound('tick'); }
+  const clean = ()=> pl.map(x=>({i:x.i, l:x.l, b:x.b}));
+  const T = SG.kit({
+    R, title:'Word<span>smith</span>', icon:'🔤', rooms:'wordRooms', defaultCount:2, tagline:'Seven letters, one board, and a very good memory for odd little words.',
+    how:'<p>Make words on the board, crossword style. The first word covers the star in the middle. Every later word must touch what is already there, and every row or column of letters must be a real (English) word.</p><p>Each letter has points. 2L and 3L multiply a letter, 2W and 3W the whole word, only on the turn they are covered. Using all seven letters earns 50 extra. The empty tiles are blanks: any letter, no points.</p><p><b>On screen:</b> tap a letter, then a square. Tap a placed letter to take it back. You can also swap letters or pass instead.</p><p>The game ends when somebody runs out of letters and the bag is empty, or nobody scores for two rounds. Letters you still hold cost points.</p>',
+    status:(c,i)=> c.g.score[i]+' points', score:(c,i)=> c.g.score[i], paused:()=> !R.ready(),
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, h = me>=0 && v.racks[me].c || '', k = c.room.gamesPlayed+':'+c.moves+':'+me; if(k!==key || order.length!==h.length){ key = k; pl = []; sel = -1; swap = null; ask = -1; order = SGLogic.range(h.length); }
+      const at = {}; pl.forEach(x=> at[x.i] = x); const j = pl.length ? R.judge(v.board, clean(), h) : null, last = v.last && !pl.length ? v.last.cells : [];
+      let b = ''; for(let i=0;i<225;i++){ const ch = v.board[i], m = at[i], q = R.PREM[i];
+        b += ch!=='.' ? `<span class="lt ${ch===ch.toLowerCase()?'bl':''} ${last.includes(i)?'fresh':''}">${lt(ch, ch===ch.toLowerCase())}</span>` : m ? `<button class="bare lt mine ${m.b?'bl':''}" data-ui="back" data-i="${i}">${lt(m.l, m.b)}</button>` : can ? `<button class="bare ${q==='.'?'':'q-'+q}" data-ui="cell" data-i="${i}" aria-label="Row ${Math.floor(i/15)+1} column ${i%15+1}">${i===112?'★':LBL[q]}</button>` : `<span class="${q==='.'?'':'q-'+q}">${i===112?'★':LBL[q]}</span>`; }
+      const msg = !R.ready() ? (fail ? 'The word list could not be loaded. Check your connection and reload.' : 'Loading the dictionary…') : c.over ? '' : swap ? 'Tap the letters to swap' : ask>=0 ? 'Which letter should the blank be?' : j ? (j.err ? esc(j.err) : esc(j.words.join(', '))+` for ${j.pts} points`) : can ? 'Tap a letter, then a square' : esc(c.names[v.t])+' is thinking…';
+      return `<div class="kit-msg">${msg} <span class="kit-dim">${v.bagn===undefined?v.bag.length:v.bagn} letters in the bag</span></div><div class="bd">${b}</div>
+        ${me>=0 && !c.over ? (ask>=0 ? `<div class="abc">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button class="secondary" data-ui="abc" data-l="${l}">${l}</button>`).join('')}</div>` : `<div class="rk">${order.map(r=>{ const used = pl.some(x=>x.r===r); return `<button class="lt ${used?'used':''} ${sel===r||swap&&swap.includes(r)?'sel':''}" ${can&&!used?`data-ui="rack" data-i="${r}"`:'disabled'}>${h[r]==='?'?'':lt(h[r])}</button>`; }).join('')}</div>`)
+        + (can ? `<div class="btns">${swap ? `<button data-ui="doswap" ${swap.length?'':'disabled'}>Swap ${swap.length||''}</button><button class="secondary" data-ui="cancel">Cancel</button>` : `<button data-ui="go" ${j&&!j.err?'':'disabled'}>Play${j&&!j.err?' for '+j.pts:''}</button>${pl.length?'<button class="secondary" data-ui="cancel">Take back</button>':`<button class="secondary" data-ui="mix">Shuffle</button><button class="secondary" data-ui="swap" ${v.bagn<7?'disabled':''}>Swap</button><button class="secondary" ${SG.kit.mv({t:'pass'})}>Pass</button>`}`}</div>` : '') : ''}`;
+    },
+    ui:{ rack(el){ const r = +el.dataset.i; if(swap) swap = swap.includes(r) ? swap.filter(x=>x!==r) : swap.concat(r); else sel = sel===r ? -1 : r; SG.sfx.tick(); return true; },
+      cell(el, c){ const i = +el.dataset.i, h = c.view.racks[c.viewer].c; if(sel<0 || swap) return; if(h[sel]==='?'){ ask = i; return true; } put(sel, i, h[sel]); return true; },
+      abc(el){ put(sel, ask, el.dataset.l, true); ask = -1; return true; }, back(el){ pl = pl.filter(x=>x.i!==+el.dataset.i); return true; }, cancel(){ pl = []; swap = null; sel = -1; ask = -1; return true; },
+      mix(){ order.sort(()=> Math.random()-.5); return true; }, swap(){ swap = []; sel = -1; return true; }, doswap(el, c){ c.send({t:'swap', l:swap.map(r=> c.view.racks[c.viewer].c[r]).join('')}); }, go(el, c){ c.send({t:'place', p:clean()}); } },
+    botDelay:1400,
+    event(ev, c){ if(ev.t==='word'){ T.sound(ev.pts>=25?'good':'slam'); if(ev.pts>=30) SG.cards.show({icon:'✒️', title:ev.w, text:c.names[ev.p]+' scores '+ev.pts+(ev.all?' with all seven letters!':''), color:c.colors[ev.p], hold:700}); } }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>
