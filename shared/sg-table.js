@@ -185,14 +185,16 @@
       roomRef = fbDb.collection(ROOMS).doc(roomCode);
       mode = 'online';
       state = freshState(); state.stage = 'lobby'; state.expireAt = SG.expireTs(); state.owner = deviceId;
+      SG.seat.arrive(roomCode, true);
       roomRef.set(state).then(()=>{ subscribe(); setUrl(); }).catch(err=>{ console.error(err); alert('Could not create the room. Check your connection.'); });
     }
-    async function joinRoom(code){
+    async function joinRoom(code, fromLink){
       if(!fbDb || !code) return;
       deviceId = await SG.signIn();
       roomCode = code.trim().toUpperCase();
       roomRef = fbDb.collection(ROOMS).doc(roomCode);
       mode = 'online';
+      SG.seat.arrive(roomCode, !fromLink);
       roomRef.get().then(snap=>{
         if(!snap.exists){ alert('No room with that code. Check it and try again.'); roomRef = null; roomCode = null; mode = 'online'; state = null; render(); return; }
         setUrl(); subscribe();
@@ -208,16 +210,20 @@
         if(!state.chat) state.chat = [];
         if(!state.log) state.log = [];
         render();
+        SG.seat.tick(state, deviceId, ()=> claimSeat());
       }, err=> console.error('room subscription error', err));
     }
     async function claimSeat(i){
+      const auto = i===undefined;          // no seat named: the first open one
       const res = await mutate(['seats','seatNames','seatColors'], s=>{
+        if(auto){ i = SG.seat.open(s, deviceId); if(i<0) return true; }
         if(s.seats[i]) return 'That seat was just taken.';
         if(s.seats.indexOf(deviceId)!==-1) return "You're already seated here. Use another browser or device for the other player.";
         s.seats[i] = deviceId; s.seatNames[i] = SG.names.seat(i);
         SG.assignSeatColor(s, i, colorizer.defaults);
       });
-      if(res && res!==true) alert(res);
+      if(res && res!==true && !auto) alert(res);
+      return res;
     }
     function renameSeat(i){
       if(!state || state.seats[i]!==deviceId) return;
@@ -295,6 +301,7 @@
       SG.celebrateOnce(won!==null && mine && !humanLost, {colors: won!==null ? [colorOf(won)] : []});
     }
     function render(){
+      SG.keep.save(mode==='local' ? state : null);
       colorizer.apply(state ? state.seatColors : null);
       liveCheck();
       chat.render();
@@ -358,7 +365,7 @@
       $('notConfiguredNote').classList.toggle('hidden', !!FIREBASE_CONFIGURED);
     }
     function paintLobby(){
-      $('lobbyCode').textContent = roomCode;
+      SG.paintRoomCode($('lobbyCode'), roomCode);
       const member = mySeat()>=0 || state.owner===deviceId;
       const lo = $('lobbyOpts');
       optPicker(lo, state.opts || defaultOpts(), (k,v)=>{ if(!member) return; state.opts = Object.assign({}, state.opts, {[k]:v}); commit(); });
@@ -378,6 +385,7 @@
             const rn = document.createElement('button'); rn.className = 'secondary'; rn.textContent = '✎'; rn.title = 'Change your name';
             rn.style.cssText = 'padding:4px 8px; margin-left:8px;'; rn.onclick = ()=> renameSeat(i); row.appendChild(rn);
             const you = document.createElement('div'); you.className = 'you'; you.textContent = 'you'; row.appendChild(you);
+            row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
           }
         } else {
           nm.textContent = state.botLevel ? `Seat ${i+1} — open (computer plays it if nobody joins)` : `Seat ${i+1} — open`; row.appendChild(nm);
@@ -468,9 +476,11 @@
 
     // ---------- start ----------
     if(/[?&]debug/.test(location.search)) window.__table = ui;
+    const kept = SG.keep.load();           // a same-device game this tab was in the middle of
+    if(kept){ mode = 'local'; state = kept; }
     render();
     const urlRoom = new URLSearchParams(location.search).get('room');
-    if(urlRoom && FIREBASE_CONFIGURED && fbDb){ $('joinCodeInput').value = urlRoom; joinRoom(urlRoom); }
+    if(urlRoom && FIREBASE_CONFIGURED && fbDb){ $('joinCodeInput').value = urlRoom; joinRoom(urlRoom, true); }
     return ui;
   };
 

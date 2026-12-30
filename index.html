@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>/* which menu: small squares (default) or the big cards. Set before anything is drawn, so nothing jumps. */
+(function(){ var m; try{ m = localStorage.getItem('sg_menu'); }catch(e){} if(m!=='cards') document.documentElement.classList.add('menu-grid'); })();</script>
 <style>
   :root{
     --bg:#06080F; --ink:#ECEAF4; --dim:#9AA3BD; --mute:#69738F;
@@ -188,6 +190,39 @@
   .game .modes{font:500 12px 'Inter',sans-serif; color:var(--mute); display:flex; gap:12px;}
   .game .modes b{color:var(--mint); font-weight:600;} .game .modes i{color:var(--mute); font-style:normal;} .game .modes{flex-wrap:wrap;}
 
+  /* ---------- the menu switch, and the menu as a grid of small squares ---------- */
+  .menu-switch{display:inline-flex; align-items:center; gap:9px; padding:7px 10px; border:none; border-radius:99px; background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap;
+    font:600 13px 'Space Grotesk',sans-serif; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
+  .menu-switch i{position:relative; flex:0 0 40px; width:40px; height:24px; border-radius:99px; background:rgba(255,255,255,.14); border:1px solid var(--hair); transition:background .2s;}
+  .menu-switch i::after{content:""; position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .2s var(--ease);}
+  .menu-switch[aria-checked="true"] i{background:linear-gradient(180deg,#FFC864,#F2A93A);}
+  .menu-switch[aria-checked="true"] i::after{transform:translateX(16px);}
+  .menu-switch:focus-visible{outline:2px solid #fff; outline-offset:2px;}
+
+  /* Only styles: both menus are the same cards, so a new game shows up in both by itself. */
+  #games{scroll-margin-top:10px;}
+  .menu-grid .hero{padding:26px 0 0;}
+  .menu-grid .hero > :not(h1),.menu-grid .marquee,.menu-grid #games .sec-head{display:none;}
+  .menu-grid .hero h1{font-size:clamp(24px,5vw,40px); line-height:1.1; letter-spacing:-.03em; margin:0 auto; max-width:none;}
+  .menu-grid .hero h1 br{display:none;}
+  .menu-grid #games{padding-top:18px;}
+  .menu-grid .toolbar{margin-bottom:16px;}
+  .menu-grid .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:14px; perspective:none;}
+  .menu-grid .game,.menu-grid.js .game.rv{opacity:1; transform:none; background:none; border:none; box-shadow:none; border-radius:16px; overflow:visible; -webkit-backdrop-filter:none; backdrop-filter:none; transition:none;}
+  .menu-grid .game::before,.menu-grid .game::after,.menu-grid .art::after{display:none;}
+  .menu-grid .art{aspect-ratio:1; border-radius:16px; border:1px solid rgba(255,255,255,.14); box-shadow:0 8px 18px -10px #000; transition:transform .2s var(--ease), border-color .2s;}
+  .menu-grid .art .meta{left:5px; right:auto; top:5px;}
+  .menu-grid .art .pill:not(.new){display:none;}
+  .menu-grid .art .pill.new{font-size:8.5px; padding:2px 6px; letter-spacing:.08em; box-shadow:none;}
+  .menu-grid .game .body{display:block; padding:6px 0 0; margin:0;}
+  .menu-grid .game .body > :not(h2){display:none;}
+  .menu-grid .game h2{font-size:13px; font-weight:600; line-height:1.2; letter-spacing:-.01em; text-align:center;}
+  .menu-grid .game:active .art{transform:scale(.94);}
+  @media (hover:hover){ .menu-grid .game:hover .art{transform:translateY(-3px); border-color:rgba(245,179,66,.8);} }
+
+  /* after a pinch zoom on a phone (see shared/sg-fx.js): drop the layers that are expensive to redraw */
+  .sg-lite .orb,.sg-lite .noise,.sg-lite .spot{display:none;}
+
   /* ---------- how it works ---------- */
   .steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; position:relative;}
   .step{position:relative; padding:28px 26px 30px; border-radius:22px; background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)), var(--glass); border:1px solid var(--hair);
@@ -239,7 +274,14 @@
   }
   @media (max-width:640px){
     .nav-links a:not(.gh){display:none;}
+    .nav-links a.gh{font-size:0; gap:0; padding:9px;}   /* just the icon: the menu switch needs the room */
     .grid{grid-template-columns:1fr;}
+    .menu-grid .wrap{padding:0 14px;}
+    .menu-grid .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:12px 9px;}
+    .menu-grid .game h2{font-size:11.5px;}
+    .menu-grid .chips{flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none;}
+    .menu-grid .chips::-webkit-scrollbar{display:none;} .menu-grid .chip{flex:0 0 auto; padding:8px 13px;}
+    .menu-grid .count{display:none;}
     .feats{grid-template-columns:1fr;}
     .pc{opacity:.5 !important;}
     .p-die{left:3%; top:auto; bottom:3%;} .p-gem{right:-2%; top:6%;} .p-hex{left:auto; right:30%; bottom:0;} .p-ghost{right:3%; bottom:3%;}
@@ -266,6 +308,7 @@
     <a href="#games">Games</a>
     <a href="#how">How it works</a>
     <a href="#why">Why it's nice</a>
+    <button type="button" class="menu-switch" id="menuSwitch" role="switch" aria-checked="true" title="Small squares or big cards">Grid menu<i></i></button>
     <a class="gh" href="https://github.com/simple-games-dev" target="_blank" rel="noopener">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
       GitHub
@@ -310,7 +353,7 @@
     </div>
 
     <span class="eyebrow rv"><i></i>Free · Browser · Multiplayer</span>
-    <h1 class="rv" style="--d:.08s">Game night,<br><em>zero setup.</em></h1>
+    <h1 class="rv" style="--d:.08s">Game night, <br><em>zero setup.</em></h1>
     <p class="lead rv" style="--d:.16s">Thirteen hand-built board and party games. Pick one, share a room code, and play with friends — across the table or across the world.</p>
     <div class="cta rv" style="--d:.24s">
       <a class="btn primary" href="#games">Pick a game
@@ -528,7 +571,7 @@
         <div class="vis"><div class="mini-cards"><b></b><b></b><b></b></div></div></div>
       <div class="step rv" style="--d:.1s"><div class="num">2</div><h3>Create a room</h3><p>Choose the player count and an optional turn timer, then send your friends the invite link.</p>
         <div class="vis"><span class="code">K7P3Q</span></div></div>
-      <div class="step rv" style="--d:.2s"><div class="num">3</div><h3>Play together</h3><p>Friends join from any browser and pick a seat. Prefer one screen? Every game also has a same-device mode.</p>
+      <div class="step rv" style="--d:.2s"><div class="num">3</div><h3>Play together</h3><p>Friends scan the QR code, open the link or type the room code, and get a seat straight away. Prefer one screen? Every game also has a same-device mode.</p>
         <div class="vis"><div class="avatars"><i style="background:#F0614F">A</i><i style="background:#3FD9A0">B</i><i style="background:#B98CE0">C</i><i style="background:#F5B342">D</i></div></div></div>
     </div>
   </section>
@@ -567,8 +610,31 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = window.matchMedia('(pointer: fine)').matches;
 
+  /* grid menu on / off. Small pictures live in images/thumbs/<same name>.webp (tools/make-thumbs.py);
+     a game that has none yet simply shows its big picture. */
+  var html = document.documentElement, sw = document.getElementById('menuSwitch');
+  var pics = [].slice.call(document.querySelectorAll('.game .art img')).map(function(img){
+    var big = img.getAttribute('src'), o = {img:img, big:big, small:big.replace(/^images\/(.+)\.\w+$/, 'images/thumbs/$1.webp')};
+    img.addEventListener('error', function(){ if(img.getAttribute('src')!==big){ o.small = big; img.src = big; } });
+    return o;
+  });
+  function paintMenu(){
+    var g = html.classList.contains('menu-grid');
+    sw.setAttribute('aria-checked', g);
+    pics.forEach(function(o){ var src = g ? o.small : o.big; if(o.img.getAttribute('src')!==src) o.img.src = src; });
+  }
+  paintMenu();
+  sw.addEventListener('click', function(){
+    var g = html.classList.toggle('menu-grid');
+    try{ localStorage.setItem('sg_menu', g ? 'grid' : 'cards'); }catch(e){}
+    paintMenu();
+    /* land on the games either way: the big menu has a tall welcome above them */
+    if(g) window.scrollTo({top:0, behavior:'instant'}); else document.getElementById('games').scrollIntoView({behavior:'instant'});
+  });
+
   /* filters */
   var chips = document.getElementById('chips'), cards = [].slice.call(document.querySelectorAll('.game')), count = document.getElementById('count');
+  count.textContent = cards.length + ' games';
   chips.addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
     [].forEach.call(chips.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
@@ -599,6 +665,7 @@
   /* card glow + 3D tilt */
   cards.forEach(function(c){
     c.addEventListener('pointermove', function(e){
+      if(html.classList.contains('menu-grid')) return;
       var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       c.style.setProperty('--mx', x+'px'); c.style.setProperty('--my', y+'px');
       var rx = ((y / r.height) - .5) * -7, ry = ((x / r.width) - .5) * 9;

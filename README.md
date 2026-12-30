@@ -31,12 +31,15 @@ Online rooms disappear on their own about an hour after the last move.
 ```
 index.html            the main page (game cards)
 images/               pictures for the main page
+images/thumbs/        small square pictures for the grid menu, made by tools/make-thumbs.py
 images/cards/         the paintings and photos on the cards inside the games (all CC0, listed in CREDITS.md)
 shared/
   firebase-config.js  Firebase + GIPHY settings — the ONLY place they live
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
+  sg-room.js          online rooms: QR code of the join link, automatic seating, leaving a seat; keeps same-device games through a reload
+  vendor/qrcode.js    QR code generator (MIT), loaded only when a lobby opens
   sg-setup.js         the ONE "New game" screen + the table rules every game follows (see below)
   sg-fx.js            shared visual effects: living background, sparks, turn banners, who-goes-first cards, win card
   sg-cards.js         cards, gems and dice that fly, flip and slam (every game uses it, see "Cards and effects")
@@ -97,7 +100,8 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 2. Keep the three lines in `<head>` that pull in `../../shared/sg.css` and `../../shared/boot.js` (add `data-libs="firebase,three"` if you need 3D).
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
-5. Add a card to `index.html` and a 1312×784 picture in `images/`.
+5. Add a card to `index.html` and a 1312×784 picture in `images/`, then run `python3 tools/make-thumbs.py` for its small square picture. The grid menu and the big-card menu are the same cards, so there is nothing else to add.
+6. For rooms, follow the short list at the top of `shared/sg-room.js` (QR code, automatic seating, Leave button).
 
 ### The quick way for 2–4 players: `SG.table` from sg-table-multi.js
 
