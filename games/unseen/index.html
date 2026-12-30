@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unseen Walls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#21507a; --st2:#0a1024;}
+  .mz{position:relative; width:min(100%, 480px, 56vh); margin:0 auto; aspect-ratio:1; display:grid; grid-template-columns:repeat(6,1fr); gap:0; border:6px solid #5B4327; border-radius:14px; background:#2C5D7F; container-type:inline-size;}
+  .kit .mz .sq{border-radius:0; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); display:grid; place-items:center; font-size:7cqw; line-height:1; transition:none; min-width:0; position:relative;} .kit .mz .sq:nth-child(odd){background:rgba(255,255,255,.09);} .mz .sq em{font-style:normal; opacity:.5; filter:grayscale(.35);} .kit .mz .goal{background:rgba(255,216,110,.4) !important; box-shadow:inset 0 0 0 3px #FFD86E !important;} .mz .goal em{opacity:1; filter:none;}
+  .kit .mz .can{box-shadow:inset 0 0 0 3px #7DFFC2 !important; background:rgba(125,255,194,.2) !important;} .mz .can em{opacity:.85;}
+  .pw{position:absolute; width:9.5cqw; height:9.5cqw; margin:-4.75cqw 0 0 -4.75cqw; border-radius:50% 50% 46% 46%; background:radial-gradient(circle at 35% 28%, #fff, var(--c) 55%); box-shadow:0 5px 8px rgba(0,0,0,.5), 0 0 0 2px #0b1020; transition:left .3s var(--ease), top .3s var(--ease); pointer-events:none; z-index:3; display:grid; place-items:center; font:700 4.2cqw 'Space Grotesk',sans-serif; color:#0b1020;}
+  .wl{position:absolute; background:#FF6B57; border-radius:4px; z-index:2; box-shadow:0 0 14px #FF6B57; pointer-events:none;} .wl.old{background:#D9B98C; box-shadow:none;} .wl.hot{animation:hot .3s 5 alternate;} @keyframes hot{to{opacity:.35;}}
+  .tgt{display:flex; justify-content:center; gap:14px; align-items:center; margin:4px 0 10px; font:600 14px 'Space Grotesk',sans-serif;} .tgt span{font-size:32px; line-height:1; padding:7px; border-radius:12px; background:rgba(255,216,110,.25); box-shadow:inset 0 0 0 2px #FFD86E;} .die{display:inline-grid; place-items:center; width:42px; height:42px; border-radius:10px; background:#FFFDF4; color:#1d1a2b; font:700 22px 'Space Grotesk',sans-serif;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Unseen, esc = SG.escapeHtml, E = ['🗝️','👑','🐉','🦉','🔮','⚔️','🏺','🧪','📜','🕯️','🐸','🍄','💎','🦇','🛡️','🌙','⭐','🐈','🎩','🔔','🐍','🍎','🪶','🦄','⚓','🪙','🐀','🌹','🧲','🎻','🦂','🪄','🧿','🏹','🐺','🌵'];
+  let show = 0, hist = '';
+  const wall = (a, b, cls)=>{ if(a>b) [a,b] = [b,a]; const r = Math.floor(a/6), c = a%6, u = 100/6; return b===a+1 ? `<div class="wl ${cls}" style="left:calc(${(c+1)*u}% - 4px); top:${r*u+1}%; width:8px; height:${u-2}%"></div>` : `<div class="wl ${cls}" style="top:calc(${(r+1)*u}% - 4px); left:${c*u+1}%; height:8px; width:${u-2}%"></div>`; };
+  const T = SG.kit({
+    R, title:'Unseen <span>Walls</span>', icon:'🧱', rooms:'unseenRooms', defaultCount:3, tagline:'The maze is right in front of you. You just can\'t see it.',
+    options:[{key:'goal', label:'Pictures to win', values:[3,4,6], def:4},{key:'walls', label:'Maze', values:[15,20,24], labels:['Easy','Normal','Hard'], def:20},{key:'aid', label:'Walls you find', values:[1,2], labels:['Vanish again','Stay visible'], def:1}],
+    how:'<p>Everybody looks for the same glowing picture. On your turn you may take as many steps as the die shows, one square at a time, never diagonally.</p><p>But there are <b>walls you can\'t see</b>. Walk into one and it lights up for a moment, you go back to your corner and your turn ends. Remember where it was. The others are watching too!</p><p>Reach the picture and it is yours, and a new one lights up. First to collect enough wins. There is always a way through.</p>',
+    status:(c,i)=> '🖼️ '+c.g.got[i]+' / '+c.g.goal, score:(c,i)=> c.g.got[i],
+    draw(c){
+      const v = c.view, can = c.act>=0 && Date.now()>=show, me = v.pos[v.t], nb = can ? R.near(me) : [], u = 100/6; let w = '';
+      if(v.walls || v.aid) for(let a=0;a<36;a++) [a+1,a+6].forEach(b=>{ const e = R.edge(a,b); if(b<36 && e>=0 && (v.walls ? v.walls[e]==='1' : v.know[e]==='2')) w += wall(a,b,'old'); });
+      if(v.bump && Date.now()<show) w += wall(v.bump.a, v.bump.b, 'hot');
+      const same = i=> v.pos.filter((x,j)=> x===v.pos[i] && j<i).length;
+      return `<div class="tgt"><span>${E[v.sym[v.target]]}</span>${c.over ? 'Here is the whole maze' : can ? 'Your steps' : esc(c.names[v.t])+'\'s steps'}<b class="die">${v.steps}</b></div>
+        <div class="mz">${v.sym.map((s,i)=>`<button class="bare sq ${i===v.target?'goal':''} ${nb.includes(i)?'can':''}" ${nb.includes(i)?SG.kit.mv({t:'go',c:i}):'disabled'} aria-label="Square ${i+1}"><em>${E[s]}</em></button>`).join('')}${w}${v.pos.map((x,i)=>`<div class="pw" style="--c:${c.colors[i]}; left:${(x%6+.5)*u+same(i)*3}%; top:${(Math.floor(x/6)+.5)*u-same(i)*3}%">${i===v.t&&!c.over?'•':''}</div>`).join('')}</div>
+        ${can ? `<div class="btns"><button class="secondary" ${SG.kit.mv({t:'end'})}>Stop here</button></div>` : ''}`;
+    },
+    botWait:c=> ({key:c.room.gamesPlayed+':'+c.moves, ms:c.g.bump ? 2300 : 800}),
+    event(ev, c){ if(ev.t==='bump'){ show = Date.now()+1900; T.sound('slam'); SG.vibrate(120); SG.fx.shake(); T.render(); setTimeout(()=>T.render(), 1950); } else if(ev.t==='got'){ T.sound('good'); SG.cards.show({icon:E[c.g.sym[ev.c]], title:c.names[ev.p]+' got it!', text:c.g.got[ev.p]+' of '+c.g.goal, color:c.colors[ev.p], hold:500}); } else T.sound('tick'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

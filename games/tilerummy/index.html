@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tile Rummy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#1c5a49; --st2:#0a1c1f;}
+  .ti{width:var(--w,36px); height:calc(var(--w,36px)*1.32); border-radius:7px; background:linear-gradient(170deg,#FFFDF4,#E9DFC6); color:var(--c); font:700 calc(var(--w,36px)*.56)/1 'Space Grotesk',sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:inset 0 -3px 0 rgba(0,0,0,.13), 0 3px 6px rgba(0,0,0,.4); gap:2px;} .ti::after{content:var(--s); font-size:.42em;} .ti.new{box-shadow:0 0 0 2px #7DFFC2, 0 3px 6px rgba(0,0,0,.4);} .ti.sel{outline:3px solid #F5B342; outline-offset:1px; transform:translateY(-4px);}
+  .tb{display:flex; flex-wrap:wrap; gap:8px; padding:10px; border-radius:16px; background:rgba(0,0,0,.24); min-height:150px; align-content:flex-start;} .set{display:flex; gap:2px; padding:5px; border-radius:11px; background:rgba(255,255,255,.07); align-items:center; flex-wrap:wrap;} .set.bad{background:rgba(240,97,79,.24); outline:2px dashed #F0614F;} .set.tgt{outline:2px dashed #7DFFC2; cursor:pointer;} .set .plus{padding:0 7px; font:700 20px 'Space Grotesk',sans-serif; color:#7DFFC2;}
+  .set.new{border:2px dashed rgba(255,255,255,.3); padding:12px 16px; font:600 13px 'Space Grotesk',sans-serif;} .rack{display:flex; flex-wrap:wrap; gap:4px; justify-content:center; padding:10px 6px; margin-top:10px; border-radius:14px; background:linear-gradient(180deg,#8a5a2e,#5b3819);}
+  .tb .ti{--w:30px;} @media (min-width:700px){.ti{--w:42px;} .tb .ti{--w:35px;}}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, C = ['#D32F2F','#1565C0','#E08600','#222831'], S = ['●','◆','▲','■'], R = TileRummy;
+  let d = null, key = '', sel = [], sort = 'c';
+  const tile = (i, cls)=> `<span class="ti ${cls||''}" style="--c:${i>103?'#8E24AA':C[R.col(i)]};--s:'${i>103?'joker':S[R.col(i)]}'">${i>103?'★':R.num(i)}</span>`;
+  const by = (a,b)=> a>103||b>103 ? a-b : sort==='c' ? R.col(a)-R.col(b)||R.num(a)-R.num(b) : R.num(a)-R.num(b)||R.col(a)-R.col(b);
+  function reset(v, me){ d = {sets:v.table.map(x=>x.t.slice()), rack:me>=0 && v.racks[me].c ? v.racks[me].c.slice() : []}; sel = []; }
+  function move(to){ const t = sel.slice(); d.sets = d.sets.map(s=> s.filter(i=>!t.includes(i))); d.rack = d.rack.filter(i=>!t.includes(i)); if(to==='rack') d.rack.push(...t); else if(to==='new') d.sets.push(t); else d.sets[to].push(...t); d.sets = d.sets.filter(s=>s.length).map(s=> (R.valid(s)||{order:s.slice().sort(by)}).order); sel = []; }
+  const T = SG.kit({
+    R, title:'Tile <span>Rummy</span>', icon:'🀄', rooms:'rummyRooms', defaultCount:3, tagline:'Runs, groups and a table everyone may rearrange.',
+    how:'<p>Get rid of all your tiles. Sets have at least three tiles: a <b>group</b> (same number, different colours) or a <b>run</b> (numbers in a row, same colour). ★ Jokers stand for any tile.</p><p>The first time you play, your own new sets must add up to <b>30 or more</b>. After that you can add to any set, split sets and move tiles around, as long as every set is good at the end of your turn and all table tiles stay on the table.</p><p><b>On screen:</b> tap tiles to pick them up (from your rack or the table), then tap a set or "New set" to put them there. Press Done when everything fits. Can\'t play? Draw a tile.</p><p>First to empty the rack wins. If the pool runs out and nobody can play, the lightest rack wins.</p>',
+    status:(c,i)=> { const r = c.view.racks[i]; return (r.c?r.c.length:r.n)+' tiles'+(c.g.opened[i]?'':' · not open'); }, low:true, score:(c,i)=> R.rackSum(c.g.racks[i].c),
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, k = c.room.gamesPlayed+':'+c.moves+':'+me; if(k!==key || !d){ key = k; reset(v, me); }
+      const orig = new Set(v.table.flatMap(x=>x.t)), dirty = d.sets.flat().some(i=>!orig.has(i)) || JSON.stringify(d.sets.map(s=>s.slice().sort()))!==JSON.stringify(v.table.map(x=>x.t.slice().sort())), err = can && dirty ? R.why(v, d.sets, me) : '', back = sel.length && sel.every(i=>!orig.has(i)) && sel.some(i=>!d.rack.includes(i));
+      const has = can && sel.length>0, tl = (i, cls)=> can ? `<button class="bare" data-ui="tile" data-i="${i}">${tile(i, cls)}</button>` : tile(i, cls);
+      return `<div class="kit-msg">${c.over?'':can ? (has ? 'Now tap a set, or New set' : dirty ? (err || 'Looks good. Press Done!') : 'Tap tiles to pick them up') : esc(c.names[v.t])+' is playing…'} <span class="kit-dim">${v.left2} tiles in the pool</span></div>
+        <div class="tb">${d.sets.map((s,k)=>`<div class="set ${R.valid(s)?'':'bad'} ${has?'tgt':''}" ${has?`data-ui="to" data-k="${k}"`:''}>${s.map(i=> tl(i, (sel.includes(i)?'sel ':'')+(!orig.has(i) || (!dirty && v.fresh.includes(i))?'new':''))).join('')}${has?'<span class="plus">+</span>':''}</div>`).join('')}${can ? `<div class="set new ${has?'tgt':''}" ${has?'data-ui="to" data-k="new"':''}>${has?'+ New set':'New sets go here'}</div>` : d.sets.length ? '' : '<span class="kit-dim">No sets yet</span>'}</div>
+        ${me>=0 && !c.over ? `<div class="rack">${d.rack.slice().sort(by).map(i=> tl(i, sel.includes(i)?'sel':'')).join('')}</div>
+        <div class="btns">${dirty ? `<button data-ui="done" ${err?'disabled':''}>Done</button><button class="secondary" data-ui="reset">Undo all</button>` : `<button ${can?SG.kit.mv({t:'draw'}):'disabled'}>${v.left2?'Draw a tile':'Pass'}</button>`}${back?'<button class="secondary" data-ui="to" data-k="rack">Take back</button>':''}<button class="secondary" data-ui="sort">Sort by ${sort==='c'?'number':'colour'}</button></div>` : ''}`;
+    },
+    ui:{ tile(el){ const i = +el.dataset.i; sel = sel.includes(i) ? sel.filter(x=>x!==i) : sel.concat(i); SG.sfx.tick(); return true; }, to(el){ if(!sel.length) return; const k = el.dataset.k; move(k==='new'||k==='rack' ? k : +k); T.sound('flip'); return true; },
+         reset(el, c){ reset(c.view, c.viewer); return true; }, sort(){ sort = sort==='c'?'n':'c'; return true; }, done(el, c){ c.send({t:'play', sets:d.sets}); } },
+    botDelay:1500, event(ev){ T.sound(ev.t==='play' ? 'slam' : 'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twin Spotter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#4a2a6b; --st2:#150d2b;}
+  .tw{display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap;}
+  .tw .col{text-align:center; flex:1 1 230px; max-width:310px;}
+  .disc{position:relative; width:100%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 40% 30%, #fff, #F3EEE1 70%, #DCD2BA); box-shadow:0 0 0 5px var(--ring,#fff), 0 16px 34px rgba(0,0,0,.5); container-type:inline-size;}
+  .kit .disc button{position:absolute; line-height:1; transform:translate(-50%,-50%) rotate(var(--r)); width:1.3em; height:1.3em; display:grid; place-items:center; border-radius:50%; -webkit-user-select:none; user-select:none; transition:none;}
+  .disc button.no{animation:no .4s;} @keyframes no{25%{margin-left:-7px;} 75%{margin-left:7px;}} .disc button.yes{background:rgba(63,217,160,.55) !important; box-shadow:0 0 0 5px #3FD9A0 !important;}
+  .locked .disc button{opacity:.35;}
+  @media (max-width:640px){ .tw{flex-direction:column; gap:10px;} .tw .col{flex:none; width:min(76vw, 30vh);} }
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const E = ['🐙','🌵','🍕','🚀','🎈','🐝','⚓','🍄','🦊','🎸','🌙','🔑','🍓','🐸','⛄','🎩','🦋','🍩','🚲','🔔','🐢','🌈','🥕','👑','🦉','⚽','🍉','🕷️','✂️','🐧','🌻','☂️','🍋','🦀','🎁','🐘','🔥','💎','🧦','🥑','🐳','🎲','🍒','🦖','⏰','🌶️','🐌','📷','🥨','🦩','🧀','🪁','🎺','🍦','🐞','💡','🦄'];
+  let lock = 0, reveal = null;
+  // where the 8 pictures sit on a card: one in the middle, seven around, jittered by the card number
+  function disc(card, tap){
+    let x = card*7919+13; const rnd = ()=> (x = (x*16807)%2147483647)/2147483647; rnd();
+    const syms = Twins.CARDS[card].slice(); for(let i=7;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [syms[i],syms[j]] = [syms[j],syms[i]]; }
+    const a0 = rnd()*6.28;
+    return '<div class="disc">'+syms.map((s,i)=>{
+      const a = a0 + i*Math.PI*2/7, r = i===7 ? 0 : 33, size = (i===7 ? 17 : 13) + rnd()*6;
+      return `<button class="bare" data-s="${s}" ${tap?'data-ui="tap"':'disabled'} style="left:${50+r*Math.cos(a)}%; top:${50+r*Math.sin(a)}%; font-size:${size}cqw; --r:${Math.floor(rnd()*360)}deg" aria-label="${E[s]}">${E[s]}</button>`;
+    }).join('')+'</div>';
+  }
+  const T = SG.kit({
+    R:Twins, title:'Twin <span>Spotter</span>', icon:'👀', rooms:'twinRooms', defaultCount:3, race:true, together:'Everyone at once',
+    tagline:'Two cards always share exactly one picture. Find it first.',
+    options:[{key:'len', label:'Cards to win', values:[12,20,35], def:20}],
+    how:'<p>Everybody has a card. There is one more card in the middle. Your card and the middle card <b>always</b> have exactly one picture in common, sometimes in a different size.</p><p>Tap it before anyone else does. You take the middle card, and it becomes your new card. A wrong tap freezes you for two seconds.</p><p>Most cards when the middle runs out wins.</p>',
+    status:(c,i)=> c.g.got[i]+' cards', score:(c,i)=> c.g.got[i],
+    draw(c){
+      const v = c.view, me = c.viewer>=0 ? c.viewer : 0, top = v.deck[Math.min(v.top, v.deck.length-1)], can = c.act>=0 && Date.now()>=lock;
+      return `<div class="kit-msg">${c.over ? '' : Date.now()<lock ? 'Oops! Frozen for a moment…' : 'Tap the picture both cards share'} <span class="kit-dim">${v.deck.length-v.top} left</span></div>
+        <div class="tw ${can||c.over?'':'locked'}"><div class="col" style="--ring:#F5B342"><div class="kit-lbl">Middle card</div><div id="mid">${disc(top, can)}</div></div>
+        <div class="col" style="--ring:${c.colors[me]}"><div class="kit-lbl">${c.viewer>=0?'Your card':SG.escapeHtml(c.names[me])}</div><div id="mine">${disc(v.mine[me], can)}</div></div></div>`;
+    },
+    ui:{tap(el, c){
+      const v = c.view, me = c.act, s = +el.dataset.s; if(me<0 || Date.now()<lock) return;
+      if(s===Twins.common(v.mine[me], v.deck[v.top])){ c.send({t:'hit', p:me, s}); return; }
+      lock = Date.now()+2000; el.classList.add('no'); T.sound('bad'); setTimeout(()=> T.render(), 420); setTimeout(()=> T.render(), 2020);
+    }},
+    botSeat:s=> s[Math.floor(Math.random()*s.length)],
+    botWait(c){ const lv = c.room.botLevel, base = lv==='easy' ? 8500 : lv==='hard' ? 3300 : 5500, bots = c.n - c.humans.length; return {key:c.room.gamesPlayed+':'+c.g.top, ms:base*(.6+Math.random()*.9)/Math.pow(Math.max(1,bots), .35)}; },
+    event(ev, c){
+      const me = ev.p===c.viewer; T.sound(me ? 'good' : 'flip');
+      SG.cards.fly({from:document.querySelector('#mid .disc'), to:document.querySelector('.kit-p[data-seat="'+ev.p+'"]'), html:`<div style="font-size:64px;display:grid;place-items:center">${E[ev.s]}</div>`, token:true, w:90, h:90, fade:true, dur:650, glow:c.colors[ev.p]});
+    }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

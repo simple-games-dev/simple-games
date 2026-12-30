@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odd Doodler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="../../shared/sg-draw.js"></script>
+<script src="../../shared/sg-words.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#3b2d6e; --st2:#0c0a1a;}
+  .word{text-align:center; margin:4px 0 10px;} .word small{display:block; color:#C9C2E8; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:.08em; text-transform:uppercase;} .word b{font:700 27px/1.2 'Space Grotesk',sans-serif;} .word.odd b{color:#FF8F7D;}
+  .vt{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-top:10px;} .kit .vt button{background:var(--c); color:#10131f; font-size:16px; box-shadow:none; min-height:50px;}
+  .who{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; font:600 13px 'Space Grotesk',sans-serif;} .who span{padding:5px 10px; border-radius:99px; background:rgba(0,0,0,.35); border-left:5px solid var(--c);}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = OddDoodler, esc = SG.escapeHtml, pad = SG.draw.pad({maxStrokes:1, onChange:()=> T.render()}); let key = '';
+  const T = SG.kit({
+    R, title:'Odd <span>Doodler</span>', icon:'🖍️', rooms:'oddRooms', people:true, defaultCount:4, tagline:'One drawing, many hands. And one player who has no idea what it is.', together:'Everyone at once',
+    options:[{key:'rounds', label:'Rounds', values:[2,3,5], def:3}],
+    how:'<p>Everybody sees the same secret word, except one: the <b>odd one</b> only sees the category.</p><p>Take turns adding <b>one line</b> to the drawing. Show that you know the word, but do not make it too easy, or the odd one will find out. The odd one bluffs.</p><p>Then everybody votes. If the odd one gets the most votes, they are caught, but may still guess the word from six.</p><p>Not caught, or a right guess: the odd one gets 2 points. Otherwise everybody else gets 1.</p><p>This is a game for people, so there are no computer players. On one device, pass it around.</p>',
+    status:(c,i)=> c.g.pts[i]+' point'+(c.g.pts[i]===1?'':'s')+(c.g.ph==='vote'&&!c.over?(c.g.votes[i]>=0?' · voted':' · voting…'):''), score:(c,i)=> c.g.pts[i],
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, k = c.room.gamesPlayed+':'+c.moves; if(k!==key){ key = k; pad.clear(); } const odd = me>=0 && v.odd===me, done = v.ph==='score'||c.over;
+      const top = `<div class="word ${odd&&!done?'odd':''}"><small>Round ${v.round} of ${v.rounds} · ${esc(v.cat)}</small><b>${done?esc(v.word):me<0?'?':odd?'You are the odd one!':esc(v.word||'?')}</b></div>`, who = `<div class="who">${SGLogic.range(c.n).map(i=>`<span style="--c:${c.colors[i]}">${esc(c.names[i])}</span>`).join('')}</div>`;
+      if(v.ph==='draw' && can) return top+`<div class="kit-msg">Add one line <span class="kit-dim">(lap ${Math.floor(v.turnNo/c.n)+1} of ${v.laps})</span></div>`+pad.html({base:v.pic, pal:c.colors, color:me})+`<div class="btns"><button ${pad.value?'data-ui="done"':'disabled'}>Done</button></div>`+who;
+      const pic = SG.draw.svg(v.pic, {pal:c.colors}); let b = '';
+      if(v.ph==='draw') b = `<div class="kit-msg">${esc(c.names[R.turn(v)])} is drawing…</div>`;
+      else if(v.ph==='vote') b = me>=0 && v.votes[me]<0 ? `<div class="kit-msg">Who is the odd one?</div><div class="vt">${SGLogic.range(c.n).filter(i=>i!==me).map(i=>`<button style="--c:${c.colors[i]}" ${SG.kit.mv({t:'vote',p:me,q:i})}>${esc(c.names[i])}</button>`).join('')}</div>` : '<div class="kit-msg">Waiting for the other votes…</div>';
+      else if(v.ph==='guess') b = can ? `<div class="kit-msg">They caught you! What is the word?</div><div class="vt" style="--c:#FFD25E">${v.opts.map(w=>`<button ${SG.kit.mv({t:'guess',w})}>${esc(w)}</button>`).join('')}</div>` : `<div class="kit-msg">${esc(c.names[v.odd])} was the odd one, and is guessing the word…</div>`;
+      else b = `<div class="kit-msg">${esc(c.names[v.odd])} was the odd one${v.caught?', got caught':' and fooled you'}${v.guess?` and guessed “${esc(v.guess)}”`:''}.</div><div class="who">${v.votes.map((q,i)=>`<span style="--c:${c.colors[i]}">${esc(c.names[i])} → ${esc(c.names[q])}</span>`).join('')}</div>${c.over?'':`<div class="btns">${me>=0&&!v.ok[me]?`<button ${SG.kit.mv({t:'next',p:me})}>${v.round>=v.rounds?'Final result':'Next round'}</button>`:'<span class="kit-dim">Waiting for the others…</span>'}</div>`}`;
+      return top+pic+(v.ph==='vote'||v.ph==='draw'?who:'')+b;
+    },
+    instr:c=> ({draw:c.act>=0?'Draw one line, then press Done.':'Watch closely.', vote:'Vote in secret.', guess:'One last chance for the odd one.', score:'Look at the votes.'})[c.view.ph],
+    ui:{ done(el, c){ const d = pad.value; if(d) c.send({t:'line', d}); } },
+    event(ev){ T.sound(ev.t==='caught'?'gasp':ev.t==='score'?'reveal':'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

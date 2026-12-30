@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper Sea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#1f7f93; --st2:#071a2e;}
+  .pc2{width:var(--w,62px); height:calc(var(--w,62px)*1.42); border-radius:9px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:linear-gradient(135deg, rgba(255,255,255,.45) 0 50%, transparent 50.5%), linear-gradient(200deg, rgba(0,0,0,.13), transparent 60%), var(--c); box-shadow:0 5px 11px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(255,255,255,.5); color:#12202e; font:700 10.5px/1.1 'Space Grotesk',sans-serif; text-align:center;}
+  .pc2 i{font-style:normal; font-size:calc(var(--w,62px)*.46); line-height:1;} .pc2 small{font:600 9px Inter; opacity:.85; padding:0 2px;} .pc2.back{background:repeating-linear-gradient(45deg,#ffffff22 0 8px,transparent 8px 16px),#1D5E86; color:#fff;} .pc2.none{background:none; box-shadow:inset 0 0 0 2px rgba(255,255,255,.25); color:#fff9;}
+  .sea{display:flex; justify-content:center; gap:16px; padding:10px; background:rgba(0,0,0,.2); border-radius:16px; align-items:flex-start;} .sea>div{text-align:center; font:600 11.5px 'Space Grotesk',sans-serif;} .kit .sea button{display:block; margin:0 auto 5px;} .sea .glow .pc2{outline:3px solid #7DFFC2; outline-offset:2px;}
+  .hd{display:flex; gap:7px; justify-content:center; flex-wrap:wrap; min-height:60px;} .hd .can .pc2{outline:2px dashed #FFE08A; outline-offset:2px;} .hd .sel .pc2{outline:3px solid #FFE08A; outline-offset:2px; transform:translateY(-5px);}
+  .foes{display:grid; gap:6px; margin-bottom:10px;} .foes div{display:flex; gap:6px; align-items:center; flex-wrap:wrap; font:600 12.5px 'Space Grotesk',sans-serif; padding:6px 10px; border-radius:12px; background:rgba(0,0,0,.22);} .foes .pc2{--w:26px;} .foes .pc2 b,.foes .pc2 small{display:none;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, COL = ['#7FC8F0','#3D7BD8','#FFD75E','#6CCB8B','#F3A3B8','#FFA95E','#B79AE8','#C9D2DA','#FFFFFF'];
+  const D = {crab:['🦀','Crab','pair: dig'],boat:['⛵','Boat','pair: go again'],fish:['🐟','Fish','pair: draw'],swim:['🏊','Swimmer','+ shark: steal'],shark:['🦈','Shark','+ swimmer: steal'],shell:['🐚','Shell','0 2 4 6 8 10'],octo:['🐙','Octopus','0 3 6 9 12'],peng:['🐧','Penguin','1 3 5'],sail:['⚓','Sailor','0 5'],light:['🗼','Lighthouse','+1 per boat'],shoal:['🎣','Shoal','+1 per fish'],ice:['🧊','Iceberg','+2 per penguin'],capt:['🧭','Captain','+3 per sailor'],mer:['🧜','Mermaid','top colour']};
+  const pc = (x, cls)=> x ? `<span class="pc2 ${cls||''}" style="--c:${COL[x.c]}"><i>${D[x.k][0]}</i><b>${D[x.k][1]}</b><small>${D[x.k][2]}</small></span>` : '<span class="pc2 none">empty</span>';
+  let sel = -1, key = '';
+  const T = SG.kit({
+    R:PaperSea, title:'Paper <span>Sea</span>', icon:'⛵', rooms:'paperRooms', defaultCount:3, tagline:'Fold, collect, and shout "Stop!" before the others do.',
+    how:'<p>On your turn, <b>draw two</b> cards from the deck, keep one and put the other on a discard pile. Or take the <b>top card</b> of a discard pile.</p><p>Then you may play <b>pairs</b> (1 point each): two crabs dig any card out of a pile, two boats give you another turn, two fish draw a card, swimmer + shark steal a card from the player with the most cards.</p><p>Shells, octopuses, penguins and sailors score as sets. Lighthouse, shoal, iceberg and captain score for other cards. Each mermaid scores your most common colours. All four mermaids win at once.</p><p>With <b>7 points or more</b> you may end the round. <b>Stop</b>: everybody scores their cards. <b>Dare</b>: the others get one more turn. If nobody beats you, you score your cards plus your most common colour, and they score only their colour. If somebody does, it is the other way round for you.</p>',
+    status:(c,i)=> c.g.score[i]+' / '+c.g.goal+(c.g.dare===i?' 🔥 dare':''), score:(c,i)=> c.g.score[i],
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, h = me>=0 && v.hands[me].c || [], st = v.step, k = c.moves+':'+me; if(k!==key){ key = k; sel = -1; }
+      const pts = me>=0 ? PaperSea.points(h, v.down[me].c) : 0, mv = SG.kit.mv, legal = can ? PaperSea.legalMoves(v, me) : [], topc = i=> v.piles[i].c[v.piles[i].c.length-1];
+      const msg = c.over ? '' : !can ? esc(c.names[v.t])+' is folding…' : {draw:'Draw two cards, or take one from a pile', keep:'Keep one', put:'Put the other card on a pile', main:'Play a pair, or end your turn', crab:'Take any card from a pile'}[st];
+      const pairOf = i=> legal.find(m=> m.t==='pair' && (sel<0 ? (m.a===i||m.b===i) : (m.a===Math.min(i,sel) && m.b===Math.max(i,sel))));
+      const pile = i=>{ const m = st==='draw' ? {t:'pile',i} : st==='put' ? {t:'put',i} : null, ok = m && legal.some(x=> x.t===m.t && x.i===i); return `<div class="${ok?'glow':''}"><button class="bare" ${ok?mv(m):'disabled'} aria-label="Discard pile ${i+1}">${pc(topc(i))}</button>${v.piles[i].c.length} cards</div>`; };
+      return `<div class="foes">${SGLogic.range(c.n).filter(i=>i!==me).map(i=>`<div style="border-left:4px solid ${c.colors[i]}">${esc(c.names[i])} · 🂠 ${v.hands[i].c?v.hands[i].c.length:v.hands[i].n} ${v.down[i].c.map(x=>pc(x)).join('')}${(v.dare===i||c.over) && v.hands[i].c ? ' shows '+v.hands[i].c.map(x=>pc(x)).join('') : ''}</div>`).join('')}</div>
+        <div class="kit-msg">${msg} ${v.dare>=0 && !c.over ? '<span class="kit-dim">Last turns!</span>':''}</div>
+        ${can && (st==='keep') ? `<div class="sea">${v.draw.map((x,i)=>`<div class="glow"><button class="bare" ${mv({t:'keep',i})}>${pc(x)}</button></div>`).join('')}</div>`
+        : can && st==='crab' ? [0,1].map(i=> v.piles[i].c.length ? `<div class="kit-lbl">Pile ${i+1}</div><div class="hd">${v.piles[i].c.map((x,j)=>`<button class="bare" ${mv({t:'crab',i,j})}>${pc(x)}</button>`).join('')}</div>` : '').join('')
+        : `<div class="sea"><div class="${can&&st==='draw'&&v.left>1?'glow':''}"><button class="bare" ${can&&st==='draw'&&v.left>1?mv({t:'deck'}):'disabled'} aria-label="Draw two cards"><span class="pc2 back"><i>🌊</i>Draw 2</span></button>${v.left} left</div>${pile(0)}${pile(1)}${can&&st==='put'&&v.hold?`<div>${pc(v.hold)}discard this</div>`:''}</div>`}
+        ${me>=0 ? `<div class="kit-lbl" style="text-align:center">Your cards: ${pts} points</div><div class="hd">${h.map((x,i)=>`<button class="bare ${sel===i?'sel':can&&st==='main'&&pairOf(i)?'can':''}" ${can&&st==='main'&&(pairOf(i)||sel===i)?`data-ui="card" data-i="${i}"`:'disabled'}>${pc(x)}</button>`).join('')}</div>
+        ${v.down[me].c.length?`<div class="kit-lbl" style="text-align:center">Played</div><div class="hd" style="--w:36px; min-height:0">${v.down[me].c.map(x=>`<span class="pc2" style="--c:${COL[x.c]};--w:36px"><i>${D[x.k][0]}</i></span>`).join('')}</div>`:''}
+        ${can&&st==='main'?`<div class="btns"><button ${mv({t:'end'})}>End turn</button>${legal.some(m=>m.t==='stop')?`<button class="danger" ${mv({t:'stop'})}>✋ Stop</button><button class="secondary" ${mv({t:'dare'})}>🔥 Dare (+${PaperSea.bonus(h.concat(v.down[me].c))})</button>`:''}</div>`:''}` : ''}`;
+    },
+    ui:{ card(el, c){ const i = +el.dataset.i; if(sel===i) sel = -1; else if(sel<0) sel = i; else { c.send({t:'pair', a:Math.min(i,sel), b:Math.max(i,sel)}); sel = -1; } SG.sfx.tick(); return true; } },
+    botDelay:900,
+    event(ev, c){ if(ev.t==='pair'){ T.sound('reveal'); SG.cards.play({from:document.querySelector('.kit-p[data-seat="'+ev.p+'"]'), to:document.querySelector('.sea')||T.stage, html:pc(ev.a), w:80, h:113, fade:true, color:c.colors[ev.p], hold:200}); }
+      else if(ev.t==='round'){ const s = c.g.sum; T.sound('coins'); SG.cards.show({icon:'🌊', title:'Round '+s.round+' over', text:(s.why?s.why+' ':'')+s.got.map((g,i)=> c.names[i]+' +'+g).join(' · '), color:'#46D2F0', hold:1900}); }
+      else if(ev.t==='dare'){ T.sound('drum'); SG.cards.show({icon:'🔥', title:'I dare you!', text:c.names[ev.p]+' gives everyone one last turn', color:'#FF8A3D', hold:900}); } else T.sound('flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

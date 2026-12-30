@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron Rails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#5a4a2e; --st2:#120e14;}
+  .mapw{overflow:auto; border-radius:14px; border:1px solid var(--hair); background:#3E7FA3; -webkit-overflow-scrolling:touch;} .mapw svg{display:block; width:100%;} .mapw.big svg{width:210%;}
+  .mapw .rt{cursor:pointer;} .mapw text{font:700 15px 'Space Grotesk',sans-serif; paint-order:stroke; stroke:#fbf3dc; stroke-width:4px; fill:#2a2010; pointer-events:none;} .mapw .want text{fill:#B3201B;} .mapw .glow{animation:gl 1s infinite alternate;} @keyframes gl{to{opacity:.45;}}
+  @media (max-width:640px){.mapw:not(.big) text{font-size:25px;} .mapw.big text{font-size:19px;}}
+  .tc{width:var(--w,54px); height:calc(var(--w,54px)*.68); border-radius:8px; background:linear-gradient(165deg,rgba(255,255,255,.35),transparent 55%),var(--c); display:grid; place-items:center; font-size:20px; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55), 0 4px 9px rgba(0,0,0,.4); position:relative; color:var(--t,#fff);} .tc b{position:absolute; right:-6px; top:-7px; min-width:21px; padding:0 4px; font:700 13px/21px 'Space Grotesk',sans-serif; border-radius:11px; background:#0d1020; color:#fff;}
+  .cr{display:flex; gap:9px; flex-wrap:wrap; justify-content:center; margin-top:10px;} .glowc .tc{outline:2px solid #7DFFC2; outline-offset:2px;}
+  .tx{display:flex; gap:7px; flex-wrap:wrap; justify-content:center;} .tx span,.kit .tx button{font:600 12.5px 'Space Grotesk',sans-serif; padding:7px 10px; border-radius:9px; background:#F3E5C0; color:#33240c; box-shadow:0 3px 7px rgba(0,0,0,.35);} .tx .ok{background:#A9E8C3;} .tx .ko{background:#F2B5AC;} .kit .tx .on{background:#FFD25E; outline:3px solid #7DFFC2;}
+  .sheet{position:sticky; bottom:8px; z-index:4; margin-top:8px; padding:10px; border-radius:14px; background:#1b1f33; border:1px solid rgba(245,196,81,.5); box-shadow:0 10px 26px rgba(0,0,0,.6); text-align:center; font:600 14px 'Space Grotesk',sans-serif;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Rails, esc = SG.escapeHtml, COL = ['#D8453B','#2F78D0','#2F9E55','#F2C230','#EE8A2C','#9A5BC9','#F4F1EA','#2B2F3C','#9aa0ad'], ICON = ['🔴','🔵','🟢','🟡','🟠','🟣','⚪','⚫','🚂'], NM = ['red','blue','green','yellow','orange','purple','white','black','locomotives'];
+  const X = c=> (c[1]+9.9)*76, Y = c=> (44.05-c[2])*98, H = 790;
+  const LAND = [[3.2,42.4],[3.15,41.9],[2.2,41.25],[1.2,41],[.75,40.65],[0,39.95],[-.28,39.4],[.22,38.75],[-.4,38.3],[-.72,37.6],[-1.6,37.32],[-2.1,36.72],[-3,36.7],[-4.4,36.65],[-5.2,36.33],[-5.6,36],[-6.3,36.45],[-6.5,36.95],[-7.4,37.15],[-8,36.93],[-8.98,37],[-8.8,37.9],[-9.25,38.4],[-9.55,38.75],[-9.35,39.35],[-8.9,40.1],[-8.7,41.1],[-8.88,41.85],[-8.95,42.3],[-9.3,42.9],[-8.4,43.45],[-7.7,43.8],[-7,43.6],[-5.7,43.68],[-3.8,43.55],[-2.9,43.45],[-1.8,43.4],[-1.4,43.9],[-1.3,44.3],[3.4,44.3],[3.15,43.2],[3.1,42.6]].map(p=>[(p[0]+9.9)*76,(44.05-p[1])*98]);
+  const land = 'M'+LAND.map(p=>p.map(n=>n.toFixed(0)).join(' ')).join(' L')+' Z';
+  let sel = -1, keep = [], key = '', big = false;
+  const tc = (c, n, w)=> `<span class="tc" style="--c:${COL[c]};${c===6||c===3?'--t:#222;':''}${w?'--w:'+w+'px;':''}">${c===8?'<span style="filter:none">🚂</span>':'🚃'}${n>0?`<b>${n}</b>`:''}</span>`;
+  function map(v, c, can){
+    let s = ''; const me = c.viewer, mine = me>=0 && (v.tix[me].v||[]).concat(v.offer[me].v||[]) || [], want = new Set(mine.flatMap(i=>[R.TICKETS[i].a, R.TICKETS[i].b]));
+    R.ROUTES.forEach((r,i)=>{
+      const a = R.CITIES[r.a], b = R.CITIES[r.b], x1 = X(a), y1 = Y(a), x2 = X(b), y2 = Y(b), L = Math.hypot(x2-x1,y2-y1), ang = Math.atan2(y2-y1,x2-x1)*180/Math.PI, pad = 13, w = (L-2*pad)/r.n, o = v.own[i], ok = can && !v.drew && R.payable(v,i,me).length>0; let seg = '';
+      for(let k=0;k<r.n;k++) seg += o>=0 ? `<rect x="${pad+k*w+1.5}" y="-8" width="${w-3}" height="16" rx="4" fill="${c.colors[o]}" stroke="#14172a" stroke-width="2.5"/><rect x="${pad+k*w+5}" y="-5" width="${Math.max(2,w-10)}" height="4" rx="2" fill="rgba(255,255,255,.55)"/>` : `<rect x="${pad+k*w+1.5}" y="-6" width="${w-3}" height="12" rx="3" fill="${COL[r.c]}" fill-opacity="${r.c===8?.55:.95}" stroke="${sel===i?'#fff':ok?'#0c6b3c':'rgba(30,20,5,.6)'}" stroke-width="${sel===i?4:ok?3:1.4}"/>`;
+      s += `<g class="rt" ${o<0?`data-ui="route" data-i="${i}"`:''} transform="translate(${x1} ${y1}) rotate(${ang})">${o<0?`<rect x="${pad}" y="-18" width="${L-2*pad}" height="36" fill="transparent"/>`:''}${seg}</g>`; });
+    R.CITIES.forEach((p,i)=>{ const x = X(p), y = Y(p), r = x>880; s += `<g class="${want.has(i)?'want':''}"><circle cx="${x}" cy="${y}" r="${want.has(i)?11:8}" fill="${want.has(i)?'#E5392F':'#FFF8E6'}" stroke="#2a2010" stroke-width="3"/><text x="${r?x-12:x+12}" y="${y-9}" ${r?'text-anchor="end"':''}>${p[0]}</text></g>`; });
+    return `<div class="mapw ${big?'big':''}" id="mapw"><svg viewBox="0 0 1000 ${H}" role="img" aria-label="Map of the railways of Iberia"><rect width="1000" height="${H}" fill="#6FB1CF"/><path d="${land}" fill="none" stroke="#9fd0e4" stroke-width="16" stroke-linejoin="round" opacity=".6"/><path d="${land}" fill="#EAD9A8" stroke="#A88C50" stroke-width="3" stroke-linejoin="round"/><path d="M140 720 Q400 500 620 640 M330 130 Q520 200 780 160 M480 330 Q600 300 690 230" fill="none" stroke="#d6c08a" stroke-width="22" stroke-linecap="round" opacity=".6"/>${s}</svg></div>`;
+  }
+  const tick = (i, cls, at)=>{ const t = R.TICKETS[i], x = `${R.CITIES[t.a][0]} → ${R.CITIES[t.b][0]} <b>${t.v}</b>`; return at ? `<button class="${cls}" ${at}>${x}</button>` : `<span class="${cls}">${x}</span>`; };
+  const T = SG.kit({
+    R, title:'Iron <span>Rails</span>', icon:'🚂', rooms:'railRooms', defaultCount:3, countWord:'railway tycoons', together:'Everyone chooses tickets', tagline:'Lay track from Lisboa to Barcelona before someone takes your route.',
+    options:[{key:'trains', label:'Trains each', values:[20,30,38], labels:['20 (quick)','30','38 (long)'], def:30}],
+    how:'<p>Your secret <b>tickets</b> name two cities. Link them with your own track and you score the number on the ticket. If you don\'t manage, you lose it.</p><p>On your turn do one thing:<br>🃏 <b>Draw two cards</b>, from the open row or the deck. An open 🚂 locomotive counts as both.<br>🛤️ <b>Build a route</b>: pay as many cards of its colour as it has spaces. Grey routes take any one colour. 🚂 stands for any colour.<br>🎫 <b>Take tickets</b>: look at three, keep at least one.</p><p>Routes of 1, 2, 3, 4, 5 spaces score 1, 2, 4, 7, 10. When somebody has two trains or fewer, everybody gets one last turn. The longest unbroken railway earns 10 extra.</p>',
+    status:(c,i)=> c.g.score[i]+' pts · 🚃'+c.g.trains[i]+' · 🎫'+(c.g.tix[i].v||[]).length, score:(c,i)=> c.g.score[i],
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0 && v.phase==='turn' && !(v.offer[me].v||[]).length, k = c.room.gamesPlayed+':'+c.moves+':'+me; if(k!==key){ key = k; sel = -1; if(!(me>=0 && (v.offer[me].v||[]).length)) keep = []; }
+      const off = me>=0 && v.offer[me].v || [], h = me>=0 && v.hands[me].c, mv = SG.kit.mv, need = v.phase==='start' ? 2 : 1; let sheet = '';
+      if(sel>=0 && v.own[sel]<0){ const r = R.ROUTES[sel], pay = can && !v.drew ? R.payable(v, sel, me) : []; sheet = `<div class="sheet">${R.CITIES[r.a][0]} – ${R.CITIES[r.b][0]}: ${r.n} ${r.c===8?'of any one colour':NM[r.c]} · ${R.PTS[r.n]} point${R.PTS[r.n]>1?'s':''}<div class="btns">${pay.length ? pay.map(x=>{ const a = x===8?0:Math.min(h[x], r.n); return `<button ${mv({t:'claim', r:sel, c:x})}>Build with ${a?a+' '+ICON[x]:''}${a&&r.n-a?' + ':''}${r.n-a?(r.n-a)+' 🚂':''}</button>`; }).join('') : `<span class="kit-dim">${!can?'Not your turn yet':v.drew?'You are drawing cards this turn':v.trains[me]<r.n?'Not enough trains left':'You don\'t have the cards yet'}</span>`}<button class="secondary" data-ui="close">Close</button></div></div>`; }
+      const msg = c.over ? '' : off.length ? `Keep at least ${need} ticket${need>1?'s':''}` : v.phase==='start' ? 'Waiting for the others to choose tickets…' : can ? (v.drew ? 'Take one more card' : 'Draw cards, build a route, or take tickets') : esc(c.names[v.t])+' is planning…';
+      return `<div class="kit-msg">${msg} ${v.final>0&&!c.over?'<span class="kit-dim">Last turns!</span>':''}</div>
+        ${off.length ? `<div class="tx">${off.map(i=> tick(i, keep.includes(i)?'on':'', `data-ui="tk" data-i="${i}"`)).join('')}</div><div class="btns" style="margin-bottom:10px"><button data-ui="keep" ${keep.length>=Math.min(need,off.length)?'':'disabled'}>Keep ${keep.length||''}</button></div>` : ''}
+        ${map(v, c, can)}${sheet}
+        <div class="btns"><button class="secondary" data-ui="big">${big?'🔎 Smaller map':'🔎 Bigger map'}</button>${can&&!v.drew?`<button class="secondary" ${v.tleft?mv({t:'tix'}):'disabled'}>🎫 Take tickets</button>`:''}</div>
+        ${v.phase==='turn' && !c.over ? `<div class="cr ${can?'glowc':''}">${v.face.map((x,i)=>`<button class="bare" ${can&&!(v.drew&&x===8)?mv({t:'face',i}):'disabled style="opacity:.7"'} aria-label="Take ${NM[x]}">${tc(x)}</button>`).join('')}<button class="bare" ${can&&R.cards(v)?mv({t:'deck'}):'disabled style="opacity:.7"'} aria-label="Draw from the deck"><span class="tc" style="--c:#26304f">❓</span></button></div>` : ''}
+        ${h ? `<div class="kit-lbl" style="text-align:center">Your cards</div><div class="cr" style="margin-top:0">${h.map((n,i)=> n?tc(i,n):'').join('')||'<span class="kit-dim">none</span>'}</div>` : ''}
+        ${c.over ? c.names.slice(0,c.n).map((nm,p)=>{ const s = c.g.sum[p]; return `<div class="kit-lbl">${esc(nm)}: routes ${s.route}, tickets ${s.tix}, longest line ${s.len}${s.bonus?' (+10)':''}</div><div class="tx" style="justify-content:flex-start">${c.g.tix[p].v.map(i=> tick(i, R.linked(c.g,p,R.TICKETS[i].a,R.TICKETS[i].b)?'ok':'ko')).join('')}</div>`; }).join('')
+          : me>=0 && v.tix[me].v.length ? `<div class="kit-lbl" style="text-align:center">Your tickets</div><div class="tx">${v.tix[me].v.map(i=> tick(i, R.linked(v,me,R.TICKETS[i].a,R.TICKETS[i].b)?'ok':'')).join('')}</div>` : ''}`;
+    },
+    ui:{ route(el){ sel = +el.dataset.i; SG.sfx.tick(); return true; }, close(){ sel = -1; return true; }, big(){ big = !big; return true; }, tk(el){ const i = +el.dataset.i; keep = keep.includes(i)?keep.filter(x=>x!==i):keep.concat(i); return true; }, keep(el, c){ const k = keep; keep = []; c.send({t:'keep', p:c.viewer, k}); } },
+    botDelay:1000,
+    event(ev, c){ if(ev.t==='claim'){ T.sound('slam'); const r = R.ROUTES[ev.r]; SG.cards.show({icon:'🛤️', title:R.CITIES[r.a][0]+' – '+R.CITIES[r.b][0], text:c.names[ev.p]+' +'+R.PTS[r.n], color:c.colors[ev.p], hold:350}); } else if(ev.t==='final'){ T.sound('drum'); } else T.sound('flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Bites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#7a2b1c; --st2:#160a18;}
+  .fc{width:var(--w,74px); height:calc(var(--w,74px)*1.38); border-radius:11px; background:linear-gradient(170deg,var(--a),var(--b)); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:6px 3px 5px; color:#241105; box-shadow:inset 0 0 0 2px rgba(255,255,255,.65), 0 6px 12px rgba(0,0,0,.4); text-align:center; position:relative; line-height:1.1;}
+  .fc i{font-style:normal; font-size:calc(var(--w,74px)*.46); line-height:1;} .fc b{font:700 11.5px 'Space Grotesk',sans-serif;} .fc small{font:600 9.5px Inter,sans-serif; opacity:.8;} .fc .n{position:absolute; top:-6px; right:-5px; background:#241105; color:#fff; font:700 11px/19px 'Space Grotesk',sans-serif; min-width:19px; border-radius:10px;}
+  .hand{display:flex; flex-wrap:wrap; justify-content:center; gap:8px;} .hand button.sel .fc{outline:3px solid #FFE08A; outline-offset:2px; transform:translateY(-6px);} .hand button.sel2 .fc{outline:3px solid #7DFFC2; outline-offset:2px; transform:translateY(-6px);}
+  .plate{display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-height:62px; padding:9px 10px; border-radius:14px; background:rgba(0,0,0,.28); border-left:4px solid var(--c); margin-top:7px;} .plate .fc{--w:42px; padding:4px 1px;} .plate .fc small,.plate .fc b{display:none;} .plate .fc{justify-content:center;} .plate .who{width:70px; font:600 12px 'Space Grotesk',sans-serif; overflow:hidden; text-overflow:ellipsis;} .plate .who small{display:block; color:#D9C9C2;}
+  .plate .new{animation:sgc-land .5s;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, D = {fry:['🍤','Fritter','2 = 5','#C9A6F2','#A67FDB'], ramen:['🍜','Ramen','3 = 10','#A8D86B','#7DB13F'], bun:['🥟','Dumpling','1 3 6 10 15','#8EC5F0','#5F9BD0'],
+    n1:['🍥','1 roll','most: 6 / 3','#F49A8C','#DC6A5A'], n2:['🍥','2 rolls','most: 6 / 3','#F49A8C','#DC6A5A'], n3:['🍥','3 rolls','most: 6 / 3','#F49A8C','#DC6A5A'],
+    k1:['🍢','Skewer','1 point','#FFD767','#F0B02E'], k2:['🍢','Skewer','2 points','#FFD767','#F0B02E'], k3:['🍢','Skewer','3 points','#FFD767','#F0B02E'],
+    ice:['🍦','Ice cream','at the end','#FBC1DA','#EC8DB6'], chili:['🌶️','Chili','next skewer ×3','#FFC25E','#F0903A'], tongs:['🥢','Chopsticks','take 2 later','#8FE0D3','#54B8A8']};
+  const fc = (k, n, cls)=>{ const d = D[k.slice(0, k[0]==='k'||k[0]==='n' ? 2 : 9)], v = k[0]==='k' ? +k[1]*(k[2]?3:1) : 0; return `<span class="fc ${cls||''}" style="--a:${d[3]};--b:${d[4]}"><i>${d[0]}${k[2]==='*'?'<span style="font-size:.5em">🌶️</span>':''}</i><b>${d[1]}</b><small>${d[2]}</small>${n>1 ? `<span class="n">×${n}</span>` : v ? `<span class="n">${v}</span>` : k[0]==='n' ? `<span class="n">${k[1]}</span>` : ''}</span>`; };
+  let sel = [], key = '';
+  const group = a=>{ const m = {}; a.forEach(k=> m[k] = (m[k]||0)+1); return Object.entries(m).map(([k,n])=> k[0]==='k'||k[0]==='n' ? fc(k,1).repeat(n) : fc(k,n)).join(''); };
+  const T = SG.kit({
+    R:NightBites, title:'Night <span>Bites</span>', icon:'🍜', rooms:'biteRooms', defaultCount:4, together:'Everyone picks',
+    tagline:'Pick a dish, pass the rest. The best plate on the night market wins.',
+    how:'<p>Everyone secretly picks one card from their hand, all cards are shown, and the hands move on to the next player. When the cards run out the round is scored. Three rounds.</p><p>🍤 <b>Fritters</b>: 5 points for every two.<br>🍜 <b>Ramen</b>: 10 points for every three.<br>🥟 <b>Dumplings</b>: 1, 3, 6, 10, 15 points for one to five.<br>🍥 <b>Rolls</b>: most rolls 6 points, second most 3.<br>🍢 <b>Skewers</b>: 1, 2 or 3 points. 🌶️ <b>Chili</b> first makes your next skewer worth three times as much.<br>🥢 <b>Chopsticks</b>: in a later turn, take two cards and put the chopsticks back into the hand.<br>🍦 <b>Ice cream</b>: after round three, most gets 6 points, fewest loses 6 (no loss with two players).</p>',
+    status:(c,i)=> c.g.score[i]+' pts · 🍦'+(c.g.ices[i]+(c.over?0:c.g.plate[i].c.filter(k=>k==='ice').length))+(c.g.sel[i]?' ✓':''), score:(c,i)=> c.g.score[i],
+    draw(c){
+      const v = c.view, me = c.viewer, h = me>=0 && v.hands[me].c || [], can = c.act>=0, k = c.moves+':'+me+':'+v.round; if(k.split(':')[1]!==key.split(':')[1] || h.length!==+key.split('|')[1]){ sel = []; } key = k+'|'+h.length;
+      const tongs = me>=0 && NightBites.hasTongs(v, me) && h.length>1, picked = me>=0 && v.sel[me];
+      return `<div class="kit-msg">Round ${v.round} of 3 <span class="kit-dim">${c.over ? '' : picked ? 'Waiting for the others…' : tongs ? 'You have chopsticks: pick one card, or two' : 'Pick one card to keep'}</span></div>
+        ${c.over ? '' : `<div class="hand">${h.map((x,i)=> `<button class="bare ${picked ? (picked.i===i?'sel':picked.j===i?'sel2':'') : sel[0]===i?'sel':sel[1]===i?'sel2':''}" ${can?`data-ui="pick" data-i="${i}"`:'disabled'} aria-label="${D[x][1]}">${fc(x)}</button>`).join('')}</div>
+        <div class="btns"><button data-ui="go" ${can && sel.length ? '' : 'disabled'}>${sel.length>1 ? 'Keep both' : 'Keep this'}</button></div>`}
+        <div class="kit-lbl">On the plates</div>${SGLogic.range(c.n).map(i=>`<div class="plate" style="--c:${c.colors[i]}"><div class="who">${i===me?'You':esc(c.names[i])}<small>${NightBites.solo(v.plate[i].c)} pts · 🍥${NightBites.noodles(v.plate[i].c)}</small></div>${group(v.plate[i].c)}</div>`).join('')}`;
+    },
+    ui:{ pick(el, c){ const i = +el.dataset.i, two = NightBites.hasTongs(c.view, c.viewer); if(sel.includes(i)) sel = sel.filter(x=>x!==i); else if(two && sel.length===1) sel.push(i); else sel = [i]; SG.sfx.tick(); return true; },
+         go(el, c){ if(sel.length) { const m = {t:'pick', p:c.act, i:sel[0], j:sel.length>1?sel[1]:-1}; sel = []; c.send(m); } } },
+    event(ev, c){ if(ev.t==='round'){ const s = c.g.sum; T.sound('coins'); SG.cards.show({icon:'🏮', title:'Round '+s.round+' over', text:s.got.map((g,i)=> c.names[i]+' +'+g).join(' · '), color:'#F5B342', hold:1600}); } else T.sound('flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

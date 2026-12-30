@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caravan Duel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#8a4a1f; --st2:#1d0d1a;}
+  .gc{width:var(--w,64px); height:calc(var(--w,64px)*1.4); border-radius:11px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#1d1208; background:radial-gradient(circle at 50% 32%, #fff8, transparent 60%), linear-gradient(170deg,var(--a),var(--b)); box-shadow:inset 0 0 0 2px rgba(255,255,255,.6), 0 6px 12px rgba(0,0,0,.4); font:700 11.5px 'Space Grotesk',sans-serif;} .gc i{font-style:normal; font-size:calc(var(--w,64px)*.5); line-height:1;}
+  .sel .gc{outline:3px solid #7DFFC2; outline-offset:2px; transform:translateY(-6px);}
+  .mk{display:flex; gap:8px; justify-content:center; padding:12px 6px; border-radius:16px; background:rgba(0,0,0,.25);} .hd{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; min-height:88px;}
+  .tk{display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:10px 0;} .tk div{border-radius:10px; background:rgba(0,0,0,.28); text-align:center; padding:5px 2px; font:700 13px 'Space Grotesk',sans-serif; border-bottom:3px solid var(--b);} .tk i{font-style:normal; font-size:17px; display:block;} .tk small{display:block; font-weight:500; font-size:10.5px; color:#E5D3C8;} .tk .x{opacity:.35;}
+  .foe{display:flex; justify-content:space-between; font:600 13px 'Space Grotesk',sans-serif; padding:8px 10px; border-radius:12px; background:rgba(0,0,0,.25); margin-bottom:10px;}
+  @media (max-width:640px){.gc{--w:58px;} .hd .gc{--w:46px;} }
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const esc = SG.escapeHtml, D = [['💎','Diamond','#C9F2FF','#5FB7DD'],['👑','Gold','#FFE89A','#E3AA24'],['🥈','Silver','#F1F3F8','#A9B1C4'],['🧣','Silk','#E4B8F2','#B06FCB'],['🌿','Spice','#C4E88F','#7DAE3C'],['👜','Leather','#E8B98C','#B0713A'],['🐪','Camel','#FFE3B0','#D9A860']];
+  const gc = g=> `<span class="gc" style="--a:${D[g][2]};--b:${D[g][3]}"><i>${D[g][0]}</i>${D[g][1]}</span>`;
+  let ms = [], hs = [], cam = 0, key = '';
+  const clear = ()=>{ ms = []; hs = []; cam = 0; };
+  const T = SG.kit({
+    R:Caravan, title:'Caravan <span>Duel</span>', icon:'🐪', rooms:'caravanRooms', defaultCount:2, countWord:'traders', tagline:'Trade, hoard, sell first. Two merchants, one market.',
+    options:[{key:'need', label:'Match', values:[1,2], labels:['One round','Best of three'], def:2}],
+    how:'<p>On your turn do <b>one</b> thing:</p><p><b>Take</b> one card from the market. <b>Take all camels</b>. <b>Swap</b> two or more market cards for cards from your hand and/or camels. Or <b>sell</b> any number of one kind of goods. You can hold at most 7 goods (camels don\'t count).</p><p>Selling takes the top coins of that kind. The first ones are worth the most, so sell early. But selling 3, 4 or 5 at once earns a growing secret bonus, so wait a little. Diamonds, gold and silver need at least two cards.</p><p>The round ends when three kinds of coins are gone or the deck is empty. The bigger herd earns 5. The richer trader gets a seal of honour.</p>',
+    status:(c,i)=> '🏅'.repeat(c.g.seals[i])+' '+c.g.money[i]+(c.g.nb[i]?' +'+c.g.nb[i]+'🎁':'')+' · 🐪'+c.g.herd[i], score:(c,i)=> c.g.seals[i],
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, h = me>=0 && v.hands[me].c || [], k = c.moves+':'+me; if(k!==key){ key = k; clear(); }
+      const cnt = hs.length, herd = me>=0 ? v.herd[me] : 0;
+      let act = '';
+      if(can){
+        const kinds = [...new Set(hs.map(i=>h[i]))], swap = {t:'swap', m:ms, h:hs.map(i=>h[i]), c:Math.max(0, ms.length-hs.length)};
+        if(ms.length===1 && !cnt) act = `<button ${SG.kit.mv({t:'take', i:ms[0]})} ${h.length>=7?'disabled':''}>Take ${D[v.market[ms[0]]][1].toLowerCase()}</button>` + (h.length>=7?'<span class="kit-dim">Your hand is full (7)</span>':'');
+        else if(ms.length>1) act = Caravan.isLegal(v, swap, me) ? `<button ${SG.kit.mv(swap)}>Swap ${ms.length} cards${swap.c ? ` (paying ${swap.c} 🐪)` : ''}</button>` : `<span class="kit-dim">${ms.length<cnt ? 'Pick more market cards' : 'To swap, also pick '+(ms.length-cnt)+' card'+(ms.length-cnt>1?'s':'')+' from your hand (not the same goods, 7 cards at most)'}</span>`;
+        else if(ms.length===1) act = '<span class="kit-dim">A swap needs at least two cards on each side</span>';
+        else if(cnt && kinds.length===1) act = cnt>=Caravan.minSell(kinds[0]) ? `<button ${SG.kit.mv({t:'sell', g:kinds[0], n:cnt})}>Sell ${cnt} for ${v.tok[kinds[0]].v.slice(0,cnt).reduce((a,b)=>a+b,0)}${cnt>2?' + bonus':''}</button>` : '<span class="kit-dim">Diamonds, gold and silver are sold in twos or more</span>';
+        else if(cnt) act = '<span class="kit-dim">Sell one kind at a time, or pick market cards to swap</span>';
+        else act = '<span class="kit-dim">Tap market cards to take or swap, or your own cards to sell</span>';
+        if(ms.length || cnt) act += '<button class="secondary" data-ui="clear">Clear</button>';
+      }
+      const foe = me>=0 ? 1-me : 1, fh = v.hands[foe], fn = fh.c ? fh.c.length : fh.n;
+      return `<div class="foe"><span>${esc(c.names[foe])}</span><span>🂠 ${fn} in hand · 🐪 ${v.herd[foe]}</span></div>
+        <div class="mk">${v.market.map((g,i)=> g===6 ? `<button class="bare" ${can?SG.kit.mv({t:'camels'}):'disabled'} aria-label="Take all camels">${gc(6)}</button>` : `<button class="bare ${ms.includes(i)?'sel':''}" ${can?`data-ui="mk" data-i="${i}"`:'disabled'}>${gc(g)}</button>`).join('')}</div>
+        <div class="kit-dim" style="text-align:center; margin-top:6px">Round ${v.round} · ${v.left} cards left in the deck · tapping a camel takes them all</div>
+        <div class="tk">${v.tok.map((t,g)=>`<div class="${t.v.length?'':'x'}" style="--b:${D[g][3]}"><i>${D[g][0]}</i>${t.v[0]||'–'}<small>${t.v.slice(1,4).join(' ')||(t.v.length?'last':'gone')}${t.v.length>4?'…':''}</small></div>`).join('')}</div>
+        ${me>=0 ? `<div class="kit-lbl" style="text-align:center">Your goods ${h.length}/7 · herd 🐪 ${herd}</div><div class="hd">${h.map((g,i)=>`<button class="bare ${hs.includes(i)?'sel':''}" ${can?`data-ui="hd" data-i="${i}"`:'disabled'}>${gc(g)}</button>`).join('')}</div><div class="btns" style="min-height:44px">${act}</div>` : ''}`;
+    },
+    ui:{ mk(el){ const i = +el.dataset.i; ms = ms.includes(i) ? ms.filter(x=>x!==i) : ms.concat(i); SG.sfx.tick(); return true; }, hd(el){ const i = +el.dataset.i; hs = hs.includes(i) ? hs.filter(x=>x!==i) : hs.concat(i); SG.sfx.tick(); return true; }, clear(){ clear(); return true; } },
+    event(ev, c){ const seat = document.querySelector('.kit-p[data-seat="'+(ev.p===undefined?ev.w:ev.p)+'"]');
+      if(ev.t==='sell'){ T.sound('coins'); SG.cards.tokens({from:document.querySelector('.tk'), to:seat, html:'<span style="font-size:26px">🪙</span>', n:ev.n, color:'#F5B342'}); }
+      else if(ev.t==='round'){ const s = c.g.sum; T.sound('good'); SG.cards.show({icon:'🏅', title:c.names[ev.w]+' earns a seal', text:s.tot[0]+' to '+s.tot[1]+(s.camel>=0?' (herd bonus: '+c.names[s.camel]+')':''), color:'#F5B342', hold:1500}); }
+      else { T.sound('flip'); ev.g.slice(0,5).forEach((g,i)=> SG.cards.fly({from:document.querySelector('.mk'), to:seat, html:gc(g), w:60, h:84, fade:true, delay:i*80})); } }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>
