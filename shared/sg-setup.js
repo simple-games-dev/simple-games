@@ -17,6 +17,7 @@
        counts: [2,4],                        // player counts offered
        colors: colorizer.defaults,           // default colour per seat
        bots: true,                           // offer computer opponents
+       botLevels: [[null,'Humans'],['easy','Easy'],…],   // optional: this game's own levels (default SG.bots.levels)
        timer: true,                          // offer the per-turn timer (false for games with their own clock)
        options: [{key:'size', label:'Board size', choices:[[7,'7×7'],[9,'9×9']], def:9}],
        extra(el, st){ … },                   // optional: game-specific controls (st = remembered choices)
@@ -112,7 +113,7 @@
         (counts.length>1 ? `<div class="su-block"><p class="su-label">Players</p><div class="su-seg" data-seg="n">${
           counts.map(n=>`<button type="button" class="${n===st.n?'on':''}" data-n="${n}">${n}</button>`).join('')}</div></div>` : '') +
         (o.bots ? `<div class="su-block"><p class="su-label">Opponents</p><div class="su-seg" data-seg="bot">${
-          SG.bots.levels.map(([v,l])=>`<button type="button" class="${(v||null)===(st.bot||null)?'on':''}" data-bot="${v||''}" title="${v ? 'Computer opponents: ' + l : 'Everyone is a person on this device'}">${v ? l : 'People'}</button>`).join('')}</div></div>` : '') +
+          (o.botLevels || SG.bots.levels).map(([v,l])=>`<button type="button" class="${(v||null)===(st.bot||null)?'on':''}" data-bot="${v||''}" title="${v ? 'Computer opponents: ' + l : 'Everyone is a person on this device'}">${v ? l : 'People'}</button>`).join('')}</div></div>` : '') +
         `<div class="su-block"><p class="su-label">Nicknames <span>(tap a name to change it${o.fixedColors ? '' : ', a dot for the colour'})</span></p><div class="su-seats"></div></div>` +
         (o.options || []).map(op=> `<div class="su-block"><p class="su-label">${esc(op.label)}</p><div class="su-seg${choicesOf(op).length>4 ? ' many' : ''}" data-opt="${esc(op.key)}">${
           choicesOf(op).map(([v,l])=> `<button type="button" class="${st.opts[op.key]===v?'on':''}" data-v="${esc(JSON.stringify(v))}">${esc(l)}</button>`).join('')}</div></div>`).join('') +
