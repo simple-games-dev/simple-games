@@ -1,0 +1,16 @@
+/* Overgrowth — only what this game adds to shared/sg.css and sg-kit.js */
+.og .board-col{flex:1 1 620px; max-width:720px;} .og .wrap{max-width:1080px;}
+.og .kit-stage{padding:10px; background:radial-gradient(90% 60% at 50% 42%,#2b8f97,#17556b 55%,#0c2c44); overflow:hidden;}
+.og .kit-p{background:rgba(4,20,32,.6);} .og .bar{display:flex; gap:6px; flex-wrap:wrap; font:700 13px 'Space Grotesk',sans-serif;} .og .bar>span{background:rgba(4,20,32,.66); border-radius:10px; padding:7px 10px; white-space:nowrap;} .og .bar b{font-size:16px;} .og .bar .bad{color:#ffb09a;}
+.og .tr{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;} .og .kit .tr button{font:600 12px 'Space Grotesk',sans-serif; padding:5px 9px; min-height:30px; border-radius:99px; background:#5a1f3d; color:#ffd7e6; box-shadow:none;} .og .kit .tr button.tl{background:#17503a; color:#c9ffe0;}
+.og .map{display:block; width:100%; max-height:66vh; touch-action:manipulation;} .og .hex{outline:none;} .og .hex.can{cursor:pointer;} .og .hex.can .edge{stroke:#fff3a8; stroke-width:2.6; stroke-dasharray:5 4; animation:ogd 1s linear infinite;} @keyframes ogd{to{stroke-dashoffset:-9;}} .og .hex:focus-visible .edge{stroke:#fff; stroke-width:4;}
+.og .leafs{transform-box:fill-box; transform-origin:50% 60%; animation:ogs 4s ease-in-out infinite;} @keyframes ogs{50%{transform:rotate(1.6deg) scale(1.02);}}
+.og .heart{transform-box:fill-box; transform-origin:center; animation:ogh 1.3s ease-in-out infinite;} @keyframes ogh{0%,60%,100%{transform:scale(1);} 20%{transform:scale(1.16);}}
+.og .bud{transform-box:fill-box; transform-origin:center; animation:ogb 1.5s ease-in-out infinite;} @keyframes ogb{50%{transform:scale(1.22); opacity:.7;}}
+.og .pop{transform-box:fill-box; transform-origin:center; animation:ogp .55s cubic-bezier(.3,1.7,.5,1) both;} @keyframes ogp{from{transform:scale(.3);}}
+.og .pawn{transition:transform .35s cubic-bezier(.3,1.3,.5,1);}
+.og .acts{display:flex; gap:7px; flex-wrap:wrap; justify-content:center;} .og .acts button{min-height:44px; padding:9px 13px;} .og .acts .on{outline:3px solid #fff3a8;} .og .kit-msg{text-shadow:0 1px 5px #04202c; margin:6px 0;}
+.og .pane{background:rgba(4,20,32,.78); border-radius:14px; padding:14px; margin-top:8px;} .og .pane h3{margin:0 0 6px; font:700 20px/1.2 'Space Grotesk',sans-serif;} .og .pane p{margin:0 0 12px; color:#d3e6ea; font-size:14.5px; line-height:1.5;}
+.og .opts{display:grid; gap:9px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));} .og .kit button.opt{display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; white-space:normal; padding:12px; border-radius:13px; background:rgba(40,100,110,.5); border:1.5px solid var(--k,rgba(255,255,255,.25)); color:#fff; font:500 13px/1.4 Inter,sans-serif; letter-spacing:0;} .og .opt:disabled{opacity:.45;} .og .opt b{font:700 16px 'Space Grotesk',sans-serif; color:var(--k,#fff3a8);} .og .opt .face{width:84px;}
+@media (max-width:640px){.og .kit-stage{padding:7px;} .og .opts{grid-template-columns:1fr 1fr;} .og .bar>span{padding:5px 8px; font-size:12px;} .og .solo .kit-pl{display:none;}}
+@media (prefers-reduced-motion:reduce){.og .map *{animation:none !important; transition:none !important;}}
