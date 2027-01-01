@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simple Games — board games, zero setup</title>
-<meta name="description" content="Twelve hand-built board and party games you can play in the browser with friends. No install, invite-only.">
+<meta name="description" content="Forty hand-built board and party games you can play in the browser with friends. No install, invite-only.">
 <meta name="theme-color" content="#06080F">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080F'/%3E%3Cpath d='M16 5l9 5.2v10.6L16 26l-9-5.2V10.2z' fill='none' stroke='%23F5B342' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='15.5' r='3' fill='%23F5B342'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>/* which menu: small squares (default) or the big cards. Set before anything is drawn, so nothing jumps. */
+(function(){ var m; try{ m = localStorage.getItem('sg_menu'); }catch(e){} if(m!=='cards') document.documentElement.classList.add('menu-grid'); })();</script>
 <style>
   :root{
     --bg:#06080F; --ink:#ECEAF4; --dim:#9AA3BD; --mute:#69738F;
@@ -188,6 +190,39 @@
   .game .modes{font:500 12px 'Inter',sans-serif; color:var(--mute); display:flex; gap:12px;}
   .game .modes b{color:var(--mint); font-weight:600;} .game .modes i{color:var(--mute); font-style:normal;} .game .modes{flex-wrap:wrap;}
 
+  /* ---------- the menu switch, and the menu as a grid of small squares ---------- */
+  .menu-switch{display:inline-flex; align-items:center; gap:9px; padding:7px 10px; border:none; border-radius:99px; background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap;
+    font:600 13px 'Space Grotesk',sans-serif; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
+  .menu-switch i{position:relative; flex:0 0 40px; width:40px; height:24px; border-radius:99px; background:rgba(255,255,255,.14); border:1px solid var(--hair); transition:background .2s;}
+  .menu-switch i::after{content:""; position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .2s var(--ease);}
+  .menu-switch[aria-checked="true"] i{background:linear-gradient(180deg,#FFC864,#F2A93A);}
+  .menu-switch[aria-checked="true"] i::after{transform:translateX(16px);}
+  .menu-switch:focus-visible{outline:2px solid #fff; outline-offset:2px;}
+
+  /* Only styles: both menus are the same cards, so a new game shows up in both by itself. */
+  #games{scroll-margin-top:10px;}
+  .menu-grid .hero{padding:26px 0 0;}
+  .menu-grid .hero > :not(h1),.menu-grid .marquee,.menu-grid #games .sec-head{display:none;}
+  .menu-grid .hero h1{font-size:clamp(24px,5vw,40px); line-height:1.1; letter-spacing:-.03em; margin:0 auto; max-width:none;}
+  .menu-grid .hero h1 br{display:none;}
+  .menu-grid #games{padding-top:18px;}
+  .menu-grid .toolbar{margin-bottom:16px;}
+  .menu-grid .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:14px; perspective:none;}
+  .menu-grid .game,.menu-grid.js .game.rv{opacity:1; transform:none; background:none; border:none; box-shadow:none; border-radius:16px; overflow:visible; -webkit-backdrop-filter:none; backdrop-filter:none; transition:none;}
+  .menu-grid .game::before,.menu-grid .game::after,.menu-grid .art::after{display:none;}
+  .menu-grid .art{aspect-ratio:1; border-radius:16px; border:1px solid rgba(255,255,255,.14); box-shadow:0 8px 18px -10px #000; transition:transform .2s var(--ease), border-color .2s;}
+  .menu-grid .art .meta{left:5px; right:auto; top:5px;}
+  .menu-grid .art .pill:not(.new){display:none;}
+  .menu-grid .art .pill.new{font-size:8.5px; padding:2px 6px; letter-spacing:.08em; box-shadow:none;}
+  .menu-grid .game .body{display:block; padding:6px 0 0; margin:0;}
+  .menu-grid .game .body > :not(h2){display:none;}
+  .menu-grid .game h2{font-size:13px; font-weight:600; line-height:1.2; letter-spacing:-.01em; text-align:center;}
+  .menu-grid .game:active .art{transform:scale(.94);}
+  @media (hover:hover){ .menu-grid .game:hover .art{transform:translateY(-3px); border-color:rgba(245,179,66,.8);} }
+
+  /* after a pinch zoom on a phone (see shared/sg-fx.js): drop the layers that are expensive to redraw */
+  .sg-lite .orb,.sg-lite .noise,.sg-lite .spot{display:none;}
+
   /* ---------- how it works ---------- */
   .steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; position:relative;}
   .step{position:relative; padding:28px 26px 30px; border-radius:22px; background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)), var(--glass); border:1px solid var(--hair);
@@ -239,7 +274,14 @@
   }
   @media (max-width:640px){
     .nav-links a:not(.gh){display:none;}
+    .nav-links a.gh{font-size:0; gap:0; padding:9px;}   /* just the icon: the menu switch needs the room */
     .grid{grid-template-columns:1fr;}
+    .menu-grid .wrap{padding:0 14px;}
+    .menu-grid .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:12px 9px;}
+    .menu-grid .game h2{font-size:11.5px;}
+    .menu-grid .chips{flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none;}
+    .menu-grid .chips::-webkit-scrollbar{display:none;} .menu-grid .chip{flex:0 0 auto; padding:8px 13px;}
+    .menu-grid .count{display:none;}
     .feats{grid-template-columns:1fr;}
     .pc{opacity:.5 !important;}
     .p-die{left:3%; top:auto; bottom:3%;} .p-gem{right:-2%; top:6%;} .p-hex{left:auto; right:30%; bottom:0;} .p-ghost{right:3%; bottom:3%;}
@@ -266,6 +308,7 @@
     <a href="#games">Games</a>
     <a href="#how">How it works</a>
     <a href="#why">Why it's nice</a>
+    <button type="button" class="menu-switch" id="menuSwitch" role="switch" aria-checked="true" title="Small squares or big cards">Grid menu<i></i></button>
     <a class="gh" href="https://github.com/simple-games-dev" target="_blank" rel="noopener">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
       GitHub
@@ -310,8 +353,8 @@
     </div>
 
     <span class="eyebrow rv"><i></i>Free · Browser · Multiplayer</span>
-    <h1 class="rv" style="--d:.08s">Game night,<br><em>zero setup.</em></h1>
-    <p class="lead rv" style="--d:.16s">Twelve hand-built board and party games. Pick one, share a room code, and play with friends — across the table or across the world.</p>
+    <h1 class="rv" style="--d:.08s">Game night, <br><em>zero setup.</em></h1>
+    <p class="lead rv" style="--d:.16s">Forty hand-built board and party games. Pick one, share a room code, and play with friends — across the table or across the world.</p>
     <div class="cta rv" style="--d:.24s">
       <a class="btn primary" href="#games">Pick a game
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a>
@@ -323,8 +366,8 @@
 
 <nav class="marquee" aria-label="Jump to a game">
   <div class="track">
-    <a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/brink/">Brink</a><a href="games/supernova/">Supernova</a><a href="games/heist/">Honor Among Thieves</a><a href="games/liars-cove/">Liar's Cove</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a>
-    <a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/brink/" aria-hidden="true" tabindex="-1">Brink</a><a href="games/supernova/" aria-hidden="true" tabindex="-1">Supernova</a><a href="games/heist/" aria-hidden="true" tabindex="-1">Honor Among Thieves</a><a href="games/liars-cove/" aria-hidden="true" tabindex="-1">Liar's Cove</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a>
+    <a href="games/dawnrail/">Dawnrail</a><a href="games/overgrowth/">Overgrowth</a><a href="games/barrowlight/">Barrowlight</a><a href="games/ninthbell/">The Ninth Bell</a><a href="games/seedbearers/">The Seedbearers</a><a href="games/saltcrown/">Saltcrown</a><a href="games/tidepool/">Tidepool</a><a href="games/livewire/">Live Wire</a><a href="games/embers/">Embers</a><a href="games/brink/">Brink</a><a href="games/supernova/">Supernova</a><a href="games/heist/">Honor Among Thieves</a><a href="games/liars-cove/">Liar's Cove</a><a href="games/merchants/">Gem Merchants</a><a href="games/ascent/">Ascent</a><a href="games/hedgerow/">Hedgerow</a><a href="games/ghosts/">Ghosts</a><a href="games/colonist/">Colonist</a><a href="games/chess/">Tempo Chess</a><a href="games/croc/">Snappy Croc</a><a href="games/twins/">Twin Spotter</a><a href="games/spook/">Spook Snatch</a><a href="games/threefold/">Threefold</a><a href="games/hush/">Hush</a><a href="games/nightbites/">Night Bites</a><a href="games/caravan/">Caravan Duel</a><a href="games/papersea/">Paper Sea</a><a href="games/alley/">Back Alley</a><a href="games/tilerummy/">Tile Rummy</a><a href="games/wordsmith/">Wordsmith</a><a href="games/shove/">Shove</a><a href="games/unseen/">Unseen Walls</a><a href="games/rails/">Iron Rails</a><a href="games/terraces/">Terraces</a><a href="games/wildlands/">Wildlands</a><a href="games/manor/">Manor Mystery</a><a href="games/wirecrew/">Wire Crew</a><a href="games/oddoodler/">Odd Doodler</a><a href="games/doodlechain/">Doodle Chain</a><a href="games/dontsay/">Don't Say It</a>
+    <a href="games/dawnrail/" aria-hidden="true" tabindex="-1">Dawnrail</a><a href="games/overgrowth/" aria-hidden="true" tabindex="-1">Overgrowth</a><a href="games/barrowlight/" aria-hidden="true" tabindex="-1">Barrowlight</a><a href="games/ninthbell/" aria-hidden="true" tabindex="-1">The Ninth Bell</a><a href="games/seedbearers/" aria-hidden="true" tabindex="-1">The Seedbearers</a><a href="games/saltcrown/" aria-hidden="true" tabindex="-1">Saltcrown</a><a href="games/tidepool/" aria-hidden="true" tabindex="-1">Tidepool</a><a href="games/livewire/" aria-hidden="true" tabindex="-1">Live Wire</a><a href="games/embers/" aria-hidden="true" tabindex="-1">Embers</a><a href="games/brink/" aria-hidden="true" tabindex="-1">Brink</a><a href="games/supernova/" aria-hidden="true" tabindex="-1">Supernova</a><a href="games/heist/" aria-hidden="true" tabindex="-1">Honor Among Thieves</a><a href="games/liars-cove/" aria-hidden="true" tabindex="-1">Liar's Cove</a><a href="games/merchants/" aria-hidden="true" tabindex="-1">Gem Merchants</a><a href="games/ascent/" aria-hidden="true" tabindex="-1">Ascent</a><a href="games/hedgerow/" aria-hidden="true" tabindex="-1">Hedgerow</a><a href="games/ghosts/" aria-hidden="true" tabindex="-1">Ghosts</a><a href="games/colonist/" aria-hidden="true" tabindex="-1">Colonist</a><a href="games/chess/" aria-hidden="true" tabindex="-1">Tempo Chess</a><a href="games/croc/" aria-hidden="true" tabindex="-1">Snappy Croc</a><a href="games/twins/" aria-hidden="true" tabindex="-1">Twin Spotter</a><a href="games/spook/" aria-hidden="true" tabindex="-1">Spook Snatch</a><a href="games/threefold/" aria-hidden="true" tabindex="-1">Threefold</a><a href="games/hush/" aria-hidden="true" tabindex="-1">Hush</a><a href="games/nightbites/" aria-hidden="true" tabindex="-1">Night Bites</a><a href="games/caravan/" aria-hidden="true" tabindex="-1">Caravan Duel</a><a href="games/papersea/" aria-hidden="true" tabindex="-1">Paper Sea</a><a href="games/alley/" aria-hidden="true" tabindex="-1">Back Alley</a><a href="games/tilerummy/" aria-hidden="true" tabindex="-1">Tile Rummy</a><a href="games/wordsmith/" aria-hidden="true" tabindex="-1">Wordsmith</a><a href="games/shove/" aria-hidden="true" tabindex="-1">Shove</a><a href="games/unseen/" aria-hidden="true" tabindex="-1">Unseen Walls</a><a href="games/rails/" aria-hidden="true" tabindex="-1">Iron Rails</a><a href="games/terraces/" aria-hidden="true" tabindex="-1">Terraces</a><a href="games/wildlands/" aria-hidden="true" tabindex="-1">Wildlands</a><a href="games/manor/" aria-hidden="true" tabindex="-1">Manor Mystery</a><a href="games/wirecrew/" aria-hidden="true" tabindex="-1">Wire Crew</a><a href="games/oddoodler/" aria-hidden="true" tabindex="-1">Odd Doodler</a><a href="games/doodlechain/" aria-hidden="true" tabindex="-1">Doodle Chain</a><a href="games/dontsay/" aria-hidden="true" tabindex="-1">Don't Say It</a>
   </div>
 </nav>
 
@@ -346,10 +389,94 @@
         <button class="chip" data-f="hidden">Hidden info</button>
         <button class="chip" data-f="3d">3D</button>
       </div>
-      <div class="count" id="count">12 games</div>
+      <div class="count" id="count">34 games</div>
     </div>
 
     <main class="grid" id="grid">
+
+      <a class="game rv" href="games/dawnrail/" data-t="strategy tactical" data-name="Dawnrail">
+        <div class="art"><img src="images/dawnrail.jpg" alt="A lit train driving towards a huge smiling night" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15–90 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>1–4 players</span></div></div>
+        <div class="body">
+          <h2>Dawnrail</h2>
+          <p>The sun never came back. Build your deck, stoke the boiler right up to the red line and drive the last train through the night, alone or as a crew.</p>
+          <div class="tags"><span class="tag">Solo or co-op</span><span class="tag">Deck building</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer crew</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/overgrowth/" data-t="strategy tactical" data-name="Overgrowth">
+        <div class="art"><img src="images/overgrowth.jpg" alt="A small island town being swallowed by giant vines" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–40 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>1–4 players</span></div></div>
+        <div class="body">
+          <h2>Overgrowth</h2>
+          <p>A pretty vine is eating the island, and it grows the way the wind blows. Cut it, wall it in and dig out its hearts before the towns are gone. Alone or together.</p>
+          <div class="tags"><span class="tag">Solo or co-op</span><span class="tag">Chain reactions</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer crew</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/barrowlight/" data-t="strategy tactical" data-name="Barrowlight">
+        <div class="art"><img src="images/barrowlight.jpg" alt="A candle-lit chamber and a pale queen with unlit candles" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–60 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>1–4 players</span></div></div>
+        <div class="body">
+          <h2>Barrowlight</h2>
+          <p>One candle, one dark hill, and always one more door. Roll your dice, fill your pockets, and decide when it is time to run. Alone or together.</p>
+          <div class="tags"><span class="tag">Solo or co-op</span><span class="tag">Dice and loot</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer crew</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/ninthbell/" data-t="strategy tactical" data-name="The Ninth Bell">
+        <div class="art"><img src="images/ninthbell.jpg" alt="A lit-up hotel in the rain, slowly sinking into a lake" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–40 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>1–4 players</span></div></div>
+        <div class="body">
+          <h2>The Ninth Bell</h2>
+          <p>A flooded hotel, eight guests, one liar. Search the rooms, catch the lie, and say the name before the bell rings nine. Alone or together.</p>
+          <div class="tags"><span class="tag">Solo or co-op</span><span class="tag">Mystery</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer crew</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/seedbearers/" data-t="strategy tactical" data-name="The Seedbearers">
+        <div class="art"><img src="images/seedbearers.jpg" alt="A glowing seedling in a matchbox with brass harvest machines behind it" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–35 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>1–4 players</span></div></div>
+        <div class="body">
+          <h2>The Seedbearers</h2>
+          <p>Carry the last seed in the world past the machines that ate all the others. Every trial, somebody has to take the risk. Who can afford it? Alone or together.</p>
+          <div class="tags"><span class="tag">Solo or co-op</span><span class="tag">Card play</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer crew</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/saltcrown/" data-t="strategy tactical" data-name="Saltcrown">
+        <div class="art"><img src="images/saltcrown.jpg" alt="A crown of white salt glowing above stranded ships at dusk" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–40 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Saltcrown</h2>
+          <p>The sea is gone, the ships are castles, and everybody is bluffing. Send your people face down, call a sudden storm, hire better ones, and take the crown.</p>
+          <div class="tags"><span class="tag">Deck building</span><span class="tag">Bluffing</span><span class="tag">Story</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> Computer rivals</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/tidepool/" data-t="strategy" data-name="Tidepool">
+        <div class="art"><img src="images/tidepool.jpg" alt="Tidepool reef of hexagonal sea creatures" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15–25 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
+        <div class="body">
+          <h2>Tidepool</h2>
+          <p>No board, just creatures. Grow one living reef, tile by tile: crabs climb, shrimp leap, eels slip all the way round. Close in your rival's Pearl before they close in yours.</p>
+          <div class="tags"><span class="tag">Hexagons</span><span class="tag">Deep strategy</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
 
       <a class="game rv" href="games/livewire/" data-t="strategy quick" data-name="Live Wire">
         <div class="art"><img src="images/livewire.jpg" alt="Live Wire glowing hex board" width="1312" height="784" loading="lazy">
@@ -495,6 +622,258 @@
         </div>
       </a>
 
+
+      <a class="game rv" href="games/croc/" data-t="quick party" data-name="Snappy Croc">
+        <div class="art"><img src="images/croc.jpg" alt="Cartoon crocodile with an open mouth" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>2–5 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6 players</span></div></div>
+        <div class="body">
+          <h2>Snappy Croc</h2>
+          <p>Press a tooth. Any tooth. One of them is sore, and the croc will not be polite about it. Last player with all their fingers wins.</p>
+          <div class="tags"><span class="tag">Pure luck</span><span class="tag">All ages</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/twins/" data-t="quick party" data-name="Twin Spotter">
+        <div class="art"><img src="images/twins.jpg" alt="Two round cards full of small pictures" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>3–5 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6 players</span></div></div>
+        <div class="body">
+          <h2>Twin Spotter</h2>
+          <p>Any two cards share exactly one picture. Spot it before the others do. Simple rules, very loud players.</p>
+          <div class="tags"><span class="tag">Speed</span><span class="tag">All ages</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/spook/" data-t="quick party" data-name="Spook Snatch">
+        <div class="art"><img src="images/spook.jpg" alt="A card with a leaf and a crown above five objects" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>5–10 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6 players</span></div></div>
+        <div class="body">
+          <h2>Spook Snatch</h2>
+          <p>Five objects, five colours. Grab the one shown in its true colour, or the one that is not there at all. Your eyes will lie to you.</p>
+          <div class="tags"><span class="tag">Speed</span><span class="tag">Reflexes</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/threefold/" data-t="party hidden" data-name="Threefold">
+        <div class="art"><img src="images/threefold.jpg" alt="A fan of numbered cards" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–6 players</span></div></div>
+        <div class="body">
+          <h2>Threefold</h2>
+          <p>Ask for the lowest or highest card of any player and hunt for three of a kind. Memory, luck and a little cheek.</p>
+          <div class="tags"><span class="tag">Memory</span><span class="tag">Cards</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/hush/" data-t="party hidden quick" data-name="Hush">
+        <div class="art"><img src="images/hush.jpg" alt="Glowing cards numbered 7 to 95" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–5 players</span></div></div>
+        <div class="body">
+          <h2>Hush</h2>
+          <p>A team game without a single word. Play all your cards from low to high, with no turns and no talking. Just feel it.</p>
+          <div class="tags"><span class="tag">Team game</span><span class="tag">Timing</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/nightbites/" data-t="strategy party" data-name="Night Bites">
+        <div class="art"><img src="images/nightbites.jpg" alt="Colourful street food cards" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–5 players</span></div></div>
+        <div class="body">
+          <h2>Night Bites</h2>
+          <p>Pick one dish, pass the rest. Collect rolls, dumplings and skewers, and end the night with the best plate at the market.</p>
+          <div class="tags"><span class="tag">Card drafting</span><span class="tag">Light</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/caravan/" data-t="strategy hidden" data-name="Caravan Duel">
+        <div class="art"><img src="images/caravan.jpg" alt="Cards with a camel, spice, gold and silk" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
+        <div class="body">
+          <h2>Caravan Duel</h2>
+          <p>Two merchants, one market. Take, swap or sell: go early for the best price, or hoard for the bonus.</p>
+          <div class="tags"><span class="tag">Duel</span><span class="tag">Trading</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/papersea/" data-t="strategy hidden" data-name="Paper Sea">
+        <div class="art"><img src="images/papersea.jpg" alt="Folded paper sea animals on cards" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Paper Sea</h2>
+          <p>Collect shells, fish and crabs, play pairs for tricks, and decide when to shout stop. One more turn could win it, or give it away.</p>
+          <div class="tags"><span class="tag">Push your luck</span><span class="tag">Cards</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/alley/" data-t="strategy hidden quick" data-name="Back Alley">
+        <div class="art"><img src="images/alley.jpg" alt="Cards of a city at night" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
+        <div class="body">
+          <h2>Back Alley</h2>
+          <p>Two rival bosses share one street. Every card you play is one your rival can grab. Three city keys win on the spot.</p>
+          <div class="tags"><span class="tag">Duel</span><span class="tag">Mind games</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/tilerummy/" data-t="classic strategy" data-name="Tile Rummy">
+        <div class="art"><img src="images/tilerummy.jpg" alt="Number tiles in runs and groups" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–30 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Tile Rummy</h2>
+          <p>Make runs and groups, and rearrange anything on the table to get rid of your last tile. Undo as often as you like before you commit.</p>
+          <div class="tags"><span class="tag">Tiles</span><span class="tag">Classic</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/wordsmith/" data-t="classic strategy" data-name="Wordsmith">
+        <div class="art"><img src="images/wordsmith.jpg" alt="A word board seen from an angle" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–40 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Wordsmith</h2>
+          <p>Seven letters, one board, double and triple squares. An English dictionary of 170,000 words checks every play.</p>
+          <div class="tags"><span class="tag">Words</span><span class="tag">English</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/shove/" data-t="strategy tactical" data-name="Shove">
+        <div class="art"><img src="images/shove.jpg" alt="Red and green marbles on a six-sided board" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2 players</span></div></div>
+        <div class="body">
+          <h2>Shove</h2>
+          <p>Line up two or three marbles and push the smaller group back. First to shove six off the edge wins.</p>
+          <div class="tags"><span class="tag">No luck</span><span class="tag">Marbles</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/unseen/" data-t="party hidden" data-name="Unseen Walls">
+        <div class="art"><img src="images/unseen.jpg" alt="A board of magic symbols with three pawns" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Unseen Walls</h2>
+          <p>The maze is right in front of you, you just cannot see it. Bump into a wall and it is back to the start. Remember, or suffer.</p>
+          <div class="tags"><span class="tag">Memory</span><span class="tag">All ages</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/rails/" data-t="strategy" data-name="Iron Rails">
+        <div class="art"><img src="images/rails.jpg" alt="A railway map of Spain and Portugal" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>25–40 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Iron Rails</h2>
+          <p>Collect wagons and lay track across Spain and Portugal, before somebody takes the route you needed. Secret tickets decide it all.</p>
+          <div class="tags"><span class="tag">Routes</span><span class="tag">Big map</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/terraces/" data-t="strategy" data-name="Terraces">
+        <div class="art"><img src="images/terraces.jpg" alt="A city of coloured hexagons" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–30 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Terraces</h2>
+          <p>Build a hilltop city from three-hex tiles. Go wide for space or high for points, and mind which colours the stars will count.</p>
+          <div class="tags"><span class="tag">Tile laying</span><span class="tag">Puzzle</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/wildlands/" data-t="strategy" data-name="Wildlands">
+        <div class="art"><img src="images/wildlands.jpg" alt="Rivers, forests and hills on hexagons" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>25–35 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>2–4 players</span></div></div>
+        <div class="body">
+          <h2>Wildlands</h2>
+          <p>Stack water, trees and rock into a small landscape of your own, and invite the animals who like it there.</p>
+          <div class="tags"><span class="tag">Puzzle</span><span class="tag">Relaxed</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/manor/" data-t="classic hidden party" data-name="Manor Mystery">
+        <div class="art"><img src="images/manor.jpg" alt="Rooms of a mansion with clue cards" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>20–30 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6 players</span></div></div>
+        <div class="body">
+          <h2>Manor Mystery</h2>
+          <p>A painting is gone. Who took it, with what, and from which room? Ask around, keep notes and accuse only when you are sure.</p>
+          <div class="tags"><span class="tag">Deduction</span><span class="tag">Automatic notebook</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/wirecrew/" data-t="party hidden strategy" data-name="Wire Crew">
+        <div class="art"><img src="images/wirecrew.jpg" alt="A bomb display and rows of wires" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>15–25 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–5 players</span></div></div>
+        <div class="body">
+          <h2>Wire Crew</h2>
+          <p>One bomb, one crew. Cut matching wires together using only logic and small hints, and stay away from the red ones.</p>
+          <div class="tags"><span class="tag">Team game</span><span class="tag">Deduction</span><span class="tag">Vs computer</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span><span><b>●</b> vs Computer</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" href="games/oddoodler/" data-t="party hidden quick" data-name="Odd Doodler">
+        <div class="art"><img src="images/oddoodler.jpg" alt="A doodle of a pig in four colours" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–15 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6 players</span></div></div>
+        <div class="body">
+          <h2>Odd Doodler</h2>
+          <p>Everybody adds one line to the same drawing. One player has no idea what it is. Find them before they find out the word.</p>
+          <div class="tags"><span class="tag">Drawing</span><span class="tag">Bluffing</span><span class="tag">People only</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.08s" href="games/doodlechain/" data-t="party" data-name="Doodle Chain">
+        <div class="art"><img src="images/doodlechain.jpg" alt="A drawing of the sun guessed as a fried egg" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>3–6 players</span></div></div>
+        <div class="body">
+          <h2>Doodle Chain</h2>
+          <p>Draw it, guess it, draw the guess. After a full round, open the books and see what is left of your word.</p>
+          <div class="tags"><span class="tag">Drawing</span><span class="tag">Laughs</span><span class="tag">People only</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
+
+      <a class="game rv" style="--d:.16s" href="games/dontsay/" data-t="party" data-name="Don't Say It">
+        <div class="art"><img src="images/dontsay.jpg" alt="A word card with four forbidden words" width="1312" height="784" loading="lazy">
+          <div class="meta"><span class="pill new">NEW</span><span class="pill"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm.75 3v3.2l2.4 1.4-.75 1.3-3.15-1.85V4.5z"/></svg>10–20 min</span><span class="pill"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5z"/></svg>4–6 players</span></div></div>
+        <div class="body">
+          <h2>Don't Say It</h2>
+          <p>Two teams. Make yours say the word on the card, without using the four words everybody would use. The other team holds the buzzer.</p>
+          <div class="tags"><span class="tag">Teams</span><span class="tag">Talking</span><span class="tag">People only</span></div>
+          <div class="modes"><span><b>●</b> Online rooms</span><span><b>●</b> Same device</span></div>
+          <div class="play"><span>Play now</span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </a>
     </main>
   </section>
 
@@ -516,7 +895,7 @@
         <div class="vis"><div class="mini-cards"><b></b><b></b><b></b></div></div></div>
       <div class="step rv" style="--d:.1s"><div class="num">2</div><h3>Create a room</h3><p>Choose the player count and an optional turn timer, then send your friends the invite link.</p>
         <div class="vis"><span class="code">K7P3Q</span></div></div>
-      <div class="step rv" style="--d:.2s"><div class="num">3</div><h3>Play together</h3><p>Friends join from any browser and pick a seat. Prefer one screen? Every game also has a same-device mode.</p>
+      <div class="step rv" style="--d:.2s"><div class="num">3</div><h3>Play together</h3><p>Friends scan the QR code, open the link or type the room code, and get a seat straight away. Prefer one screen? Every game also has a same-device mode.</p>
         <div class="vis"><div class="avatars"><i style="background:#F0614F">A</i><i style="background:#3FD9A0">B</i><i style="background:#B98CE0">C</i><i style="background:#F5B342">D</i></div></div></div>
     </div>
   </section>
@@ -555,8 +934,31 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = window.matchMedia('(pointer: fine)').matches;
 
+  /* grid menu on / off. Small pictures live in images/thumbs/<same name>.webp (tools/make-thumbs.py);
+     a game that has none yet simply shows its big picture. */
+  var html = document.documentElement, sw = document.getElementById('menuSwitch');
+  var pics = [].slice.call(document.querySelectorAll('.game .art img')).map(function(img){
+    var big = img.getAttribute('src'), o = {img:img, big:big, small:big.replace(/^images\/(.+)\.\w+$/, 'images/thumbs/$1.webp')};
+    img.addEventListener('error', function(){ if(img.getAttribute('src')!==big){ o.small = big; img.src = big; } });
+    return o;
+  });
+  function paintMenu(){
+    var g = html.classList.contains('menu-grid');
+    sw.setAttribute('aria-checked', g);
+    pics.forEach(function(o){ var src = g ? o.small : o.big; if(o.img.getAttribute('src')!==src) o.img.src = src; });
+  }
+  paintMenu();
+  sw.addEventListener('click', function(){
+    var g = html.classList.toggle('menu-grid');
+    try{ localStorage.setItem('sg_menu', g ? 'grid' : 'cards'); }catch(e){}
+    paintMenu();
+    /* land on the games either way: the big menu has a tall welcome above them */
+    if(g) window.scrollTo({top:0, behavior:'instant'}); else document.getElementById('games').scrollIntoView({behavior:'instant'});
+  });
+
   /* filters */
   var chips = document.getElementById('chips'), cards = [].slice.call(document.querySelectorAll('.game')), count = document.getElementById('count');
+  count.textContent = cards.length + ' games';
   chips.addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
     [].forEach.call(chips.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
@@ -587,6 +989,7 @@
   /* card glow + 3D tilt */
   cards.forEach(function(c){
     c.addEventListener('pointermove', function(e){
+      if(html.classList.contains('menu-grid')) return;
       var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       c.style.setProperty('--mx', x+'px'); c.style.setProperty('--my', y+'px');
       var rx = ((y / r.height) - .5) * -7, ry = ((x / r.width) - .5) * 9;
@@ -598,7 +1001,7 @@
 </script>
 <script>
 (function(){
-  var NAMES={livewire:'Live Wire',embers:'Embers',brink:'Brink',supernova:'Supernova','liars-cove':"Liar's Cove",heist:'Honor Among Thieves',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess'}, st={};
+  var NAMES={dawnrail:'Dawnrail',overgrowth:'Overgrowth',barrowlight:'Barrowlight',ninthbell:'The Ninth Bell',seedbearers:'The Seedbearers',saltcrown:'Saltcrown',tidepool:'Tidepool',livewire:'Live Wire',embers:'Embers',brink:'Brink',supernova:'Supernova','liars-cove':"Liar's Cove",heist:'Honor Among Thieves',merchants:'Gem Merchants',hedgerow:'Hedgerow',ghosts:'Ghosts',ascent:'Ascent',colonist:'Colonist',chess:'Chess',croc:"Snappy Croc",twins:"Twin Spotter",spook:"Spook Snatch",threefold:"Threefold",hush:"Hush",nightbites:"Night Bites",caravan:"Caravan Duel",papersea:"Paper Sea",alley:"Back Alley",tilerummy:"Tile Rummy",wordsmith:"Wordsmith",shove:"Shove",unseen:"Unseen Walls",rails:"Iron Rails",terraces:"Terraces",wildlands:"Wildlands",manor:"Manor Mystery",wirecrew:"Wire Crew",oddoodler:"Odd Doodler",doodlechain:"Doodle Chain",dontsay:"Don't Say It"}, st={};
   try{ st = JSON.parse(localStorage.getItem('sg_stats')||'{}')||{}; }catch(e){}
   var keys = Object.keys(st).filter(function(k){ return st[k] && st[k].played; });
   if(!keys.length) return;

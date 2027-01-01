@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildlands</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#6d6a2f; --st2:#10201f;}
+  .mkt{display:flex; gap:7px; justify-content:center;} .kit .mkt button{flex:0 1 66px; background:rgba(0,0,0,.28); box-shadow:none; border:2px solid rgba(255,255,255,.15); border-radius:14px; padding:6px 3px;} .kit .mkt button:not(:disabled){border-color:#7DFFC2;} .kit .mkt button:disabled{opacity:.75;} .mkt svg,.hold svg{display:inline-block;}
+  .hold{display:flex; gap:10px; justify-content:center; align-items:center; min-height:52px;} .kit .hold button{padding:4px; border-radius:14px; background:rgba(0,0,0,.3); border:2px solid transparent; box-shadow:none;} .kit .hold button.on{border-color:#FFD25E; background:rgba(255,210,94,.25);}
+  .lnd{display:block; width:100%; max-width:440px; margin:4px auto; touch-action:manipulation;} .lnd .can{cursor:pointer;} .lnd .can .bg{stroke:#7DFFC2; stroke-width:4;} .lnd .home .bg{stroke:#FFD25E; stroke-width:5;}
+  .tabs{display:flex; gap:6px; justify-content:center; margin:8px 0 2px; flex-wrap:wrap;} .kit .tabs button{padding:6px 11px; font-size:12.5px;} .kit .tabs button.on{box-shadow:inset 0 0 0 2px var(--c);}
+  .an{display:flex; gap:7px; justify-content:center; flex-wrap:wrap;} .ani{width:88px; border-radius:12px; background:linear-gradient(170deg,#FFF9E8,#EADFBE); color:#2a2412; padding:5px 4px; text-align:center; font:700 11.5px 'Space Grotesk',sans-serif; box-shadow:0 5px 10px rgba(0,0,0,.4); border:2px solid transparent;} .ani svg{width:74px; height:58px; display:block; margin:0 auto;} .ani small{display:block; font:600 11px Inter,sans-serif;} .ani small b{color:#fff; background:#2F9E55; border-radius:5px; padding:0 4px;} .ani.on{border-color:#FFD25E; box-shadow:0 0 0 3px #FFD25E;}
+  .sumr{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px; font:600 12px 'Space Grotesk',sans-serif;} .sumr span{padding:4px 9px; border-radius:99px; background:rgba(0,0,0,.3);}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Wildlands, esc = SG.escapeHtml, S = 40, COL = {W:'#3D9BE0', G:'#9A9FA8', B:'#8A5A35', L:'#4FB04A', Y:'#F3C63C', R:'#DB4B3D'}, DK = {W:'#1F6BA6', G:'#5F646E', B:'#573417', L:'#2B7A2B', Y:'#B58A10', R:'#8F231A'}, NM = {W:'water', G:'rock', B:'trunk', L:'leaves', Y:'field', R:'roof'};
+  const X = q=> S*1.5*q, Y = (q,r)=> S*Math.sqrt(3)*(r+q/2), hexp = (x,y,s)=> [0,1,2,3,4,5].map(i=> (x+s*Math.cos(i*Math.PI/3)).toFixed(1)+','+(y+s*Math.sin(i*Math.PI/3)).toFixed(1)).join(' ');
+  const disc = (x,y,k,s)=> `<ellipse cx="${x}" cy="${y+s*.2}" rx="${s}" ry="${s*.74}" fill="${DK[k]}"/><ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*.74}" fill="${COL[k]}"/><ellipse cx="${x}" cy="${y-s*.05}" rx="${s*.62}" ry="${s*.43}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="${s*.09}"/>`;
+  const stack = (st,x,y,s)=> st.split('').map((k,i)=> disc(x, y+s*.18-i*s*.34, k, s)).join(''), tok = (k,w)=> `<svg width="${w}" height="${w*.9}" viewBox="0 0 40 36"><g>${disc(20,16,k,18)}</g></svg>`;
+  function pat(id){ const a = R.A[id], c = [[0,0,a[2]]].concat(a[3].map(x=>[R.D[x[0]][0], R.D[x[0]][1], x[1]])), xs = c.map(p=>X(p[0])), ys = c.map(p=>Y(p[0],p[1])), x0 = Math.min(...xs)-46, y0 = Math.min(...ys)-50, w = Math.max(...xs)-x0+46, h = Math.max(...ys)-y0+44; return `<svg viewBox="${x0} ${y0} ${w} ${h}">${c.map((p,i)=>{ const x = X(p[0]), y = Y(p[0],p[1]); return `<polygon points="${hexp(x,y,38)}" fill="${i?'#F6EED6':'#FFE08A'}" stroke="#B49B62" stroke-width="3"/>${p[2]==='R'?disc(x,y+9,'G',25).replace(/#9A9FA8|#5F646E/g,'#C9C2B2')+disc(x,y-3,'R',25):stack(p[2],x,y,25)}`; }).join('')}</svg>`; }
+  const ani = (id, n, cls)=> `<div class="ani ${cls||''}">${R.A[id][1]} ${R.A[id][0]}${pat(id)}<small>${R.A[id][4].map((p,i)=> i===n-1?`<b>${p}</b>`:p).join(' · ')}</small></div>`;
+  let tk = '', cub = -1, key = '', look = -1, turnKey = '';
+  const T = SG.kit({
+    R, title:'Wild<span>lands</span>', icon:'🦌', rooms:'wildRooms', defaultCount:2, tagline:'Shape rivers, forests and hills. The animals will come.',
+    how:'<p>On your turn take one group of three tokens and place all three. You may also invite one animal card (up to four waiting) and let animals move in, at any time in your turn.</p><p><b>What stacks:</b> 🔵 water and 🟡 field lie flat. ⚪ Rock stacks up to three. 🟤 Trunks up to two, with 🟢 leaves on top. 🔴 A roof goes on the ground or on one rock, trunk or roof.</p><p><b>Animals:</b> when your land shows the pattern on a card (turned any way), put the animal on the yellow hex. That hex is then finished. More animals on a card means more points.</p><p><b>Land points:</b> trees 1, 3, 7 by height. Rocks 1, 3, 7, only next to another rock. Each separate field of two or more: 5. A two-high roof with three different colours around it: 5. Your longest river: 2, 5, 8, 11, 15 for two to six, and 4 more for each after that.</p><p>The last round starts when somebody has two empty hexes or fewer, or the bag runs dry.</p>',
+    status:(c,i)=> R.sc(c.g,i).tot+' pts · 🐾'+(c.g.cube[i].c.split('1').length-1), score:(c,i)=> R.sc(c.g,i).tot,
+    draw(c){
+      const v = c.view, me = c.viewer, can = c.act>=0, mv = SG.kit.mv, k = c.room.gamesPlayed+':'+c.moves, tkey = c.room.gamesPlayed+':'+v.t; if(k!==key){ key = k; cub = -1; if(!v.hold.includes(tk) || !tk) tk = v.hold[0]||''; } if(tkey!==turnKey){ turnKey = tkey; look = -1; }
+      const who = look>=0 ? look : me>=0 ? me : v.t, own = can && who===me, L = v.land[who].c, cu = v.cube[who].c, legal = can ? R.legalMoves(v, me) : [], hold = v.hold.split(''), where = {}; (v.where||[]).forEach(x=>{ if(x.p===who) where[x.c] = x.id; });
+      const cubes = legal.filter(m=>m.t==='cube'), drop = legal.find(m=>m.t==='drop' && m.k===tk), sc = R.sc(v, who);
+      const cells = R.CELLS.map((p,i)=>{ const x = X(p[0]), y = Y(p[0],p[1]), q = own && cub>=0 ? cubes.find(m=> m.j===cub && m.c===i) : null, pu = own && cub<0 && tk && legal.find(m=> m.t==='put' && m.k===tk && m.c===i), m = q||pu; return `<g class="${q?'home can':pu?'can':''}" ${m?mv(m):''}><polygon class="bg" points="${hexp(x,y,38)}" fill="${L[i]?'#D8CFA8':'#EFE7C8'}" stroke="#A89C6C" stroke-width="2"/>${stack(L[i],x,y,26)}${cu[i]==='1'?`<circle cx="${x}" cy="${y-4-(L[i].length-1)*9}" r="16" fill="#FFF8E0" stroke="#7a5a14" stroke-width="2.5"/><text x="${x}" y="${y+3-(L[i].length-1)*9}" text-anchor="middle" font-size="20">${where[i]!==undefined?R.A[where[i]][1]:'🐾'}</text>`:''}</g>`; }).join('');
+      const msg = c.over?'':!can ? esc(c.names[v.t])+' is shaping the land…' : cub>=0 ? 'Tap a yellow hex for the '+R.A[v.cards[me].v[cub].id][0].toLowerCase() : !v.moved ? 'Take a group of three' : hold.length ? (drop ? 'This one fits nowhere' : 'Place the '+(NM[tk]||'token')) : 'Invite an animal, or end your turn';
+      const mineC = v.cards[who].v;
+      return `<div class="kit-msg">${msg} <span class="kit-dim">${v.last&&!c.over?'Last round!':v.bag.length+' in the bag'}</span></div>
+        ${c.over?'':`<div class="mkt">${v.market.map((x,i)=>`<button ${can&&!v.moved?mv({t:'spot',i}):'disabled'} aria-label="${x.s.split('').map(k=>NM[k]).join(', ')}">${x.s.split('').map(k=>tok(k,19)).join('')}</button>`).join('')}</div>`}
+        ${can&&v.moved?`<div class="hold">${hold.map((k,i)=>`<button class="${k===tk&&hold.indexOf(k)===i&&cub<0?'on':''}" data-ui="tok" data-k="${k}" aria-label="${NM[k]}">${tok(k,42)}</button>`).join('')}${drop?`<button class="secondary" style="padding:10px" ${mv(drop)}>Throw away</button>`:''}${!hold.length?`<button style="padding:11px 18px;background:linear-gradient(180deg,#FFC864,#F2A93A)" ${mv({t:'end'})}>End turn</button>`:''}</div>`:''}
+        <div class="tabs">${SGLogic.range(c.n).map(i=>`<button class="secondary ${i===who?'on':''}" style="--c:${c.colors[i]}" data-ui="look" data-i="${i}">${i===me?'Your land':esc(c.names[i])}</button>`).join('')}</div>
+        <svg class="lnd" viewBox="-44 -52 328 ${Y(0,4)+100}">${cells}</svg>
+        ${mineC.length||v.done[who].v.length?`<div class="kit-lbl" style="text-align:center">${who===me?'Your animals':'Animals'}${own&&cubes.length?' · tap a glowing card to place one':''}</div><div class="an">${mineC.map((x,j)=>{ const ok = own && cubes.some(m=>m.j===j); return ok?`<button class="bare" data-ui="cube" data-j="${j}">${ani(x.id,x.n,'on')}</button>`:ani(x.id,x.n); }).join('')}${v.done[who].v.map(x=>ani(x.id,x.n)).join('')}</div>`:''}
+        ${c.over?'':`<div class="kit-lbl" style="text-align:center">Animals to invite${can&&v.took?' (one per turn)':''}</div><div class="an">${v.row.map((id,i)=> legal.some(m=>m.t==='card')?`<button class="bare" ${mv({t:'card',i})}>${ani(id,0)}</button>`:`<div style="opacity:.75">${ani(id,0)}</div>`).join('')}</div>`}
+        <div class="sumr">${[['🌳',sc.trees],['⛰️',sc.rocks],['🌾',sc.fields],['🏘️',sc.roofs],['🌊',sc.river],['🐾',sc.animals]].map(x=>`<span>${x[0]} ${x[1]}</span>`).join('')}</div>`;
+    },
+    ui:{ tok(el){ tk = el.dataset.k; cub = -1; SG.sfx.tick(); return true; }, look(el){ look = +el.dataset.i; return true; }, cube(el){ const j = +el.dataset.j; cub = cub===j?-1:j; SG.sfx.tick(); return true; } },
+    botDelay:650, event(ev, c){ if(ev.t==='cube'){ T.sound('good'); SG.cards.show({icon:R.A[ev.id][1], title:'A new home!', text:'A '+R.A[ev.id][0].toLowerCase()+' moves in with '+c.names[ev.p], color:c.colors[ev.p], hold:350}); } else T.sound(ev.t==='put'?'tick':'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

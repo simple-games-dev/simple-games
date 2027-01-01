@@ -21,11 +21,12 @@
   .panel-col{flex:1 1 300px; max-width:340px;}
   .nobles-row{display:flex; gap:8px; flex-wrap:wrap; min-height:64px;}
   .noble{
-    width:72px; background:linear-gradient(160deg,#2B3A66,#161F3D); border:1px solid #6A7FC0;
-    border-radius:var(--radius-sm); padding:5px 6px; position:relative; display:flex; flex-direction:column; gap:3px;
+    width:84px; height:97px; background:#161F3D center/cover no-repeat; border:1px solid #6A7FC0; box-sizing:border-box;
+    border-radius:var(--radius-sm); padding:4px; position:relative; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; gap:3px;
   }
-  .noble .pts{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px; color:var(--accent); line-height:1;}
-  .noble .req{display:flex; gap:3px; flex-wrap:wrap;}
+  .noble .pts{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--accent); line-height:1; padding:2px 5px 3px; border-radius:5px; background:rgba(10,14,26,.82);}
+  .noble .req{display:flex; flex-direction:column; gap:2px;}
+  .noble .rq{box-shadow:0 1px 3px rgba(0,0,0,.6);}
   .noble.pick{outline:2px solid var(--accent); cursor:pointer; animation:pulse 1.1s infinite;}
   .noble.taken{opacity:0.35;}
   @keyframes pulse{50%{box-shadow:0 0 0 4px var(--accent-soft);}}
@@ -49,37 +50,38 @@
   .deck b{font-family:'Space Grotesk',sans-serif; font-size:20px; color:var(--paper);}
   .deck .lvl{color:var(--accent); letter-spacing:2px; font-size:13px;}
   .deck.sel{outline:2px solid var(--accent);}
-  .deck:disabled{opacity:0.5; cursor:default;}
+  .deck:disabled{opacity:0.65; cursor:default;}
   .cards{display:flex; gap:8px; flex:1; flex-wrap:nowrap;}
   .gcard{
-    width:94px; min-height:124px; background:#F2EEE2; color:#1c2733; border-radius:var(--radius-sm);
+    width:94px; min-height:134px; background:#2A3354 center/cover no-repeat border-box; color:#1c2733; border-radius:var(--radius-sm);
     border:2px solid transparent; position:relative; padding:5px 6px; flex:none;
     display:flex; flex-direction:column; justify-content:space-between; cursor:pointer;
     box-shadow:0 2px 6px rgba(0,0,0,0.35); font-family:'Space Grotesk',sans-serif; transition:transform .12s;
   }
-  .gcard:hover{transform:translateY(-2px);}
+  @media (hover:hover){ .gcard:hover{transform:translateY(-2px);} }
   .gcard.empty{background:transparent; border:1px dashed var(--grid-line); box-shadow:none; cursor:default;}
-  .gcard.empty:hover{transform:none;}
+  @media (hover:hover){ .gcard.empty:hover{transform:none;} }
   .gcard.sel{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), 0 2px 6px rgba(0,0,0,.35);}
-  .gcard.afford::after{content:'✓'; position:absolute; right:4px; bottom:3px; font-size:12px; color:#1f8a52; font-weight:700;}
+  .gcard.afford::after{content:'✓'; position:absolute; right:4px; bottom:4px; width:18px; height:18px; border-radius:50%; background:#1f8a52; font-size:12px; line-height:18px; text-align:center; color:#fff; font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.6);}
   .gcard .top{display:flex; justify-content:space-between; align-items:center; margin:-5px -6px 0; padding:4px 6px; border-radius:4px 4px 0 0;}
   .gcard .top .pv{font-size:20px; font-weight:700; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,.3);}
   .gcard .top .bn{width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;}
   .gcard .cost{display:flex; flex-direction:column; gap:2px; align-items:flex-start;}
-  .gcard .cost span{width:20px; height:20px; border-radius:50%; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; border:1px solid rgba(0,0,0,.35);}
+  .gcard .cost span{width:20px; height:20px; border-radius:50%; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.75); box-shadow:0 1px 4px rgba(0,0,0,.75);}
   .gcard.back{background:repeating-linear-gradient(45deg,#2B3A66,#2B3A66 7px,#1C2748 7px,#1C2748 14px); color:var(--paper-dim); align-items:center; justify-content:center; cursor:default;}
   .gcard.back .lvl{color:var(--accent); letter-spacing:2px;}
-  .bank{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .bank{display:flex; flex-wrap:wrap; align-items:center;}
   .tok{
     width:54px; height:54px; border-radius:50%; position:relative; display:flex; align-items:center; justify-content:center;
     font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; border:3px solid rgba(255,255,255,0.55);
     box-shadow:inset 0 -5px 8px rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.4); cursor:pointer; padding:0; transition:transform .12s;
   }
-  .tok:hover{transform:translateY(-2px);}
-  .tok .n{position:absolute; right:-6px; top:-6px; background:var(--bg-navy); color:var(--paper); border:1px solid var(--grid-line); border-radius:10px; font-size:11px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; padding:0 4px;}
-  .tok .sl{position:absolute; left:-4px; bottom:-4px; background:var(--accent); color:#1b1200; border-radius:10px; font-size:11px; min-width:18px; height:18px; display:flex; align-items:center; justify-content:center;}
+  @media (hover:hover){ .tok:hover{transform:translateY(-2px);} }
+  .tok .n{position:absolute; right:-8px; top:-8px; z-index:3; background:#0A0E1A; color:#fff; border:1px solid rgba(255,255,255,.55); border-radius:12px; font-size:14px; line-height:1; min-width:24px; height:24px; display:flex; align-items:center; justify-content:center; padding:0 4px;}
+  .tok .sl{position:absolute; left:-4px; bottom:-4px; background:var(--accent); color:#1b1200; border-radius:10px; font-size:13px; min-width:22px; height:20px; padding:0 4px; display:flex; align-items:center; justify-content:center; z-index:1;}
   .tok.sel{outline:3px solid var(--accent); outline-offset:2px;}
-  .tok.zero{opacity:0.35; cursor:default;}
+  .tok.zero{cursor:default; color:rgba(255,255,255,.55); border-color:rgba(255,255,255,.25); background-image:linear-gradient(rgba(10,14,26,.68),rgba(10,14,26,.68));}   /* dims the gem, never its count */
+  .bank{gap:14px 16px; padding:8px 8px 2px 0;} #myTokens{gap:12px 14px; padding:8px 8px 4px 0;}
   .tok.gold{cursor:default;}
   .tok.mine{width:42px; height:42px; font-size:15px;}
   .tok.mine.ret{cursor:pointer; outline:2px dashed var(--p1);}
@@ -90,7 +92,7 @@
   .res-list{display:flex; gap:8px; flex-wrap:wrap; min-height:30px;}
   .action-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
   .action-row button{flex:1 1 auto;}
-  button:disabled{opacity:0.45; cursor:not-allowed;}
+  button:disabled{opacity:0.55; cursor:not-allowed;}
   .pl-block{border:1px solid var(--grid-line); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:8px;}
   .pl-block.active{border-color:var(--accent); background:var(--accent-soft);}
   .pl-head{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
@@ -101,10 +103,13 @@
   .mini.sq{border-radius:4px;}
   .final-note{color:var(--accent); font-size:13px; margin:6px 0 0; font-weight:600;}
   @media (max-width:560px){
+    .bank{gap:10px; justify-content:space-between;} .tok{width:clamp(34px,10.4vw,46px); height:clamp(34px,10.4vw,46px); font-size:16px;}
+    #myTokens{gap:10px;} .tok.mine{width:clamp(36px,10.6vw,42px); height:clamp(36px,10.6vw,42px);}
     .deck,.gcard{width:calc((100vw - 32px - 40px - 16px)/5); min-width:58px;}
     .cards{gap:5px;} .level-row{gap:5px;}
-    .gcard .cost span{width:16px; height:16px; font-size:9px;}
-    .gcard .top .pv{font-size:15px;} .gcard .top .bn{width:17px; height:17px; font-size:9px;}
+    .nobles-row{gap:5px;} .noble{width:calc((100% - 20px)/5); height:98px;}
+    .gcard .cost span{width:20px; height:20px; font-size:12px;}
+    .gcard .top .pv{font-size:18px;} .gcard .top .bn{width:19px; height:19px; font-size:11px;}
   }
 
   #localBots .count-btns,#lobbyBots .count-btns{flex-wrap:nowrap; gap:6px;}
@@ -146,12 +151,12 @@
   #playersList .pl-head .vp{font-size:16px;}
   #playersList .pl-head .rs{font-size:10px; color:var(--paper-dim);}
   #playersList .pl-line{margin-top:2px; flex-wrap:nowrap; overflow:hidden;}
-  #playersList .pl-line .lb{font-size:9px; text-transform:uppercase; letter-spacing:.6px; opacity:.55; width:34px; flex:0 0 auto;}
+  #playersList .pl-line .lb{font-size:9px; text-transform:uppercase; letter-spacing:.4px; opacity:.85; width:36px; flex:0 0 auto;}
   @media (max-width:560px){
     #playersList{grid-template-columns:1fr 1fr; gap:4px;}
     #playersList .pl-block{padding:4px 6px;}
     #playersList .pl-line .lb{display:none;}
-    #playersList .mini{min-width:17px; height:17px; font-size:10px;}
+    #playersList .mini{min-width:18px; height:18px; font-size:11px;}
     #playersList .pl-line{gap:3px;}
     #playersList .pl-head .name{font-size:12px;}
   }
@@ -418,6 +423,11 @@
     const v = p.slice(3).map(Number);
     return {id:i, lvl:+p[0], bonus:p[1], pv:+p[2], cost:{k:v[0],u:v[1],g:v[2],r:v[3],w:v[4]}};
   });
+  // Every card has its own painting (images/cards/merchants, credits in images/cards/CREDITS.md), in tones that suit its gem:
+  // w1…w18, u1…u18 and so on, numbered in the order of the list above (land, then work and travel, then great buildings).
+  const nth = {};
+  CARDS.forEach(c=>{ nth[c.bonus] = (nth[c.bonus]||0) + 1; c.pic = 'merchants/' + c.bonus + nth[c.bonus]; });
+  const noblePic = n=> 'merchants/noble-' + (n+1);
   // Nobles: required bonuses
   const NOBLES = [
     {g:4,r:4},{u:4,g:4},{w:4,u:4},{w:4,k:4},{r:4,k:4},
@@ -592,6 +602,7 @@
     state = freshState();
     state.expireAt = expireTs();
     state.owner = deviceId;                // the creator may set the room up before taking a seat
+    SG.seat.arrive(roomCode, true);
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -599,12 +610,13 @@
       history.replaceState(null,'',url.toString());
     });
   }
-  async function joinRoom(code){
+  async function joinRoom(code, fromLink){
     if(!fbDb || !code) return;
     deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';
+    SG.seat.arrive(roomCode, !fromLink);
     resetClientBits();
     roomRef.get().then(snap=>{
       if(!snap.exists){
@@ -630,6 +642,7 @@
       lastTurnKey = state.gameId + ':' + state.turnIndex;
       if(prev!==lastTurnKey) clearSel();
       render();
+      SG.seat.tick(state, deviceId, ()=> claimSeat());
     }, err=>console.error('room subscription error', err));
   }
   function leaveRoomLocally(){
@@ -665,14 +678,17 @@
   }
 
   async function claimSeat(idx){
+    const auto = idx===undefined;          // no seat named: the first open one
     const res = await mutateRoom(['seats','seatNames','seatColors'], s=>{
+      if(auto){ idx = SG.seat.open(s, deviceId); if(idx<0) return true; }
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. Use another browser or device for the next player.";
       s.seats[idx] = deviceId;
       s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
-    if(res) alert(res);
+    if(typeof res==='string' && !auto) alert(res);
+    return res;
   }
   async function renameSeat(idx){
     if(!state || state.seats[idx]!==deviceId) return;
@@ -793,7 +809,7 @@
     if(prob) return prob;
     const seat = currentSeat(), h = state.hands[seat];
     gems.forEach(c=>{ state.bank[c]--; h.tok[c]++; });
-    state.lastEvent = {id:newId(), kind:'gems', seat};
+    state.lastEvent = {id:newId(), kind:'gems', seat, gems:gems.slice()};
     addLog(`${pname(seat)} took ${gems.map(c=>GEM_NAME[c]).join(', ')}.`);
     clearSel();
     afterAction(seat);
@@ -817,8 +833,9 @@
       text = `reserved ${cardText(CARDS[id])}`;
     }
     h.res.push(id);
+    const goldWas = h.tok.y;
     if(state.bank.y>0){ state.bank.y--; h.tok.y++; text += ' and took a gold gem'; }
-    state.lastEvent = {id:newId(), kind:'reserve', seat};
+    state.lastEvent = {id:newId(), kind:'reserve', seat, src:src.kind, lvl:src.lvl, idx: src.kind==='deck' ? -1 : src.idx, card: src.kind==='deck' ? -1 : id, gold: h.tok.y>goldWas};
     addLog(`${pname(seat)} ${text}.`);
     clearSel();
     afterAction(seat);
@@ -844,7 +861,7 @@
     if(src.kind==='market') refill(src.lvl, src.idx);
     else h.res = h.res.filter(x=>x!==id);
     h.cards.push(id);
-    state.lastEvent = {id:newId(), kind:'buy', seat};
+    state.lastEvent = {id:newId(), kind:'buy', seat, src:src.kind, lvl:src.lvl||0, idx: src.kind==='market' ? src.idx : -1, card:id, pay:Object.assign({}, p.pay, {y:p.gold})};
     addLog(`${pname(seat)} bought ${cardText(card)}${card.pv?` — now ${pointsOf(h)} prestige`:''}.`);
     clearSel();
     afterAction(seat);
@@ -1189,15 +1206,10 @@
     SG.celebrateOnce(ws.length>0 && mine, {colors: ws.map(i=>state.players[i] && state.players[i].color).filter(Boolean)});
   }
   function render(){
+    SG.keep.save(mode==='local' ? state : null);
     if(simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
-    SG.fx.once('merchants', state && state.lastEvent && state.lastEvent.id, ()=>{     // visual + sound for each action
-      const ev = state.lastEvent, col = state.players && state.players[ev.seat] ? state.players[ev.seat].color : null;
-      if(ev.kind==='buy') SG.fx.hit([col,'#F5B342','#FFFFFF'], {strength:1.4, text:'💎 Card bought', sound:'coin'});
-      else if(ev.kind==='reserve') SG.fx.hit([col,'#F5B342'], {strength:.9, text:'Reserved', sound:'pop'});
-      else SG.fx.hit([col,'#46D2F0','#3FD9A0','#F0614F','#FFFFFF'], {strength:.8, sound:'coin'});
-    });
     if(!mode){
       hideAllCards();
       homeCard.classList.remove('hidden');
@@ -1240,6 +1252,7 @@
     safeRun(renderChatWidget, 'chatWidget');
     if(state.turnPhaseDeadline && state.phase==='playing') startTurnTicking(); else stopTurnTicking();
     maybeBotMove();
+    safeRun(cardMoves, 'cardMoves');
 
     if(state.phase==='gameover'){
       if(!overlayDismissed){
@@ -1266,7 +1279,7 @@
   }
 
   function renderLobby(){
-    document.getElementById('lobbyCode').textContent = roomCode;
+    SG.paintRoomCode(document.getElementById('lobbyCode'), roomCode);
     const countPick = document.getElementById('lobbyCountPick');
     const seatsEl = document.getElementById('lobbySeats');
     const startBtn = document.getElementById('startOnlineBtn');
@@ -1305,6 +1318,7 @@
           const you = document.createElement('div');
           you.className='you'; you.textContent='you';
           row.appendChild(you);
+          row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
         }
       } else {
         const label = document.createElement('div');
@@ -1323,6 +1337,62 @@
     startBtn.disabled = !(canStart && state.seats.indexOf(deviceId)!==-1);
   }
 
+  // ----- cards and gems on the move -----
+  // Runs after the table has been painted, so every card's real place is known. These are only pictures
+  // (shared/sg-cards.js); the game itself never waits for them.
+  let dealtGame, nobleSpots = {};
+  function cardMoves(){
+    const C = SG.cards, find = s=> ()=> document.querySelector(s);
+    const row = seat=> ()=> document.getElementById('playersList').children[seat];
+    const slot = (l,i)=> find(`#market .gcard[data-l="${l}"][data-idx="${i}"]`), deck = l=> find(`#market .deck[data-l="${l}"]`);
+    const purse = (seat,c)=> viewerSeat()===seat ? find(`#myTokens .tok[data-c="${c}"]`) : row(seat);
+    const pile = c=> find(c==='y' ? '#bank .tok.gold' : `#bank .tok[data-c="${c}"]`);
+    const gem = c=> `<span class="tok c-${c}">${GEM_SYM[c]}</span>`;
+    const colorOf = seat=> state.players[seat] ? state.players[seat].color : '#F5B342';
+    const refillCard = (l,i,delay)=>{ if(state.market['m'+l][i]>=0) C.deal([{to:slot(l,i)}], {from:deck(l), delay}); };
+
+    if(dealtGame!==state.gameId){                       // a new game: deal the whole market from its decks
+      const fresh = (state.log||[]).length<=1; dealtGame = state.gameId;
+      C.preload(CARDS.map(c=>c.pic));
+      if(fresh){
+        const wait = SG.fx.opening();
+        for(let l=1;l<=3;l++) C.deal(state.market['m'+l].map((id,i)=> ({to:slot(l,i)})), {from:deck(l), gap:110, delay:wait + (l-1)*70});
+        C.deal(state.nobles.map(n=> ({to:find(`#noblesRow .noble[data-n="${n}"]`)})), {from:{x:innerWidth/2, y:-120}, gap:110, delay:wait + 500});
+      }
+    }
+    SG.fx.once('merchants', state.lastEvent && state.lastEvent.id, ()=>{
+      const ev = state.lastEvent, col = colorOf(ev.seat), mine = viewerSeat()===ev.seat;
+      if(ev.kind==='gems'){
+        (ev.gems||[]).forEach((c,i)=>{ C.tokens({from:pile(c), to:purse(ev.seat,c), html:gem(c), color:col, size:40, delay:i*130, dur:560}); });
+        SG.fx.sound('coin');
+      } else if(ev.kind==='reserve'){
+        const back = ev.card===undefined || ev.card<0;
+        const to = mine ? find('#resList .gcard:last-child') : row(ev.seat);
+        const id = state.hands[ev.seat].res[state.hands[ev.seat].res.length-1];
+        if(back && mine) C.deal([{to, glow:'#F5B342'}], {from:deck(ev.lvl), dur:760});        // you may look at it: it turns over on the way
+        else C.fly({from: back ? deck(ev.lvl) : slot(ev.lvl, ev.idx), to, html: back ? '' : cardHTML(id), endBack:back, back, hide: mine ? to : null, fade:!mine, glow:col, dur:760, w:94, h:134});
+        if(!back) refillCard(ev.lvl, ev.idx, 420);
+        if(ev.gold) C.tokens({from:pile('y'), to:purse(ev.seat,'y'), html:gem('y'), size:40, delay:300, dur:560});
+        SG.fx.sound('whoosh');
+      } else if(ev.kind==='buy' && ev.card>=0){
+        const pv = CARDS[ev.card].pv;
+        let k = 0;
+        Object.keys(ev.pay||{}).forEach(c=>{ if(ev.pay[c]>0) C.tokens({from:purse(ev.seat,c), to:pile(c), html:gem(c), n:ev.pay[c], size:34, delay:(k++)*70, gap:60}); });
+        C.play({from: ev.src==='market' ? slot(ev.lvl, ev.idx) : (mine ? find('#resList') : row(ev.seat)), to:row(ev.seat), html:cardHTML(ev.card), w:94, h:134, fade:true, color: pv>=3 ? '#F5B342' : col, hold: pv>=3 ? 520 : 300,
+          onLand:()=>{ const r = C.rect(row(ev.seat)); if(pv && r) SG.fx.floatText(Math.min(innerWidth-60, r.left+r.width-30), Math.max(40, r.top), '+'+pv+' prestige', '#F5B342'); if(pv>=4) SG.fx.shake(null, 6); }});
+        if(ev.src==='market') refillCard(ev.lvl, ev.idx, 420);
+      }
+    });
+    // a noble has come to visit
+    state.hands.forEach((h,seat)=> h.nobles.forEach(n=>{
+      const spot = nobleSpots[n]; if(!spot) return;
+      C.play({from:spot.rect, to:row(seat), html:spot.html, color:'#B98CE0', fade:true, scale:2, hold:620, onLand:()=> SG.fx.sound('chime')});
+      delete nobleSpots[n];
+    }));
+    nobleSpots = {};
+    document.querySelectorAll('#noblesRow .noble').forEach(el=>{ nobleSpots[el.dataset.n] = {rect:C.rect(el), html:el.cloneNode(true)}; });
+  }
+
   // ----- pieces of markup -----
   function gemDot(c, n, cls){
     return `<span class="${cls||'rq'} c-${c}" title="${GEM_NAME[c]}">${n===undefined?GEM_SYM[c]:n}</span>`;
@@ -1332,9 +1402,9 @@
     if(id<0) return `<div class="gcard empty"></div>`;
     const c = CARDS[id];
     const cost = GEMS.filter(g=>c.cost[g]>0).map(g=>`<span class="c-${g}">${c.cost[g]}</span>`).join('');
-    const topColor = {w:'#aeb7c4',u:'#2f6fd0',g:'#23995a',r:'#c4382f',k:'#2b303b'}[c.bonus];
+    const topColor = {w:'#7f8a9c',u:'#2f6fd0',g:'#23995a',r:'#c4382f',k:'#2b303b'}[c.bonus];
     const attrs = Object.keys(o.data||{}).map(k=>`data-${k}="${o.data[k]}"`).join(' ');
-    return `<div class="gcard${o.sel?' sel':''}${o.afford?' afford':''}" ${attrs} title="${GEM_NAME[c.bonus]} bonus, ${c.pv} prestige">
+    return `<div class="gcard sgc-tilt${o.sel?' sel':o.afford?' sgc-ready':''}${o.afford?' afford':''}" ${attrs} style="background-image:url('${SG.cards.pic(c.pic)}')" title="${GEM_NAME[c.bonus]} bonus, ${c.pv} prestige">
       <div class="top" style="background:${topColor};color:#fff">
         <span class="pv">${c.pv||''}</span>
         <span class="bn c-${c.bonus}">${GEM_SYM[c.bonus]}</span>
@@ -1350,10 +1420,10 @@
     const canAct = isMyTurnToAct() && !state.pending;
     // nobles
     const pend = state.pending && state.pending.kind==='noble' && isMyTurnToAct() ? state.pending.options : [];
-    document.getElementById('noblesRow').innerHTML = state.nobles.map(n=>{
+    SG.cards.paint(document.getElementById('noblesRow'), state.nobles.map(n=>{
       const req = GEMS.filter(c=>NOBLES[n][c]).map(c=>`<span class="rq c-${c}" title="${GEM_NAME[c]}">${NOBLES[n][c]}</span>`).join('');
-      return `<div class="noble${pend.includes(n)?' pick':''}" data-act="noble" data-n="${n}"><span class="pts">3★</span><div class="req">${req}</div></div>`;
-    }).join('') || '<span style="color:var(--paper-dim);font-size:13px;">All nobles have been claimed.</span>';
+      return `<div class="noble${pend.includes(n)?' pick':''}" data-act="noble" data-n="${n}" style="background-image:url('${SG.cards.pic(noblePic(n))}')"><span class="pts">3★</span><div class="req">${req}</div></div>`;
+    }).join('') || '<span style="color:var(--paper-dim);font-size:13px;">All nobles have been claimed.</span>');
 
     // market
     let html = '';
@@ -1372,7 +1442,7 @@
       });
       html += `</div></div>`;
     }
-    document.getElementById('market').innerHTML = html;
+    SG.cards.paint(document.getElementById('market'), html);
 
     // bank
     const bankEl = document.getElementById('bank');
@@ -1400,10 +1470,10 @@
     document.getElementById('myBonuses').innerHTML =
       '<span class="bonus-pill">Bonuses:</span>' + GEMS.map(c=>gemDot(c, b[c], 'rq')).join('') +
       `<span class="bonus-pill" style="margin-left:auto">${pointsOf(h)} prestige</span>`;
-    document.getElementById('resList').innerHTML = h.res.length ? h.res.map(id=>{
+    SG.cards.paint(document.getElementById('resList'), h.res.length ? h.res.map(id=>{
       const isSel = sel.card && sel.card.kind==='res' && sel.card.id===id;
       return cardHTML(id, {sel:isSel, afford: isMyTurnToAct() && payment(h, CARDS[id]), data:{act:'res', id}});
-    }).join('') : '<span style="color:var(--paper-dim);font-size:13px;">None reserved.</span>';
+    }).join('') : '<span style="color:var(--paper-dim);font-size:13px;">None reserved.</span>');
   }
 
   // ---- turn dock: collapsed pill by default; opens by itself when you must act ----
@@ -1644,11 +1714,13 @@
   const urlParams = new URLSearchParams(location.search);
   const urlRoom = urlParams.get('room');
   resetHomeCard();
+  const kept = SG.keep.load();               // a same-device game this tab was in the middle of
+  if(kept){ mode = 'local'; state = kept; }
   render();
   if(urlRoom && FIREBASE_CONFIGURED && fbDb){
     goOnlineSetup();
     document.getElementById('joinCodeInput').value = urlRoom;
-    joinRoom(urlRoom);
+    joinRoom(urlRoom, true);
   }
   if(urlParams.has('debug')){
     window.__mDebug = {

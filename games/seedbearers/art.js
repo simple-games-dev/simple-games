@@ -1,0 +1,35 @@
+/* The Seedbearers — the road, the seed, the Scythers and the card signs, drawn in code (original art). Faces use the face maker in dawnrail/art.js. */
+(function(root){
+  var A = root.DawnArt, n = 0;
+  Object.assign(A.W, {sd_juno:['#a86f4c','#241a16','bun','straw','#7FC8F0','#2f6a8a','smile'], sd_ansel:['#f0cdb2','#9a9aa4','wild','goggles','#F0A95A','#7a4a1c','mous'], sd_mirelle:['#7b4a34','#3a1030','curls','band','#D79BF2','#6a2f8a','smile'], sd_bo:['#caa088','#dcdcdc','short','cap','#3a2a26','#8e2a1a','beard'], sd_hale:['#eac2a2','#e9e3d0','long','scarf','#F7D774','#8a6a1e','glasses'], sd_dov:['#d39a78','#4a3020','short','none','','#55654a','plaster'], sd_petra:['#5f3b28','#15131a','long','beret','#8FE0C0','#2c6a58','glasses'], sd_tam:['#eec1a0','#c2602c','wild','cap','#FFB3C7','#8a3f5a','freck']});
+  function p(d, f, x){ return '<path d="'+d+'" fill="'+f+'" '+(x||'')+'/>'; }
+  function l(d, c, w, x){ return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+(x||'')+'/>'; }
+  function r(x, y, w, h, f, k, t){ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(k||0)+'" fill="'+f+'" '+(t||'')+'/>'; }
+  function e(x, y, a, b, f, t){ return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+f+'" '+(t||'')+'/>'; }
+  var SIGN = [
+    p('M7 3h7v9q6 1 8 4q1 4-1 4H5q-1-4 1-7z', 'currentColor')+r(5,21,17,2.500,'currentColor',1),
+    p('M4 7l6-4h9v7h-5v12h-5V10H6z', 'currentColor'),
+    p('M9 4l12-2v14q0 4-4 4t-4-3t4-3q1 0 1.500 .3V7L12 8v10q0 4-4 4t-4-3t4-3q1 0 1 .2z', 'currentColor'),
+    p('M13 1q1 5 5 8t2 9q-2 5-7 5t-8-5q-2-5 2-9q1 3 3 3q-1-6 3-11z', 'currentColor'),
+    p('M12.500 22Q1 13 4 7q4-5 8.500 0q4.500-5 8.500 0q3 6-8.500 15z', 'currentColor')
+  ];
+  function sign(i, c){ return '<svg class="sg" viewBox="0 0 25 25" style="color:'+c+'" aria-hidden="true">'+SIGN[i]+'</svg>'; }
+  // the plant in its matchbox, 0 to 6 leaves
+  function plant(g){ var h = 20+g*8, y = 78-h, o = l('M50 78Q'+(50-g)+' '+(78-h/2)+' 50 '+y, '#6fbf5a', 3.500), i; for(i=0;i<g;i++){ var Y = 72-(i+.5)*h/Math.max(1, g), s = i%2?1:-1, w = 12+g*1.300; o += p('M50 '+Y+'q'+(s*w*.5)+' '+(-w*.75)+' '+(s*w)+' '+(-w*.35)+'q'+(-s*w*.3)+' '+(w*.55)+' '+(-s*w)+' '+(w*.35)+'z', i%3?'#8fe06a':'#a8f07f'); } o += g>=6 ? [0,72,144,216,288].map(function(a){ return '<ellipse cx="50" cy="'+(y-6)+'" rx="4.500" ry="8" fill="#ffd9ec" transform="rotate('+a+' 50 '+y+')"/>'; }).join('')+e(50,y,3.500,3.500,'#ffd35c') : e(50,y,4,5,g?'#c9ff9a':'#c99a5a');
+    return e(50,y+h/2,40,h*.5+12,'#c9ff9a','opacity=".14"')+o+r(28,76,44,18,'#c8523c',2)+r(28,76,44,5,'#e9dfc0',1)+r(33,84,34,6,'#f4e9cf',1)+e(50,77,14,3,'#4a3020'); }
+  function scyther(){ return l('M30 66L16 96M44 70L40 97M62 70l6 27M74 64l16 30', '#6b5a3a', 4.500)+e(52,54,32,20,'#b98a3c')+e(52,48,26,12,'#d9ad58')+r(36,50,32,5,'#7a5a24',2)+[40,48,56,64].map(function(x){ return e(x,62,2,2,'#5a4018'); }).join('')+l('M76 42Q92 26 84 10', '#8a6a35', 4.500)+p('M84 12Q54-8 26 20Q56 4 86 20z', '#e6edf2', 'stroke="#8fa0ac" stroke-width="1"')+l('M28 44Q10 36 8 22', '#8a6a35', 4)+p('M8 24Q26 2 52 14Q26 12 12 30z', '#cfd9e0', 'stroke="#8fa0ac" stroke-width="1"')+e(28,52,9,9,'#2a2016')+e(28,52,6,6,'#ff5a3c')+e(26.500,50,2,2,'#fff')+r(52,30,7,12,'#6b5a3a',1)+e(56,24,7,4,'rgba(210,210,210,.35)')+e(62,17,9,5,'rgba(210,210,210,.22)'); }
+  var LAND = [['#f3b06a','#f7dca0','#c9a256','#8a6a34'],['#31507f','#bfe0ef','#7fb4cf','#3f6f92'],['#2a1c2e','#a5543c','#5a3f44','#2c2129']];
+  // a wide strip: the land, the company walking, and how far behind the Scythers are
+  function road(k, s, faces, gapMax){
+    var id = 'sdk'+(++n), c = LAND[k], o = '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs><rect width="640" height="190" fill="url(#'+id+')"/>', i;
+    if(k===0){ o += e(500,62,26,26,'#fff2c8','opacity=".9"')+p('M0 120Q160 92 330 116T640 104V190H0z', '#d9b76a'); for(i=0;i<46;i++) o += l('M'+(i*14+4)+' '+(132+(i*37)%22)+'v-7', '#b08a42', 2); o += l('M560 110v-34M548 84h24', '#8a6a34', 3); }
+    else if(k===1){ o += [[60,120,80],[190,128,110],[330,124,92],[470,130,122],[600,122,88]].map(function(q){ return p('M'+(q[0]-q[2]*.8)+' 140L'+q[0]+' '+(140-q[2])+'L'+(q[0]+q[2]*.8)+' 140z', '#9fd0e4')+p('M'+q[0]+' '+(140-q[2])+'L'+(q[0]+q[2]*.8)+' 140L'+(q[0]+q[2]*.1)+' 140z', '#5f98b8')+p('M'+q[0]+' '+(140-q[2])+'l-14 26 12-5 8 9z', '#f2fbff'); }).join('')+p('M0 132Q200 118 400 134T640 126V190H0z', '#d8eef6'); for(i=0;i<40;i++) o += e((i*97)%640,(i*53)%130,1.600,1.600,'#fff','opacity=".8"'); }
+    else { o += [20,120,250,360,470,570].map(function(x, j){ var h = 70+(j*31)%50; return r(x,140-h,56,h,'#33242e')+r(x+36,140-h-24,11,26,'#33242e')+e(x+42,140-h-32,11,6,'rgba(200,170,160,.25)')+e(x+52,140-h-44,15,8,'rgba(200,170,160,.16)')+[0,1,2].map(function(q){ return r(x+8+q*15,152-h,8,9,(j+q)%3?'#ffb05c':'#241820',1); }).join(''); }).join('')+p('M0 138H640V190H0z', '#3a2a30')+l('M0 146H640', '#6a4a46', 3); }
+    o += p('M0 160Q160 148 320 158T640 152V190H0z', c[3])+p('M0 168Q160 157 320 166T640 161v9Q480 166 320 175T0 177z', c[2], 'opacity=".8"');
+    var hx = 372-s.gap/gapMax*300; o += '<g class="hunt" style="transform:translate('+hx+'px,0)">'+[[-118,92,.62],[-66,84,.74],[-8,74,.92]].map(function(q, j){ return '<g transform="translate('+q[0]+' '+q[1]+') scale('+q[2]+')"><g class="sc" style="animation-delay:-'+(j*.27)+'s"><g transform="translate(100 0) scale(-1 1)">'+scyther()+'</g></g></g>'; }).join('')+'</g>';
+    o += '<g class="party">'+faces.map(function(f, j){ var x = 476+j*42-(faces.length-1)*4; return '<g transform="translate('+x+' '+(108-(j%2)*5)+')"><g class="wk" style="animation-delay:-'+(j*.19)+'s"><ellipse cx="21" cy="57" rx="17" ry="4" fill="rgba(0,0,0,.3)"/><svg x="-5" y="0" width="54" height="56" viewBox="0 0 100 100">'+f.svg+'</svg>'+(f.bear?'<svg x="4" y="'+(-32)+'" width="36" height="40" viewBox="8 -6 84 102">'+plant(s.grow)+'</svg>':'')+'</g></g>'; }).join('')+'</g>';
+    return '<svg class="road" viewBox="0 0 640 190" role="img" aria-label="The company on the road, Scythers '+s.gap+' steps behind">'+o+'</svg>';
+  }
+  var NODE = {camp:p('M-13 10L0-12 13 10z', '#F0A95A')+p('M-4 10L0 0l4 10z', '#3a2212'), spring:p('M0-13q11 13 8 19q-3 6-8 6t-8-6q-3-6 8-19z', '#7FD6F5')+p('M-3 7q-4-3-2-8', 'none', 'stroke="#fff" stroke-width="2"'), meet:p('M-12-10h24v15H1l-7 7v-7h-6z', '#F4E3A1')+[-6,0,6].map(function(x){ return e(x,-3,1.800,1.800,'#4a3a12'); }).join(''), gate:p('M-14 13V-3Q-14-15 0-15T14-3v16h-7V-2q0-6-7-6t-7 6v15z', '#FF9F8A')+l('M0-6v19', '#FF9F8A', 2)};
+  root.SeedArt = {sign:sign, signs:SIGN, plant:function(g){ return '<svg class="plant" viewBox="4 -8 92 104" aria-hidden="true">'+plant(g)+'</svg>'; }, scyther:function(){ return '<svg class="scy" viewBox="0 0 100 100" aria-hidden="true">'+scyther()+'</svg>'; }, road:road, NODE:NODE, face:function(k){ return A.face('sd_'+k); }, LAND:LAND};
+})(window);

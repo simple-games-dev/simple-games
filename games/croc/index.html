@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snappy Croc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#1d5b57; --st2:#0a1f2b;}
+  .croc{display:block; width:100%; max-width:560px; margin:0 auto; overflow:visible;}
+  .croc .tooth{cursor:pointer; transition:transform .18s;} .croc .tooth.down{transform:translateY(17px); cursor:default;} .croc .tooth.down .t{fill:#b9ae93;}
+  .croc .tooth:not(.down):active{transform:translateY(8px);}
+  .croc.wait .tooth{cursor:default;}
+  @media (hover:hover){ .croc:not(.wait) .tooth:not(.down):hover .t{fill:#FFE08A;} }
+  .croc .upper{transform-origin:200px 60px; transition:transform .12s;} .croc.snap .upper{transform:translateY(118px) scaleY(.96);}
+  .croc.snap{animation:jolt .5s;} @keyframes jolt{20%{transform:translate(-8px,4px);} 45%{transform:translate(8px,-2px);} 70%{transform:translate(-4px,0);}}
+  .croc .eye{animation:blink 5s infinite; transform-box:fill-box; transform-origin:center;} @keyframes blink{0%,95%,100%{transform:none;} 97%{transform:scaleY(.1);}}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  let snap = 0;
+  const hearts = n=> n>0 ? '❤️'.repeat(n) : 'bitten out';
+  function croc(teeth, can){
+    let t = '';
+    for(let i=0;i<Croc.TEETH;i++){
+      const a = Math.PI*(i/(Croc.TEETH-1)), x = 200 - Math.cos(a)*138, y = 196 + Math.sin(a)*62, w = 15 + Math.sin(a)*6;
+      const up = teeth[i]==='1';
+      t += `<g ${up && can ? SG.kit.mv({t:'press', i}) : ''}><g class="tooth ${up?'':'down'}"><rect x="${x-17}" y="${y-38}" width="34" height="50" fill="transparent"/><path class="t" fill="#FFFDF3" stroke="#D8CFB4" stroke-width="1.5" d="M${x-w/2-2} ${y+8} L${x-w/2} ${y-20} Q${x} ${y-34} ${x+w/2} ${y-20} L${x+w/2+2} ${y+8} Z"/></g></g>`;
+    }
+    return `<svg class="croc ${can?'':'wait'} ${Date.now()<snap?'snap':''}" id="croc" viewBox="0 0 400 310" role="img" aria-label="Crocodile with ${Croc.TEETH} teeth">
+      <ellipse cx="200" cy="296" rx="170" ry="12" fill="rgba(0,0,0,.35)"/>
+      <path d="M32 178 Q20 292 200 298 Q380 292 368 178 Z" fill="#3E9B45"/><path d="M32 178 Q20 292 200 298 Q380 292 368 178" fill="none" stroke="#2C7534" stroke-width="4"/>
+      <path d="M48 176 Q48 272 200 276 Q352 272 352 176 Q340 120 200 116 Q60 120 48 176 Z" fill="#8E1F2F"/>
+      <path d="M104 214 Q120 158 200 158 Q280 158 296 214 Q270 250 200 252 Q130 250 104 214 Z" fill="#E8637A"/><path d="M200 164 V244" stroke="#C94A62" stroke-width="4" stroke-linecap="round"/>
+      ${t}
+      <path d="M44 236 Q62 291 200 294 Q338 291 356 236 Q330 272 200 276 Q70 272 44 236 Z" fill="#4FB457"/>
+      <g class="upper"><path d="M26 126 Q18 52 92 48 Q104 4 142 12 Q170 18 172 44 L228 44 Q230 18 258 12 Q296 4 308 48 Q382 52 374 126 Q340 104 200 102 Q60 104 26 126 Z" fill="#4FB457" stroke="#2C7534" stroke-width="4" stroke-linejoin="round"/>
+        ${[60,95,130,165,235,270,305,340].map(x=>`<path d="M${x-10} ${108+Math.abs(200-x)*.055} l10 22 l10 -22 Z" fill="#FFFDF3" stroke="#D8CFB4"/>`).join('')}
+        <g class="eye"><circle cx="134" cy="42" r="20" fill="#fff"/><circle cx="139" cy="45" r="9" fill="#141827"/><circle cx="142" cy="41" r="3" fill="#fff"/></g><g class="eye"><circle cx="266" cy="42" r="20" fill="#fff"/><circle cx="261" cy="45" r="9" fill="#141827"/><circle cx="264" cy="41" r="3" fill="#fff"/></g>
+        <path d="M112 22 L156 30 M288 22 L244 30" stroke="#2C7534" stroke-width="6" stroke-linecap="round"/><ellipse cx="182" cy="76" rx="6" ry="4" fill="#2C7534"/><ellipse cx="218" cy="76" rx="6" ry="4" fill="#2C7534"/>
+        <circle cx="62" cy="82" r="7" fill="#7FD486" opacity=".6"/><circle cx="338" cy="82" r="7" fill="#7FD486" opacity=".6"/><circle cx="84" cy="70" r="4" fill="#7FD486" opacity=".6"/><circle cx="318" cy="68" r="4" fill="#7FD486" opacity=".6"/></g></svg>`;
+  }
+  const T = SG.kit({
+    R:Croc, title:'Snappy <span>Croc</span>', icon:'🐊', rooms:'crocRooms', defaultCount:4,
+    tagline:'Press a tooth. Any tooth. One of them is sore.',
+    options:[{key:'lives', label:'Lives', values:[1,2,3], def:2}],
+    how:'<p>Take turns pressing one tooth. Most teeth do nothing. One is sore, and pressing it makes the jaws snap shut on you.</p><p>A bite costs a life. Then the croc opens its mouth again with a new sore tooth. Last player with a life left wins.</p>',
+    isOut:(c,i)=> !c.g.lives[i], status:(c,i)=> hearts(c.g.lives[i]),
+    draw(c){
+      const can = c.act>=0 && Date.now()>=snap, left = c.view.teeth.split('1').length-1;
+      return `<div class="kit-msg">${c.over ? '' : can ? 'Press a tooth… if you dare' : 'Holding our breath…'} <span class="kit-dim">1 in ${left}</span></div>` + croc(c.view.teeth, can);
+    },
+    botWait:c=> ({key:c.g.evn+':'+c.room.gamesPlayed, ms:c.g.ev && c.g.ev.t==='snap' ? 2100 : 1000}),
+    event(ev, c){
+      if(ev.t==='press'){ T.sound('tick'); return; }
+      snap = Date.now()+1100; const el = document.getElementById('croc'); el.classList.add('snap','wait');
+      T.sound('slam'); SG.vibrate([120,60,120]); SG.fx.flash('#F0614F'); SG.cards.show({icon:'🐊', title:'SNAP!', text:c.names[ev.p]+(ev.out ? ' is out' : ' loses a life'), color:'#F0614F', hold:500});
+      setTimeout(()=> T.render(), 1150);
+    },
+    result:c=> `<p>${SG.escapeHtml(c.over.text)}</p>`
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

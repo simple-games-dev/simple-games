@@ -10,6 +10,13 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| 🚂 | **[Dawnrail](games/dawnrail/)** | 1–4 | Co-op deck building. The sun never came back, and your crew drives the last train through the night. Play as many cards as you dare, stop exactly on the boiler's red line, pick up passengers, and unlock darker nights. 15–90 minutes. |
+| 🌿 | **[Overgrowth](games/overgrowth/)** | 1–4 | Co-op. A vine is eating the island and always grows downwind. Let it grow tall to harvest sap, but not so tall that it bursts into the towns, and dig out its hearts in time. 20–40 minutes. |
+| 🕯️ | **[Barrowlight](games/barrowlight/)** | 1–4 | Co-op expedition into a dark hill. Open doors, fight with dice, gather gear, and carry the Lampstone out with something walking behind you. Or climb out early and keep the gold. 20–60 minutes. |
+| 🔔 | **[The Ninth Bell](games/ninthbell/)** | 1–4 | Co-op mystery in a flooding hotel. Sure clues in the rooms, eight guests who talk, and exactly one of them always lies. Name who, what and where before the ninth bell, then stop it. Six stories, a new culprit every night. 20–40 minutes. |
+| 🌱 | **[The Seedbearers](games/seedbearers/)** | 1–4 | Co-op journey with open cards. Everyone plays one card to each trial, and the lowest card takes the harm. Grow the last seed, keep ahead of the Scythers, and plant it. 20–35 minutes. |
+| 👑 | **[Saltcrown](games/saltcrown/)** | 2–4 | Rival houses on a dried-up ocean. Send cards face down to five places, bluff, call a storm to force a battle, and hire better people between rounds. Most crowns when the rain comes wins. 20–40 minutes. |
+| 🦪 | **[Tidepool](games/tidepool/)** | 2 | There is no board: hexagonal sea creatures grow into one living reef. Crabs climb, shrimp leap, eels slip around the edge, seahorses take exactly three steps and urchins never budge. Close all six sides of the rival's Pearl to win. 15–25 minutes. |
 | ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
 | 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
 | 🧱 | **[Brink](games/brink/)** | 2–4 | Two steps a turn on a floating platform. Line your pieces up to shove rivals over the edge, and get off the cracks before the ring crumbles. Last one standing wins. |
@@ -22,6 +29,27 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 | 👻 | **[Ghosts](games/ghosts/)** | 2 | Each side has good and poisoned ghosts, and only you know which is which. Capture the wrong one and you lose your own. Get a good ghost across to win. |
 | 🏝️ | **[Colonist](games/colonist/)** | 2–4 | Settle the island, trade with friends, build roads and cities, and race to 10 points. |
 | ♞ | **[Tempo Chess](games/chess/)** | 2 | Chess with a clock. Premoves, move highlights, sudden-death finish. |
+| 🐊 | **[Snappy Croc](games/croc/)** | 2–6 | Press a tooth. Any tooth. One of them is sore, and the croc will not be polite about it. Last player with all their fingers wins. 2–5 minutes. |
+| 👀 | **[Twin Spotter](games/twins/)** | 2–6 | Any two cards share exactly one picture. Spot it before the others do. Simple rules, very loud players. 3–5 minutes. |
+| 👻 | **[Spook Snatch](games/spook/)** | 2–6 | Five objects, five colours. Grab the one shown in its true colour, or the one that is not there at all. Your eyes will lie to you. 5–10 minutes. |
+| 3️⃣ | **[Threefold](games/threefold/)** | 2–6 | Ask for the lowest or highest card of any player and hunt for three of a kind. Memory, luck and a little cheek. 10–15 minutes. |
+| 🤫 | **[Hush](games/hush/)** | 2–5 | A team game without a single word. Play all your cards from low to high, with no turns and no talking. Just feel it. 10–20 minutes. |
+| 🍡 | **[Night Bites](games/nightbites/)** | 2–5 | Pick one dish, pass the rest. Collect rolls, dumplings and skewers, and end the night with the best plate at the market. 10–15 minutes. |
+| 🐪 | **[Caravan Duel](games/caravan/)** | 2 | Two merchants, one market. Take, swap or sell: go early for the best price, or hoard for the bonus. 15–20 minutes. |
+| 🐚 | **[Paper Sea](games/papersea/)** | 2–4 | Collect shells, fish and crabs, play pairs for tricks, and decide when to shout stop. One more turn could win it, or give it away. 15–20 minutes. |
+| 🎷 | **[Back Alley](games/alley/)** | 2 | Two rival bosses share one street. Every card you play is one your rival can grab. Three city keys win on the spot. 10–15 minutes. |
+| 🀄 | **[Tile Rummy](games/tilerummy/)** | 2–4 | Make runs and groups, and rearrange anything on the table to get rid of your last tile. Undo as often as you like before you commit. 20–30 minutes. |
+| 🔤 | **[Wordsmith](games/wordsmith/)** | 2–4 | Seven letters, one board, double and triple squares. An English dictionary of 170,000 words checks every play. 20–40 minutes. |
+| ⚫ | **[Shove](games/shove/)** | 2 | Line up two or three marbles and push the smaller group back. First to shove six off the edge wins. 10–20 minutes. |
+| 🧭 | **[Unseen Walls](games/unseen/)** | 2–4 | The maze is right in front of you, you just cannot see it. Bump into a wall and it is back to the start. Remember, or suffer. 10–20 minutes. |
+| 🚂 | **[Iron Rails](games/rails/)** | 2–4 | Collect wagons and lay track across Spain and Portugal, before somebody takes the route you needed. Secret tickets decide it all. 25–40 minutes. |
+| 🏛️ | **[Terraces](games/terraces/)** | 2–4 | Build a hilltop city from three-hex tiles. Go wide for space or high for points, and mind which colours the stars will count. 20–30 minutes. |
+| 🦌 | **[Wildlands](games/wildlands/)** | 2–4 | Stack water, trees and rock into a small landscape of your own, and invite the animals who like it there. 25–35 minutes. |
+| 🕵️ | **[Manor Mystery](games/manor/)** | 3–6 | A painting is gone. Who took it, with what, and from which room? Ask around, keep notes and accuse only when you are sure. 20–30 minutes. |
+| 💣 | **[Wire Crew](games/wirecrew/)** | 3–5 | One bomb, one crew. Cut matching wires together using only logic and small hints, and stay away from the red ones. 15–25 minutes. |
+| 🖍️ | **[Odd Doodler](games/oddoodler/)** | 3–6 | Everybody adds one line to the same drawing. One player has no idea what it is. Find them before they find out the word. 10–15 minutes. |
+| ✏️ | **[Doodle Chain](games/doodlechain/)** | 3–6 | Draw it, guess it, draw the guess. After a full round, open the books and see what is left of your word. 10–20 minutes. |
+| 🤐 | **[Don't Say It](games/dontsay/)** | 4–6 | Two teams. Make yours say the word on the card, without using the four words everybody would use. The other team holds the buzzer. 10–20 minutes. |
 
 Online rooms disappear on their own about an hour after the last move.
 
@@ -29,22 +57,34 @@ Online rooms disappear on their own about an hour after the last move.
 
 ```
 index.html            the main page (game cards)
-images/               card pictures for the main page
+images/               pictures for the main page
+images/thumbs/        small square pictures for the grid menu, made by tools/make-thumbs.py
+images/cards/         the paintings and photos on the cards inside the games (all CC0, listed in CREDITS.md)
 shared/
   firebase-config.js  Firebase + GIPHY settings — the ONLY place they live
   boot.js             loads config, Firebase and (optionally) Three.js, then sg.js
   sg.js               shared code: rooms, seats, chat + GIFs, turn timer, room cleanup
   sg.css              shared look (navy/amber theme, chat panel, buttons)
+  sg-room.js          online rooms: QR code of the join link, automatic seating, leaving a seat; keeps same-device games through a reload
+  vendor/qrcode.js    QR code generator (MIT), loaded only when a lobby opens
   sg-setup.js         the ONE "New game" screen + the table rules every game follows (see below)
-  sg-fx.js            shared visual effects: living background, sparks, turn banners, dice reveal, win card
+  sg-fx.js            shared visual effects: living background, sparks, turn banners, who-goes-first cards, win card
+  sg-cards.js         cards, gems and dice that fly, flip and slam (every game uses it, see "Cards and effects")
   sg-table*.js        the whole "table" around a standard-shape game: menu, same-device setup, online
                       rooms, lobby, seats, timer, computer seats, rematch (three flavours, listed below)
 games/
   ascent/index.html   one folder per game — only that game's rules and drawing
   ascent/logic.js     Ascent's rules in the standard game shape (see below)
-  livewire/  embers/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
+  livewire/  embers/  tidepool/  logic.js (rules) + ai.js (computer player) + index.html (board only, uses sg-table.js)
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
+  croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
+  dawnrail/           data.js (cards, shades, passengers, stories), logic.js (rules + computer crew), art.js + scene.js (all pictures, drawn in code), page.js (screen)
+  overgrowth/         logic.js (rules + computer crew), scene.js (story pictures), page.js (screen); portraits come from dawnrail/art.js
+  saltcrown/          story.js (all the writing), logic.js (rules + computer rivals), art.js, scene.js, page.js; portraits come from dawnrail/art.js
+  seedbearers/        story.js (all the writing), logic.js (rules + computer crew), art.js, scene.js, page.js; portraits come from dawnrail/art.js
+  ninthbell/          story.js (all the writing), logic.js (rules + computer crew), art.js, scene.js, page.js; portraits come from dawnrail/art.js
+  barrowlight/        logic.js (rules + computer crew), art.js, scene.js, page.js; portraits come from dawnrail/art.js
   merchants/          index.html (whole game) + logic.js (its rules in the standard shape, for Node) + net.js / net-weights.js (the learned Expert player)
   chess/  colonist/  ghosts/  hedgerow/
 firestore.rules       security rules to publish in the Firebase console
@@ -52,8 +92,11 @@ FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App C
 ```
 
 ```
-shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers): menus, rooms, lobby, seats, timer, bots, rematch
+shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers, Tidepool): menus, rooms, lobby, seats, timer, bots, rematch
 shared/sg-table-multi.js  the same for 2–4 player turn-based games (Brink, Supernova): adds colours, chat, reactions, stats, How-to-play sheet
+shared/sg-kit.js          the page around a card or party game (on top of sg-table-party.js), see "Short games on sg-kit.js"
+shared/sg-logic.js        small helpers for rules files: seeded dice and shuffles, log, who won
+shared/sg-draw.js, sg-words.js   the drawing pad and the words to draw (Odd Doodler, Doodle Chain)
 shared/sg-table-party.js  the same for party games (Liar's Cove, Honor Among Thieves): same-device play with a
                       "pass the device" screen for secrets, simultaneous moves, online rooms + lobby, computer players, timers, rematch
 shared/sg-live.js     sound, vibration, "your turn" alerts, emoji reactions, rematch vote, stats, app install
@@ -96,11 +139,12 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 2. Keep the three lines in `<head>` that pull in `../../shared/sg.css` and `../../shared/boot.js` (add `data-libs="firebase,three"` if you need 3D).
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
-5. Add a card to `index.html` and a 1312×784 picture in `images/`.
+5. Add a card to `index.html` and a 1312×784 picture in `images/`, then run `python3 tools/make-thumbs.py` for its small square picture. The grid menu and the big-card menu are the same cards, so there is nothing else to add.
+6. For rooms, follow the short list at the top of `shared/sg-room.js` (QR code, automatic seating, Leave button).
 
 ### The quick way for 2–4 players: `SG.table` from sg-table-multi.js
 
-Brink and Supernova are built on `shared/sg-table-multi.js` (Live Wire and Embers use the two-player `shared/sg-table.js`, the party games use `shared/sg-table-party.js`; all three expose `SG.table`, and a page loads exactly one). The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table-multi.js` and `games/brink/index.html`.
+Brink and Supernova are built on `shared/sg-table-multi.js` (Live Wire, Embers and Tidepool use the two-player `shared/sg-table.js`, the party games use `shared/sg-table-party.js`; all three expose `SG.table`, and a page loads exactly one). The page loads it after `boot.js`, gives it the rules, a computer player and a draw function, and gets everything else (home screen, online rooms, lobby with seats and colours, turn timer, Easy/Normal/Hard computer seats, rematch votes, chat, reactions, stats, the win overlay and a How-to-play sheet) for free. Moves go through `SG.rules.play`, and online they are written in a transaction, so two devices can never both move. Each move's `fx` field (in the rules' state) tells the page what to animate. See the comment at the top of `sg-table-multi.js` and `games/brink/index.html`.
 
 Their computer players live in `ai.js` next to `logic.js` and run in Node too, so they can be measured by self-play:
 
@@ -163,6 +207,21 @@ See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Short version: paste your config int
 Some of these games are inspired by well-known board games. They're fan-made, free, unofficial projects and aren't affiliated with or endorsed by the original publishers. If you're a rights holder and want something changed, please open an issue.
 
 
+## Short games on sg-kit.js
+
+Snappy Croc and the twenty games after it in the table share one page frame. A game brings two files:
+
+- `logic.js`: the rules in the standard shape, plus `bot(view, seat, level)`. `shared/sg-logic.js` has the helpers.
+- `index.html`: one call to `SG.kit({R, title, how, rooms, draw, …})`. `draw(c)` returns the HTML of the table. Buttons with `data-mv='{…}'` send that move, buttons with `data-ui="name"` call `ui.name`. All options are listed at the top of `shared/sg-kit.js`.
+
+In a phase where everybody acts at once, `turn()` returns -1 and each move carries its player in `p`. A state may not hold an array directly inside an array, because Firestore refuses it: `tools/check-rules.js` checks for that. `node tools/check-bots.js games/<id>/logic.js --games=20 --levels=normal,hard` plays computer levels against each other.
+
+## Story games (Dawnrail) and sg-saga.js
+
+Dawnrail is an original game: its world, characters, cards, rules, pictures, story and music were made for this site. It uses `SG.kit` with `open:true` (nothing is secret, so no pass-the-device screen). `shared/sg-saga.js` holds what the next story games can reuse: progress saved on the device, the daily run, full-screen story scenes and background music. Unlocks are kept in the browser, so the page passes them to `setup` as options and the rules stay free of dates and storage. Online, the unlocks of whoever starts the game count.
+
+Card text is written from a card's effects in `data.js`, so text and behaviour can't drift apart. Win rates of the Normal computer crew on night 1 (28 runs each): short line 96–100%, full line 68% alone and 82–100% with two to four. On night 8 a crew of two finished the full line in 14% of runs.
+
 ## Party games on sg-table-party.js (Liar's Cove, Honor Among Thieves)
 
 These two pages only draw the game. Everything else comes from `shared/sg-table-party.js`: pick a player count, fill empty seats with computer players, play on one device or in an online room. Their rules (`logic.js`) use `view(state, seat)` so each player only sees their own dice, grudge and vote, and the computer players only ever see what a person in their seat would see.
@@ -172,7 +231,7 @@ These two pages only draw the game. Everything else comes from `shared/sg-table-
 - **Honest limit.** Like the rest of the site there is no server, so the whole room (including other players' dice) is in the room document. A player who opens the browser's developer tools could peek. Casual play is fine; a server (Cloud Functions) would be needed to make it cheat-proof.
 - **Firestore:** the rooms live in `liarRooms` and `heistRooms`, already added to `firestore.rules`. Republish the rules once.
 
-## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Brink, Supernova)
+## Playing against the computer (Gem Merchants, Hedgerow, Ghosts, Ascent, Live Wire, Embers, Tidepool, Brink, Supernova)
 
 
 Pick **Easy / Normal / Hard** (Gem Merchants also has **Expert**, see below) under "Opponents" for a same-device game, or under "Empty seats" in an online lobby (the computer fills any seat nobody joins). In an online room the first human's browser plays the computer's turns, so keep that tab open.
@@ -238,6 +297,16 @@ The same Easy / Normal / Hard picker exists in **Hedgerow**, **Ghosts** and **As
 | Embers (8×8) | 90% | 100% (6 games) |
 
 In Ghosts the computer arranges and plays its own ghosts, but it never reads yours; it only sees what a human opponent would see.
+
+**Tidepool** scores a reef by how crowded each Pearl is and how many creatures each side can still move (one that holds the reef together, or has a crab on its back, is stuck). Easy looks one move ahead with a lot of noise, Normal also checks your best answers, Hard searches deeper for about a second. Self-play in Node: Normal beat Easy in 27 of 30 games (1 draw); Hard against Normal, at a third of its usual thinking time, won 6, drew 4 and lost 2 of 12.
+
+## Cards and effects
+
+`shared/sg-cards.js` (`SG.cards`) makes things move like real objects on every game page: `fly` (one card, gem or die in an arc, turning over on the way), `deal` (cards leaving a deck one by one), `play` (lift, show in the middle, slam down), `show` (an announcement card for a big moment) and `tokens` (a stream of gems, coins or resources). The game paints its table first and these are only pictures above it, so a skipped animation can never lose a card, and nobody has to wait for one. Rules to keep when you add more:
+
+- Never cover or clip a number for longer than the flight itself, and never put `overflow:hidden` on buttons: counts sit on their corners.
+- Everything switches off by itself with "reduce motion" and in background tabs.
+- Put hover styles inside `@media (hover:hover)`. On phones a hover change can swallow the first tap.
 
 ## Putting it on GitHub Pages
 

@@ -21,7 +21,9 @@
   }
   w(base + 'sg-fx.js');      // shared visual effects (background, sparks, turn banners, win card)
   if(libs.indexOf('nogame') !== -1) return;
+  w(base + 'sg-cards.js');   // cards and tokens that fly, flip and slam (needs sg-fx.js)
   w(base + 'sg.js');
+  w(base + 'sg-room.js');    // room QR code, automatic seating, same-device games that survive a reload
   w(base + 'sg-live.js');
   w(base + 'sg-setup.js');   // the one "New game" screen + who-goes-first rule
 })();

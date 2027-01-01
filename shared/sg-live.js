@@ -37,6 +37,10 @@
   var lastTick = 0;
   // block / silence: chat messages and quick reactions from other players (saved on this device)
   SG.mute = {chat: lsGet('sg_mute_chat')==='1', react: lsGet('sg_mute_react')==='1'};
+  SG.muteChat = function(on){
+    SG.mute.chat = !!on; lsSet('sg_mute_chat', on?'1':'0'); paintTools();
+    try{ window.dispatchEvent(new Event('sg-mute')); }catch(e){}
+  };
   SG.sfx = {
     tick: function(){ var n=Date.now(); if(n-lastTick<40) return; lastTick=n; tone(620,0.06,'triangle',0.05,0,420); },
     turn: function(){ tone(660,0.14,'sine',0.09,0); tone(880,0.2,'sine',0.09,0.12); },
@@ -75,8 +79,7 @@
     document.body.appendChild(tools); paintTools();
     document.getElementById('sgSnd').addEventListener('click', function(){ SG.sfx.setMuted(!muted); if(!muted) SG.sfx.turn(); });
     document.getElementById('sgMChat').addEventListener('click', function(){
-      SG.mute.chat = !SG.mute.chat; lsSet('sg_mute_chat', SG.mute.chat?'1':'0'); paintTools();
-      try{ window.dispatchEvent(new Event('sg-mute')); }catch(e){}
+      SG.muteChat(!SG.mute.chat);
     });
     document.getElementById('sgMReact').addEventListener('click', function(){
       SG.mute.react = !SG.mute.react; lsSet('sg_mute_react', SG.mute.react?'1':'0'); paintTools(); paintReactMute();
@@ -214,6 +217,7 @@
   if(_rtt) SG.renderTurnTimer = function(el, deadline, active){
     var secs = _rtt.call(SG, el, deadline, active);
     var ck = fab.querySelector('.sg-react-clock');
+    if(SG.fx && SG.fx.lowTime) SG.fx.lowTime(active && secs!==null && secs!==undefined && secs<=5 && secs>0);
     if(secs===null || secs===undefined){ if(ck) ck.classList.add('hidden'); return secs; }
     if(ck){ ck.textContent = secs; ck.classList.remove('hidden'); ck.classList.toggle('low', secs<=10); }
     if(deadline!==lowDl){ lowDl = deadline; low30Done = false; lastLow = -1; }
@@ -259,7 +263,7 @@
    '.sg-tools{position:fixed; top:10px; right:10px; z-index:70; display:flex; gap:6px;}'+
    '.sg-tool{width:34px; height:34px; border-radius:50%; padding:0; font-size:15px; line-height:1; cursor:pointer; color:#fff;'+
      'background:rgba(20,24,40,.7); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}'+
-   '.sg-tool:hover{border-color:rgba(245,179,66,.6);}'+
+   '@media (hover:hover){.sg-tool:hover{border-color:rgba(245,179,66,.6);}}'+
    '.sg-react{position:fixed; right:90px; bottom:29px; z-index:59; display:flex; flex-direction:row; align-items:center; gap:8px;}'+
    '.sg-react-main{position:relative;} .sg-react-clock{position:absolute; top:-7px; left:-7px; min-width:22px; height:18px; padding:0 4px; border-radius:9px; font:700 11px/18px "Space Grotesk",sans-serif; color:#fff; background:#2a3150; border:1px solid rgba(255,255,255,.2); text-align:center;} .sg-react-clock.low{background:#d8453b; animation:sgPulse .8s infinite;} @keyframes sgPulse{50%{transform:scale(1.18);}}'+
    '.sg-react.muted .sg-react-main{opacity:.55;} .sg-tool.off{opacity:.6; border-color:rgba(224,72,62,.6);}'+
@@ -267,11 +271,11 @@
    '.sg-react-main{width:44px; height:44px; border-radius:50%; padding:0; font-size:20px; cursor:pointer; background:rgba(20,24,40,.8); border:1px solid rgba(255,255,255,.16); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}'+
    '.sg-react-tray{display:flex; gap:4px; padding:6px; border-radius:26px; background:rgba(14,18,32,.92); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 30px -8px rgba(0,0,0,.8);}'+
    '.sg-react-tray .sg-react-btn{width:38px; height:38px; border-radius:50%; padding:0; font-size:20px; cursor:pointer; background:transparent; border:0;}'+
-   '.sg-react-tray .sg-react-btn:hover{background:rgba(255,255,255,.1); transform:scale(1.15);}'+
+   '@media (hover:hover){.sg-react-tray .sg-react-btn:hover{background:rgba(255,255,255,.1); transform:scale(1.15);}}'+
    '.sg-float{position:fixed; bottom:-60px; z-index:90; pointer-events:none; animation:sgFloat 3.1s ease-out forwards; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));}'+
    '@keyframes sgFloat{0%{transform:translateY(0) scale(.6); opacity:0;} 12%{opacity:1; transform:translateY(-12vh) scale(1.1);} 100%{transform:translateY(-82vh) translateX(18px) scale(1); opacity:0;}}'+
    '.sg-spectate{position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:57; padding:8px 14px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; background:rgba(20,24,40,.85); border:1px solid rgba(70,210,240,.45); box-shadow:0 0 18px -4px rgba(70,210,240,.6); backdrop-filter:blur(10px);}'+
-   '@media (max-width:820px){.sg-react{right:84px; bottom:23px;} .sg-spectate{bottom:84px; font-size:11px;}}'+
+   '@media (max-width:820px){.sg-tools{position:absolute; top:calc(24px + env(safe-area-inset-top,0px));} .sg-react{right:84px; bottom:23px;} .sg-spectate{bottom:84px; font-size:11px;}}'+
    '@media (prefers-reduced-motion: reduce){.sg-float{animation-duration:1.4s;}}';
   document.head.appendChild(css);
 })();

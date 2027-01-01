@@ -25,13 +25,13 @@
     box-shadow:0 0 0 10px var(--wood), 0 0 0 13px var(--wood-2), 0 26px 40px rgba(0,0,0,.6), inset 0 0 50px rgba(0,0,0,.55);}
   .table-top::after{content:""; position:absolute; inset:9%; border-radius:50%; border:1.5px dashed rgba(245,196,81,.18);}
   .center{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; width:56%; z-index:3;}
-  .center .lbl{font:600 11px 'Space Grotesk',sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:rgba(255,255,255,.55);}
+  .center .lbl{font:600 11px 'Space Grotesk',sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:rgba(255,255,255,.8);}
   .bidbig{display:flex; align-items:center; justify-content:center; gap:10px; margin:6px 0 4px; font:700 clamp(30px,8vw,46px)/1 'Space Grotesk',sans-serif; color:#fff; text-shadow:0 4px 18px rgba(0,0,0,.5);}
   .bidbig .x{font-size:.55em; opacity:.6;}
   .bidbig.pop{animation:bidpop .45s var(--ease);}
   @keyframes bidpop{0%{transform:scale(.6); opacity:0;} 60%{transform:scale(1.12);} 100%{transform:scale(1); opacity:1;}}
   .center .by{font-size:12.5px; color:rgba(255,255,255,.75);}
-  .center .tot{margin-top:6px; font-size:11.5px; color:rgba(255,255,255,.5);}
+  .center .tot{margin-top:6px; font-size:12px; color:rgba(255,255,255,.8);}
 
   /* dice */
   .die{--s:30px; width:var(--s); height:var(--s); border-radius:calc(var(--s)*.2); background:linear-gradient(145deg,#fffdf6,#e7dcc6);
@@ -39,10 +39,10 @@
     padding:calc(var(--s)*.14); flex:none; position:relative;}
   .die i{width:calc(var(--s)*.19); height:calc(var(--s)*.19); border-radius:50%; background:#1d1a2b; place-self:center; box-shadow:inset 0 1px 1px rgba(255,255,255,.3);}
   .die.star{background:linear-gradient(145deg,#ffe58f,#e2a52c); display:flex; align-items:center; justify-content:center; color:#6b3c00; font-size:calc(var(--s)*.62); line-height:1;}
-  .die.hid{background:linear-gradient(145deg,#2a3356,#161c33); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 6px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.35); font:700 calc(var(--s)*.5) 'Space Grotesk',sans-serif;}
+  .die.hid{background:linear-gradient(145deg,#2a3356,#161c33); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 3px 6px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); font:700 calc(var(--s)*.6) 'Space Grotesk',sans-serif;}
   .die.lost{opacity:.18; filter:grayscale(1);}
   .die.match{box-shadow:0 0 0 2px var(--gold), 0 0 16px rgba(245,196,81,.9);}
-  .die.dim{opacity:.35;}
+  .die.dim{opacity:.55;}
   .die.shake{animation:shake .7s ease-in-out;}
   @keyframes shake{0%,100%{transform:none;} 15%{transform:translate(-3px,-6px) rotate(-18deg);} 30%{transform:translate(4px,2px) rotate(14deg);} 45%{transform:translate(-2px,-4px) rotate(-9deg);} 60%{transform:translate(3px,1px) rotate(7deg);} 80%{transform:translate(0,-2px) rotate(-3deg);}}
 
@@ -95,7 +95,7 @@
   .frow button{padding:6px; border-radius:12px; background:rgba(255,255,255,.04); border:2px solid transparent;}
   .frow button .die{--s:38px;}
   .frow button.on{border-color:var(--accent); background:rgba(245,179,66,.12); box-shadow:0 0 18px -4px rgba(245,179,66,.7);}
-  .frow button:disabled{opacity:.25;}
+  .frow button:disabled{opacity:.5;}
   .arow{display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;}
   .arow button{padding:13px 8px; font-size:15px;}
   .btn-liar{background:linear-gradient(180deg,#ff6f5e,#d8453b) !important; color:#fff !important; border-color:transparent !important;}
@@ -109,6 +109,7 @@
   .idle h3{margin:0; font:700 22px 'Space Grotesk',sans-serif;} .idle p{margin:0; color:rgba(255,255,255,.7); font-size:13.5px; max-width:300px;}
   .res-row{display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--hair); font-size:14px;}
   .res-row .chip{width:12px; height:12px;} .res-row .r{margin-left:auto; color:var(--paper-dim); font-size:12px;}
+  .sgfx-banner{top:9% !important;}      /* the middle of this table holds the numbers: the turn banner stays above it */
   @media (max-width:640px){ .seat .av{width:36px; height:36px; font-size:15px;} .seat .cup .die{--s:12px;} .mydice .die{--s:42px;} .frow button .die{--s:32px;} .frow{gap:5px;} .tavern{aspect-ratio:1/1.02;} }
 </style>
 </head>
@@ -249,9 +250,17 @@
     } else {
       $('center').innerHTML = `<div class="lbl">Round ${v.round}</div><div class="bidbig" style="font-size:22px">No bid yet</div><div class="by">${esc(c.names[t])} opens</div><div class="tot">${tot} dice on the table · ★ are wild</div>`;
     }
-    if(bidKey!==lastBidKey && bidKey && lastMoves>=0) table.sound('tick');
+    const cupOf = i=> ()=>{ const el = $('seats').children[i]; return el && el.querySelector('.cup'); };
+    if(bidKey!==lastBidKey && bidKey && lastMoves>=0){                 // the bid is thrown onto the middle of the table
+      table.sound('tick');
+      SG.cards.fly({from:()=>{ const el = $('seats').children[v.bid.p]; return el && el.querySelector('.av'); }, to:()=> document.querySelector('#center .bidbig'), html:`<div class="bub" style="position:static;transform:none;animation:none;display:grid;grid-auto-flow:column;place-content:center;align-items:center;gap:4px">${v.bid.q} ×${die(v.bid.f)}</div>`,
+        hide:()=> document.querySelector('#center .bidbig'), w:92, h:46, dur:520, tumble:200, token:true, glow:c.colors[v.bid.p], onLand:()=> SG.fx.sound('slam')});
+    }
     lastBidKey = bidKey;
-    if(newRound) table.sound('rattle');
+    if(newRound || (lastMoves<0 && v.round===1 && !v.bid && !c.over)){      // a new round: the dice tumble out into everybody's cup
+      if(newRound) table.sound('rattle');
+      v.players.forEach((p,i)=>{ if(p.alive) for(let k=0;k<Math.min(p.count,4);k++) SG.cards.fly({from:$('center'), to:cupOf(i), html:die(0), token:true, w:22, h:22, fade:true, endScale:1, tumble:(k%2?-1:1)*700, dur:520, delay:i*60+k*70}); });
+    }
     // tray
     renderTray(c, v, me, t, revealing, newRound);
     // turn card + log
@@ -354,6 +363,9 @@
         if(k>=rv.count){
           clearInterval(revealTimer);
           const t = $('revTxt'); if(t) t.style.opacity = 1;
+          const seatOf = i=>{ const el = $('seats').children[i]; return el && el.querySelector('.av'); };
+          if(rv.loser>=0) SG.cards.tokens({from:seatOf(rv.loser), to:{x:innerWidth/2, y:innerHeight+40}, html:die(0), size:34, tumble:900, dur:800, color:'#F0614F'});     // a die is lost overboard
+          if(rv.gainer>=0) SG.cards.tokens({from:{x:innerWidth/2, y:-40}, to:seatOf(rv.gainer), html:die(1), size:34, tumble:900, dur:800, color:'#3FD9A0'});
           if(me>=0 && rv.loser===me){ table.sound('bad'); SG.vibrate([80,40,80]); }
           else if(me>=0 && rv.gainer===me) table.sound('good');
           else table.sound('reveal');

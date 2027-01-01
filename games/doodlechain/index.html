@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doodle Chain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="../../shared/sg-draw.js"></script>
+<script src="../../shared/sg-words.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#0f5b63; --st2:#07131a;}
+  .task{text-align:center; margin:4px 0 10px;} .task small{display:block; color:#BFE3E2; font:600 12px 'Space Grotesk',sans-serif; letter-spacing:.08em; text-transform:uppercase;} .task b{font:700 27px/1.2 'Space Grotesk',sans-serif; overflow-wrap:anywhere;}
+  .gs{display:flex; gap:8px; margin-top:12px;} .gs input{flex:1; min-width:0; font-size:18px;}
+  .tabs{display:flex; gap:6px; justify-content:center; margin:4px 0 12px; flex-wrap:wrap;} .kit .tabs button{padding:7px 12px; font-size:13px;} .kit .tabs button.on{box-shadow:inset 0 0 0 2px var(--c);}
+  .ent{position:relative; margin:0 auto 14px; max-width:430px;} .ent .by{font:600 12.5px 'Space Grotesk',sans-serif; margin-bottom:4px; display:flex; align-items:center; gap:6px;} .ent .by i{width:11px; height:11px; border-radius:50%; background:var(--c);} .ent .say{background:#FFFDF6; color:#1d2230; border-radius:14px; padding:14px; text-align:center; font:700 21px 'Space Grotesk',sans-serif; overflow-wrap:anywhere;}
+  .kit .ent .lv{margin-left:auto; padding:5px 11px; font-size:13px; min-height:0;} .ent .hs{margin-left:auto;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = DoodleChain, esc = SG.escapeHtml, pad = SG.draw.pad({tools:true, onChange:()=> T.render()}); let key = '', bk = 0;
+  const T = SG.kit({
+    R, title:'Doodle <span>Chain</span>', icon:'✏️', rooms:'chainRooms', people:true, defaultCount:4, tagline:'Draw it. Guess it. Draw the guess. See what is left of your word.', together:'Everyone at once',
+    options:[{key:'rounds', label:'Rounds', values:[1,2,3], def:1}],
+    how:'<p>Everybody gets a secret word and draws it. Then all the books move to the next player, who only sees the drawing and writes what it is. The next player only sees that guess, and draws it. And so on.</p><p>At the end open every book and laugh. If the last guess is still the first word, the owner of the book gets 2 points. Everybody also gives a heart to their favourite drawing or guess: 1 point for whoever made it.</p><p>No letters or numbers in the drawings! This is a game for people, so there are no computer players.</p>',
+    status:(c,i)=> c.g.ph==='make' && !c.over ? (c.g.sent[i]?'ready ✓':c.g.step%2?'guessing…':'drawing…') : c.g.pts[i]+' point'+(c.g.pts[i]===1?'':'s'), score:(c,i)=> c.g.pts[i],
+    draw(c){
+      const v = c.view, me = c.viewer, k = [c.room.gamesPlayed,v.round,v.ph,v.step,me].join(':'); if(k!==key){ key = k; pad.clear(); bk = Math.max(0, me); }
+      if(v.ph==='make'){
+        const hd = `<small>Step ${v.step+1} of ${v.steps}${v.rounds>1?' · round '+v.round+' of '+v.rounds:''}</small>`; if(!v.task) return `<div class="kit-idle"><i>${me<0?'👀':'✅'}</i><p>${me<0?'You are watching. The books open at the end.':'Sent! Waiting for the others…'}</p></div>`;
+        if(v.task.w!==undefined) return `<div class="task">${hd}<b>Draw: ${esc(v.task.w)}</b></div>`+pad.html()+`<div class="btns"><button ${pad.value?'data-ui="draw"':'disabled'}>Done</button></div>`;
+        return `<div class="task">${hd}<b>What is this?</b></div>`+SG.draw.svg(v.task.d)+`<div class="gs"><input id="gIn" type="text" maxlength="40" autocomplete="off" placeholder="Your guess"><button data-ui="guess">Send</button></div>`;
+      }
+      const b = v.book[bk], can = me>=0 && v.fav[me].b===-1 && !c.over && c.act>=0, ends = R.home(v, bk), hearts = k=> c.over ? v.fav.filter(f=> f.b===bk && f.k===k).length : me>=0 && v.fav[me].b===bk && v.fav[me].k===k ? 1 : 0;
+      return `<div class="tabs">${SGLogic.range(c.n).map(i=>`<button class="secondary ${i===bk?'on':''}" style="--c:${c.colors[i]}" data-ui="book" data-i="${i}">${i===me?'Your book':esc(c.names[i])}</button>`).join('')}</div>
+        <div class="task"><small>The word was</small><b>${esc(v.word[bk])}</b></div>${b.e.map((e,k)=>`<div class="ent"><div class="by" style="--c:${c.colors[e.p]}"><i></i>${esc(c.names[e.p])} ${e.d?'drew':'guessed'}${can&&e.p!==me?`<button class="secondary lv" ${SG.kit.mv({t:'fav',p:me,b:bk,k})}>🤍 Favourite</button>`:`<span class="hs">${'❤️'.repeat(hearts(k))}</span>`}</div>${e.d?SG.draw.svg(e.d):`<div class="say">${esc(e.w)}</div>`}</div>`).join('')}
+        <div class="kit-msg">${ends?'🎉 The word made it! +2 for '+esc(c.names[bk]):'The word got lost on the way.'}</div>
+        ${c.over?'':can?`<div class="btns"><button class="secondary" ${SG.kit.mv({t:'fav',p:me,b:-2,k:0})}>No favourite</button></div>`:'<div class="kit-msg kit-dim">Waiting for the others to pick a favourite…</div>'}`;
+    },
+    after(c, stage){ const i = document.getElementById('gIn'); if(i && !i._on){ i._on = true; i.addEventListener('keydown', e=>{ if(e.key==='Enter') stage.querySelector('[data-ui="guess"]').click(); }); } },
+    instr:c=> c.view.ph==='show' ? 'Open the books and give one heart.' : c.act<0 ? 'Waiting for the others.' : c.view.step%2 ? 'Write what you see.' : 'Draw it. No letters!',
+    ui:{ draw(el, c){ const d = pad.value; if(d) c.send({t:'draw', p:c.viewer, d}); }, guess(el, c){ const i = document.getElementById('gIn'), w = i.value.trim(); if(!w) return; i.value = ''; c.send({t:'guess', p:c.viewer, w}); }, book(el){ bk = +el.dataset.i; return true; } },
+    event(ev){ T.sound(ev.t==='show'?'reveal':'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

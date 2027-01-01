@@ -1,0 +1,32 @@
+/* Saltcrown — the writing: houses, cards, places, wrecks and tides (all original). Plain data, used by logic.js and page.js.
+   Cards: s strength, c price (0 = you start with it), any/win/lose: what it brings when it is turned over, after winning, after losing there.
+   Gains: salt, water, pts (crowns), card (one more card next round). x: a special rule, explained in X. */
+(function(root){
+  var D = {};
+  D.HOUSE = {
+    lantern:{n:'House Lantern', by:'Iselin', c:'#FFC857', tx:'Gets 1 water at the start of every round.', lore:'They live in a lighthouse. There have been no ships for two hundred years. They still light it.'},
+    anchor:{n:'House Anchor', by:'Oldrich', c:'#8FB4D9', tx:'Starts with 3 more salt, and wins every tie at the Pans, the Well and the Hall.', lore:'Their hall is a battleship, standing upright in the sand. Nobody has ever moved them.'},
+    eel:{n:'House Eel', by:'Sabine', c:'#7BE0A8', tx:'Its storms cost no water, and bring it 1 more strength.', lore:'They arrive before the dust does. They leave before the bill.'},
+    pearl:{n:'House Pearl', by:'Teodora', c:'#F2B8D8', tx:'Gets 1 salt wherever it loses.', lore:'They lose beautifully, and send the other side an invoice.'},
+    whale:{n:'House Whale', by:'Bastian', c:'#A89BFF', tx:'Gets 2 salt and 1 water more when it comes second at the Wreck.', lore:'They hold their feasts inside a skeleton. It has excellent acoustics.'},
+    brine:{n:'House Brine', by:'Marisol', c:'#FF8F6B', tx:'Cards cost it 1 salt less, and it can play them the very next round.', lore:'Merchants first, nobles on weekends.'}
+  };
+  D.PLACE = [{n:'The Salt Pans', w:{salt:4}, l:{salt:1}, tx:'White to the horizon. Bring a shovel.'},{n:'The Deep Well', w:{water:2, salt:1}, l:{water:1}, tx:'The last of the sea, four hundred steps down.'},{n:'The Hiring Hall', w:{salt:2, cull:1, card:1}, l:{cull:1}, tx:'A ballroom with a hull. Everyone here is for sale, and proud of it.'},{n:'The Wreck', w:{}, l:{salt:1}, tx:''},{n:'The Salt Throne', w:{crown:1}, l:{water:1}, tx:'It is smaller than you think, and it is not comfortable.'}];
+  D.X = {alone:'3 more if it is your only card there', crowd:'1 more for every other card you have there', storm:'3 more if a storm turned it over', calm:'2 more if no storm turned it over', bane:'The strongest enemy card there counts 2 less', poor:'3 more if you have the fewest crowns', guard:'3 more at the Salt Throne', diver:'3 more at the Wreck', rich:'1 more for every 3 salt you own, up to 4'};
+  D.CARD = {
+    hand:{n:'Deckhand', s:1, c:0, i:'man'}, harp:{n:'Harpooner', s:2, c:0, i:'spear'}, cart:{n:'Salt Cart', s:0, c:0, any:{salt:2}, i:'cart'}, mirage:{n:'Mirage', s:0, c:0, lose:{water:1, salt:1}, i:'mirage'},
+    crab:{n:'Crab Rider', s:3, c:2, i:'crab'}, kite:{n:'Kite Scout', s:2, c:2, any:{card:1}, i:'kite'}, water:{n:'Water Thief', s:1, c:2, any:{water:1}, i:'drop'}, fool:{n:'Court Fool', s:0, c:2, lose:{salt:3}, i:'mask'}, gull:{n:'Trained Gull', s:2, c:2, x:'alone', i:'gull'}, sweeper:{n:'Dune Sweeper', s:2, c:2, any:{salt:1}, i:'man'},
+    twins:{n:'The Twins', s:2, c:3, x:'crowd', i:'twins'}, glass:{n:'Glass Blower', s:2, c:3, win:{salt:3}, i:'flask'}, guard:{n:'Throne Guard', s:3, c:3, x:'guard', i:'shield'}, diver:{n:'Dust Diver', s:3, c:3, x:'diver', i:'helm'}, liar:{n:'Honest Liar', s:1, c:3, lose:{water:2, card:1}, i:'mask'}, drum:{n:'Storm Drummer', s:2, c:3, x:'storm', i:'drum'}, smith:{n:'Anchor Smith', s:4, c:3, i:'anchor'},
+    monk:{n:'Silent Monk', s:3, c:4, x:'calm', i:'monk'}, widow:{n:'The Widow Vane', s:3, c:4, win:{water:1, card:1}, i:'fan'}, pirate:{n:'Pirate Without a Sea', s:5, c:4, i:'hook'}, acid:{n:'Rust Witch', s:2, c:4, x:'bane', any:{salt:1}, i:'flask'}, heir:{n:'Forgotten Heir', s:3, c:4, x:'poor', i:'crown'}, banker:{n:'Banker of Salt', s:1, c:4, x:'rich', i:'coins'},
+    worm:{n:'Sand Lamprey', s:6, c:5, i:'worm'}, singer:{n:'Siren, Retired', s:3, c:5, win:{pts:1}, i:'harp'}, twin2:{n:'The Third Twin', s:3, c:5, x:'crowd', any:{card:1}, i:'twins'}, duel:{n:'Duellist', s:4, c:5, x:'alone', i:'swords'}, mole:{n:'The Mole', s:1, c:5, lose:{pts:1}, i:'mask'},
+    ship:{n:'Ship on Wheels', s:7, c:6, i:'ship'}, queen:{n:'Queen of Crabs', s:5, c:6, win:{pts:1}, i:'crab'}, storm:{n:'The Storm Itself', s:5, c:6, x:'storm', i:'drum'}, oracle:{n:'Well Oracle', s:3, c:6, any:{water:1, card:1}, win:{pts:1}, i:'drop'},
+    whale:{n:'Walking Whale', s:8, c:7, i:'whale'}, rain:{n:'The Rainmaker', s:4, c:7, any:{pts:1}, i:'rain'}
+  };
+  D.WRECK = [
+    [{n:'The Patient Gull', p:2, e:{water:1}, tx:'A fishing boat. The nets are still full, of sand.'},{n:'The Duchess Agathe', p:2, e:{salt:2}, tx:'A paddle steamer with the tables laid for dinner.'},{n:'The Little Sister', p:2, e:{card:1}, tx:'She was the lifeboat of something much bigger.'},{n:'The Good Intention', p:2, e:{salt:1, water:1}, tx:'A hospital ship. Somebody has watered the plants.'}],
+    [{n:'The Loud Majority', p:3, e:{salt:1}, tx:'An ironclad, guns still pointing at a country that is not there.'},{n:'The Ninefold', p:3, e:{water:1}, tx:'Nine masts, and a captain who would not choose.'},{n:'The Second Opinion', p:3, e:{card:1}, tx:'It sank, came up, and sank again a mile further on.'},{n:'The Brass Cathedral', p:3, e:{}, tx:'An organ with four thousand pipes. The wind plays it at night, badly.'}],
+    [{n:'The Inheritance', p:4, e:{salt:2}, tx:'The old king’s yacht. All the houses have a key. None of them fits.'},{n:'The Last Ferry', p:4, e:{water:1}, tx:'Every family has somebody who was on it.'},{n:'The Leviathan', p:4, e:{card:1}, tx:'It takes a day to walk from one end to the other.'}]
+  ];
+  D.TIDE = [{k:'', n:'Clear Sky', tx:'Nothing stands between you and the others.'},{k:'fog', n:'Salt Fog', tx:'No storms can be called this round.'},{k:'moon', n:'Full Moon', tx:'The sea remembers. Everybody gets 1 water.'},{k:'fair', n:'Market Day', tx:'All cards cost 1 salt less this round.'},{k:'glass', n:'Glass Wind', tx:'Cards with 6 or more strength count only 4.'},{k:'truce', n:'Feast of Oars', tx:'Losing with a card in place brings 1 extra salt.'},{k:'dusk', n:'Long Dusk', tx:'Everybody plays with 1 more card.'},{k:'gold', n:'Rich Vein', tx:'The Salt Pans pay double.'},{k:'bell', n:'The Drowned Bell', tx:'The Wreck is worth 1 more crown.'}];
+  if(typeof module!=='undefined' && module.exports) module.exports = D; else root.SaltStory = D;
+})(this);

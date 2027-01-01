@@ -23,10 +23,10 @@
   .hedge-piece{touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
     width:68px; height:68px; border-radius:8px; border:1px solid var(--grid-line); background:var(--inset);
-    font-size:10px; color:var(--paper-dim);}
-  .hedge-piece:hover{border-color:var(--accent);}
+    font-size:11.5px; color:var(--paper-dim);}
+  @media (hover:hover){ .hedge-piece:hover{border-color:var(--accent);} }
   .hedge-piece.active{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); color:var(--paper);}
-  .hedge-piece.disabled{opacity:0.35; cursor:not-allowed;}
+  .hedge-piece.disabled{opacity:0.55; cursor:not-allowed;}
   .hedge-piece i{display:block; background:linear-gradient(#4DB05D,#2E7D3C); border-radius:6px; pointer-events:none;
     box-shadow:inset 0 2px 3px rgba(255,255,255,0.28), inset 0 -2px 4px rgba(0,0,0,0.35);}
   .hedge-piece[data-o="h"] i{width:46px; height:12px;}
@@ -336,6 +336,7 @@
     state = freshState();
     state.expireAt = expireTs();
     state.owner = deviceId;                // the creator may set the room up before taking a seat
+    SG.seat.arrive(roomCode, true);
     roomRef.set(state).then(()=>{
       subscribeRoom();
       const url = new URL(location.href);
@@ -343,12 +344,13 @@
       history.replaceState(null,'',url.toString());
     });
   }
-  async function joinRoom(code){
+  async function joinRoom(code, fromLink){
     if(!fbDb || !code) return;
     deviceId = await SG.signIn();
     roomCode = code.trim().toUpperCase();
     roomRef = fbDb.collection(ROOMS).doc(roomCode);
     mode = 'online';
+    SG.seat.arrive(roomCode, !fromLink);
     resetClientBits();
     roomRef.get().then(snap=>{
       if(!snap.exists){
@@ -380,6 +382,7 @@
       lastTurnKey = state.gameId + ':' + state.turnIndex;
       if(prevTurn!==lastTurnKey) clearWallUI();
       render();
+      SG.seat.tick(state, deviceId, ()=> claimSeat());
     }, err=>console.error('room subscription error', err));
   }
   let lastTurnKey = null;
@@ -414,14 +417,17 @@
   }
 
   async function claimSeat(idx){
+    const auto = idx===undefined;          // no seat named: the first open one
     const res = await mutateRoom(['seats','seatNames','seatColors'], s=>{
+      if(auto){ idx = SG.seat.open(s, deviceId); if(idx<0) return true; }
       if(s.seats[idx]) return 'That seat was just taken.';
       if(s.seats.indexOf(deviceId)!==-1) return "You're already seated in this room. Use another browser or device for the next player (or pick “Play on this device”).";
       s.seats[idx] = deviceId;
       s.seatNames[idx] = SG.names.seat(idx);
       SG.assignSeatColor(s, idx, colorizer.defaults);
     });
-    if(res) alert(res);
+    if(typeof res==='string' && !auto) alert(res);
+    return res;
   }
   async function renameSeat(idx){
     if(!state || state.seats[idx]!==deviceId) return;
@@ -881,7 +887,7 @@
         if(!dragStart) return;
         const moved = Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y);
         dragStart = null;
-        if(moved < 6) onBoard3DClick(e);
+        if(moved < (e.pointerType==='touch' ? 16 : 6)) onBoard3DClick(e);
         const hint = document.getElementById('rotateHint');
         if(hint) hint.classList.add('faded');
       });
@@ -1295,13 +1301,20 @@
     const mine = mode!=='online' || me<0 || me===w;
     SG.celebrateOnce(w!==null && mine, {colors: (w!==null && state.players && state.players[w]) ? [state.players[w].color] : []});
   }
+  // leaves fly when a hedge goes down, and a player's last hedge gets a card
+  function leaves(seat){
+    const p = SG.fx.lastTap(), c = performance.now()-p.t < 1600 ? p : SG.fx.center();
+    SG.fx.scatter(c.x, c.y, ['🍃','🌿','🍂'], {count:14, speed:5});
+    if(state.wallsLeft[seat]===0) SG.cards.show({icon:'🌿', img:'events/hedge', title:'Last hedge', text:state.players[seat].name+' can only run now', color:state.players[seat].color, hold:900});
+  }
   function render(){
+    SG.keep.save(mode==='local' ? state : null);
     if(typeof simulating!=='undefined' && simulating) return;
     colorizer.apply(state ? state.seatColors : null);
     celebrateCheck();
     SG.fx.once('hedgerow', state && state.lastEvent && state.lastEvent.id, ()=>{     // visual + sound for each move
       const ev = state.lastEvent, col = state.players[ev.seat] ? state.players[ev.seat].color : null;
-      if(ev.kind==='wall') SG.fx.hit([col,'#7BE07B','#FFFFFF'], {strength:1.3, text:'🌿 Hedge!', sound:'thud'});
+      if(ev.kind==='wall') SG.fx.hit([col,'#7BE07B','#FFFFFF'], {strength:1.3, text:'🌿 Hedge!', sound:'thud'}), leaves(ev.seat);
       else SG.fx.hit([col,'#FFFFFF'], {strength:.6, sound:'pop'});
     });
     if(!mode){
@@ -1384,7 +1397,7 @@
   }
 
   function renderLobby(){
-    document.getElementById('lobbyCode').textContent = roomCode;
+    SG.paintRoomCode(document.getElementById('lobbyCode'), roomCode);
     const countPick = document.getElementById('lobbyCountPick');
     const seatsEl = document.getElementById('lobbySeats');
     const startBtn = document.getElementById('startOnlineBtn');
@@ -1427,6 +1440,7 @@
           const you = document.createElement('div');
           you.className='you'; you.textContent='you';
           row.appendChild(you);
+          row.appendChild(SG.seat.leaveButton(()=> SG.seat.leave(roomRef, deviceId)));
         }
       } else {
         const label = document.createElement('div');
@@ -1727,12 +1741,14 @@
   const urlParams = new URLSearchParams(location.search);
   const urlRoom = urlParams.get('room');
   resetHomeCard();
+  const kept = SG.keep.load();               // a same-device game this tab was in the middle of
+  if(kept){ mode = 'local'; state = kept; }
   render();
   window.addEventListener('load', ()=>{ updateBoard3D(); resizeThree3D(); });
   if(urlRoom && FIREBASE_CONFIGURED && fbDb){
     goOnlineSetup();
     document.getElementById('joinCodeInput').value = urlRoom;
-    joinRoom(urlRoom);
+    joinRoom(urlRoom, true);
   }
   if(urlParams.has('debug')){
     window.__hedgeDebug = {

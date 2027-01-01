@@ -17,6 +17,9 @@
        idle(stageEl, info)     // optional: draw the stage when no game is running
        result(ctx) -> html     // optional: extra text in the game-over box
        defaultCount, countWord // e.g. 4, 'players'
+       people, race            // optional: no computer players / same-device play is one person against computers
+       open                    // optional: nothing is secret, so no pass-the-device screen between turns
+       botSeat(seats), botSpread // optional: which computer acts when several may, and how much its pause varies
      });
    ctx = {mode, room, g (full state), view (what the viewer may see), viewer, mySeat, n, names, colors,
           isBot(i), canAct(seat), act (seat the viewer acts for or -1), send(move), flash(msg), over, deadline, host, moves}
@@ -188,7 +191,7 @@
       return p.length ? p[0] : -1;
     }
     function needCurtain(){
-      if(mode!=='local' || !inGame() || gameOver()) return false;
+      if(cfg.open || mode!=='local' || !inGame() || gameOver()) return false;
       if(humans().length<2) return false;
       var v = viewerSeat();
       return v>=0 && curtainOk!==v;
@@ -274,8 +277,8 @@
       });
       var counts = []; for(var n=R.minPlayers;n<=R.maxPlayers;n++) counts.push(n);
       SG.localSetup({key: R.id, el: $('tbLocalCard'), counts: counts, defaultCount: clampN(cfg.defaultCount || 4), colors: COLORS,
-        bots: true, defaultBot: 'normal', botNames: BOTN, options: opts,
-        onBack: function(){ mode = null; render(); }, onStart: startLocal});
+        bots: !cfg.people, defaultBot: 'normal', botNames: BOTN, options: opts,
+        onBack: function(){ mode = null; render(); }, onStart: function(c){ if(cfg.race && !c.bot){ flash('This game is a race. On one device you play against the computer: pick Easy, Normal or Hard, or play online with friends.'); renderLocalSetup(); return; } startLocal(c); }});
     }
     function optsHtml(o, pre, n){
       var h = '';
@@ -292,7 +295,7 @@
     }
     // ---------- online ----------
     function freshRoom(){
-      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:'normal',
+      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:cfg.people ? null : 'normal',
                turnTimerSeconds:0, opts:defaultOpts(), g:null, moves:0, deadline:null, chat:[], log:[], gamesPlayed:0, rematchVotes:{}, expireAt:SG.expireTs()};
       for(var i=0;i<MAXS;i++){ r.seats.push(null); r.seatNames.push(''); r.seatColors.push(null); }
       return r;
@@ -307,9 +310,10 @@
       var r = freshRoom();
       r.seats[0] = deviceId; r.seatNames[0] = myName() || 'Player 1'; SG.assignSeatColor(r, 0, COLORS);
       try{ await roomRef.set(r); }catch(e){ console.error(e); alert('Could not create the room. Check your connection.'); mode = null; roomRef = null; render(); return; }
+      SG.seat.arrive(roomCode, true);
       setUrl(roomCode); subscribe();
     }
-    async function joinRoom(code){
+    async function joinRoom(code, fromLink){
       if(!fbDb || !code) return;
       deviceId = await SG.signIn();
       roomCode = code.trim().toUpperCase();
@@ -318,11 +322,8 @@
       var snap;
       try{ snap = await roomRef.get(); }catch(e){ snap = null; }
       if(!snap || !snap.exists){ alert('No room with that code. Check it and try again.'); roomRef = null; roomCode = null; mode = 'online'; room = null; render(); return; }
+      SG.seat.arrive(roomCode, !fromLink);
       setUrl(roomCode); subscribe();
-      var d = snap.data();
-      if(d.phase==='lobby' && (d.seats||[]).indexOf(deviceId)===-1){
-        for(var i=0;i<(d.numPlayers||0);i++) if(!d.seats[i]){ claimSeat(i); break; }
-      }
     }
     function setUrl(code){ var u = new URL(location.href); if(code) u.searchParams.set('room', code); else u.searchParams.delete('room'); history.replaceState(null, '', u.toString()); }
     function subscribe(){
@@ -332,6 +333,7 @@
         room = snap.data();
         if(!room.chat) room.chat = [];
         render();
+        SG.seat.tick(room, deviceId, function(){ return claimSeat(); });
       }, function(err){ console.error('room subscription error', err); });
     }
     function mutate(keys, fn){
@@ -339,16 +341,17 @@
       return SG.mutateRoom(roomRef, keys, fn);
     }
     async function claimSeat(i){
-      var nm = myName() || ('Player '+(i+1));
+      var auto = i===undefined;            // no seat named: the first open one
       var res = await mutate(['seats','seatNames','seatColors'], function(s){
+        if(auto){ i = SG.seat.open(s, deviceId); if(i<0) return true; }
         if(s.phase!=='lobby') return 'The game has already started.';
         if(s.seats[i]) return 'That seat was just taken.';
         if(s.seats.indexOf(deviceId)!==-1) return 'You already have a seat. Use another browser or device for the next player.';
-        s.seats[i] = deviceId; s.seatNames[i] = nm; SG.assignSeatColor(s, i, COLORS);
+        s.seats[i] = deviceId; s.seatNames[i] = myName() || ('Player '+(i+1)); SG.assignSeatColor(s, i, COLORS);
       });
-      if(typeof res==='string') alert(res);
+      if(typeof res==='string' && !auto) alert(res);
+      return res;
     }
-    function leaveSeat(i){ mutate(['seats','seatNames','seatColors'], function(s){ if(s.seats[i]!==deviceId || s.phase!=='lobby') return true; s.seats[i] = null; s.seatNames[i] = ''; s.seatColors[i] = null; }); }
     function renameSeat(i){
       var nm = prompt('Your name?', room.seatNames[i]||''); if(nm===null) return;
       nm = nm.trim().slice(0,20); if(!nm) return; SG.names.setMine(nm);
@@ -367,14 +370,14 @@
       if(typeof res==='string') alert(res);
     }
     function renderLobby(){
-      $('tbLobbyCode').textContent = roomCode;
+      SG.paintRoomCode($('tbLobbyCode'), roomCode);
       var me = room.seats.indexOf(deviceId), h = '', n = room.numPlayers;
       h += '<div class="tb-opt" style="margin-top:0"><p>How many '+word+'?</p><div class="row">';
       for(var k=R.minPlayers;k<=R.maxPlayers;k++) h += '<button data-on="'+k+'" class="'+(k===n?'':'secondary')+'">'+k+'</button>';
       h += '</div></div>' + optsHtml(room.opts||{}, 'oo', n) + '<div id="tbOTimer" class="tb-opt"></div><div id="tbOBots"></div><div class="tb-opt"><p>Seats</p><div id="tbSeats"></div></div>';
       $('tbLobbyBody').innerHTML = h;
       SG.renderTimerPicker($('tbOTimer'), function(s){ setRoom(['turnTimerSeconds'], function(r){ r.turnTimerSeconds = s; }); }, room.turnTimerSeconds||0, 'Turn timer:');
-      SG.bots.picker($('tbOBots'), room.botLevel||null, function(l){ setRoom(['botLevel'], function(r){ r.botLevel = l; }); }, 'Empty seats');
+      if(!cfg.people) SG.bots.picker($('tbOBots'), room.botLevel||null, function(l){ setRoom(['botLevel'], function(r){ r.botLevel = l; }); }, 'Empty seats');
       var seatsEl = $('tbSeats'), cols = colors();
       for(var i=0;i<n;i++){
         var row = document.createElement('div'); row.className = 'tb-seat' + (room.seats[i] ? '' : ' open');
@@ -386,7 +389,7 @@
         if(room.seats[i]===deviceId){
           var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'you'; row.appendChild(t);
           var rn = document.createElement('button'); rn.className = 'secondary'; rn.textContent = '✎'; rn.title = 'Change your name'; rn.onclick = (function(idx){ return function(){ renameSeat(idx); }; })(i); row.appendChild(rn);
-          var lv = document.createElement('button'); lv.className = 'secondary'; lv.textContent = 'Leave'; lv.onclick = (function(idx){ return function(){ leaveSeat(idx); }; })(i); row.appendChild(lv);
+          row.appendChild(SG.seat.leaveButton(function(){ return SG.seat.leave(roomRef, deviceId); }));
         } else if(!room.seats[i] && me===-1){
           var sit = document.createElement('button'); sit.textContent = 'Sit here'; sit.onclick = (function(idx){ return function(){ claimSeat(idx); }; })(i); row.appendChild(sit);
         } else if(isBotId(room.seats[i])){ var bt = document.createElement('span'); bt.className = 'tag'; bt.textContent = 'computer'; row.appendChild(bt); }
@@ -399,7 +402,7 @@
       $('tbStartOnline').classList.toggle('hidden', !(canStart && ready));
       var w = $('tbLobbyWait');
       w.classList.toggle('hidden', ready && canStart);
-      w.textContent = !ready ? (open+' open seat'+(open===1?'':'s')+'. Send the invite link, or let the computer fill them.') : 'Waiting for a seated player to start.';
+      w.textContent = !ready ? (open+' open seat'+(open===1?'':'s')+'. Send the invite link'+(cfg.people ? '.' : ', or let the computer fill them.')) : 'Waiting for a seated player to start.';
     }
     $('tbLobbyBody').addEventListener('click', function(e){
       var b = e.target.closest('button'); if(!b) return;
@@ -417,9 +420,9 @@
     var driver = SG.bots.driver({
       active: function(){ return isHost() && inGame() && !gameOver() && pending().some(isBot); },
       key: function(){ return (room.gamesPlayed||0)+':'+(room.moves||0); },
-      min: cfg.botDelay || 1100, spread: 900, paused: cfg.paused,
+      min: cfg.botDelay || 1100, spread: cfg.botSpread || 900, paused: cfg.paused,
       play: function(){
-        var seat = pending().filter(isBot)[0];
+        var bs = pending().filter(isBot), seat = cfg.botSeat ? cfg.botSeat(bs) : bs[0];
         if(seat===undefined) return;
         var m = botMove(seat);
         if(m) return send(m, seat);
@@ -464,6 +467,7 @@
     }
     var lastResultKey = null;
     function render(){
+      SG.keep.save(mode==='local' ? room : null);
       var ig = inGame();
       show('tbHome', !mode);
       show('tbLocalCard', mode==='local-setup');
@@ -562,8 +566,10 @@
 
     // ---------- start ----------
     var urlRoom = new URLSearchParams(location.search).get('room');
+    var kept = SG.keep.load();             // a same-device game this tab was in the middle of
     render();
-    if(urlRoom && fbDb){ mode = 'online'; $('tbCode').value = urlRoom; joinRoom(urlRoom); }
+    if(kept) setTimeout(function(){ mode = 'local'; room = kept; render(); }, 0);   // after the page's own script has run: its drawing code needs it
+    if(urlRoom && fbDb){ mode = 'online'; $('tbCode').value = urlRoom; joinRoom(urlRoom, true); }
 
     var api = {render: function(){ render(); }, sound: play, flash: flash, get room(){ return room; }, get mode(){ return mode; },
       // write screen-only keys to the room (e.g. a draft everyone can watch); does nothing on a shared device
