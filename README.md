@@ -50,6 +50,7 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 | 🖍️ | **[Odd Doodler](games/oddoodler/)** | 3–6 | Everybody adds one line to the same drawing. One player has no idea what it is. Find them before they find out the word. 10–15 minutes. |
 | ✏️ | **[Doodle Chain](games/doodlechain/)** | 3–6 | Draw it, guess it, draw the guess. After a full round, open the books and see what is left of your word. 10–20 minutes. |
 | 🤐 | **[Don't Say It](games/dontsay/)** | 4–6 | Two teams. Make yours say the word on the card, without using the four words everybody would use. The other team holds the buzzer. 10–20 minutes. |
+| 🎬 | **[Movie Charades](games/charades/)** | 2–6 | Act out the movie without a sound while your team guesses. Every title comes in English and Greek, and both count. Easy, mixed or hard movies. 10–25 minutes. |
 
 Online rooms disappear on their own about an hour after the last move.
 
@@ -79,6 +80,7 @@ games/
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
+  charades/           movies.js (the titles in English and Greek, one per line), logic.js and a short index.html on sg-kit.js
   dawnrail/           data.js (cards, shades, passengers, stories), logic.js (rules + computer crew), art.js + scene.js (all pictures, drawn in code), page.js (screen)
   overgrowth/         logic.js (rules + computer crew), scene.js (story pictures), page.js (screen); portraits come from dawnrail/art.js
   saltcrown/          story.js (all the writing), logic.js (rules + computer rivals), art.js, scene.js, page.js; portraits come from dawnrail/art.js

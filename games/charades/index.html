@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Charades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="movies.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#5b1620; --st2:#12070b;}
+  .top{display:flex; align-items:center; gap:8px; text-align:center;}
+  .sd{flex:1 1 0; min-width:0; border-radius:14px; padding:7px 4px; font:600 12px 'Space Grotesk',Inter,sans-serif; background:rgba(0,0,0,.3); border-bottom:3px solid var(--c); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .sd b{display:block; font-size:27px;} .sd.on{box-shadow:inset 0 0 0 2px #fff;}
+  .clk{width:74px; height:74px; flex:none; border-radius:50%; display:grid; place-items:center; font:700 25px 'Space Grotesk',sans-serif; background:conic-gradient(#FFD25E calc(var(--f,1)*360deg), rgba(255,255,255,.12) 0); position:relative; isolation:isolate;} .clk::before{content:""; position:absolute; inset:7px; border-radius:50%; background:#1b0a0e; z-index:-1;}
+  .top.three{flex-wrap:wrap; justify-content:center;} .top.three .clk{order:-1; margin:0 calc(50% - 37px);}
+  /* the movie ticket */
+  .kit button.tkt{display:block; width:100%; max-width:380px; margin:16px auto; padding:0; border:0; border-radius:18px; overflow:hidden; background:#FFF8E7; color:#22130f; text-align:center; box-shadow:0 14px 30px rgba(0,0,0,.5); letter-spacing:0; white-space:normal; cursor:pointer;}
+  .tkt .stripe{display:block; height:16px; background:repeating-linear-gradient(115deg,#1b1b1f 0 18px,#f4efe2 18px 36px);}
+  .tkt .t{display:block; padding:16px 14px 12px; overflow-wrap:break-word;} .tkt .t+.t{border-top:2px dashed #DCC9A6;}
+  .tkt strong{display:block; font:700 27px/1.2 'Space Grotesk',Inter,sans-serif;} .tkt .el strong{font-family:Inter,sans-serif; font-size:24px; color:#A3182B;}
+  .tkt small{display:block; margin-top:5px; font:500 12.5px Inter,sans-serif; color:#6d5a4c;} .tkt .hint{display:block; padding:7px; background:#F3E6C9; font:500 12px Inter,sans-serif; color:#5f4c3c;}
+  .kit .acts{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;} .kit .acts button{min-height:62px; font-size:15px; padding:8px 4px; overflow:hidden; text-overflow:ellipsis;} .kit .acts.three{grid-template-columns:1fr 1fr;}
+  .kit .g{background:linear-gradient(180deg,#5CE0A0,#25A56B);} .kit .r{background:linear-gradient(180deg,#FF8D7D,#D8402F); color:#fff;}
+  .lst{margin:12px auto 0; max-width:460px; display:grid; gap:6px;} .lst div{display:flex; gap:10px; align-items:center; padding:7px 11px; border-radius:11px; background:rgba(0,0,0,.35); font:600 13.5px/1.3 'Space Grotesk',Inter,sans-serif;} .lst em{display:block; font:500 12.5px Inter,sans-serif; color:#E5C9C4;} .lst i{font-style:normal; font-size:17px;}
+  .sum-note{margin:10px 0 0; text-align:center; font-size:12.5px; color:#D9BDB9;}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Charades, esc = SG.escapeHtml, mv = SG.kit.mv, left = g=> Math.max(0, Math.min(g.secs, Math.ceil((g.at+g.secs*1000-Date.now())/1000)));
+  const words = t=> t.split(/\s+/).filter(w=> /[\p{L}\p{N}]/u.test(w)).length, ICON = {ok:'✅', skip:'⏭️', buzz:'🚨', miss:'⌛'};
+  let sentAt = 0, covered = '', lock = null;
+  // keep the phone awake while somebody is acting and nobody touches it
+  function awake(on){ if(!navigator.wakeLock) return; if(on && !lock){ lock = navigator.wakeLock.request('screen').catch(()=>null); } else if(!on && lock){ lock.then(l=> l && l.release()); lock = null; } }
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') lock = null; else if(T.stage.querySelector('.clk.run')) awake(true); });
+  const sideName = (c, k)=> c.n<4 ? c.names[k] : k ? 'Blue' : 'Red';
+  const rival = c=> c.viewer>=0 && R.side(c.g, c.viewer)!==R.side(c.g, c.g.actor);
+  const rows = l=> l.length ? '<div class="lst">'+l.map(x=>`<div><i>${ICON[x.r]}</i><span>${esc(x.en)}<em lang="el">${esc(x.el)}</em></span></div>`).join('')+'</div>' : '';
+  const T = SG.kit({
+    R, title:'Movie <span>Charades</span>', icon:'🎬', rooms:'charadeRooms', people:true, ownClock:true, defaultCount:4, tagline:'Act out the movie without a sound. Every title in English and Greek.', together:'Lights, camera…',
+    colors:['#F0614F','#4C9BF5','#F58A42','#46D2F0','#E077B0','#7B86FF'],
+    options:[{key:'level', label:'Movies', values:['easy','all','hard'], labels:['Easy','Mixed','Hard'], def:'all'},{key:'secs', label:'Seconds per turn', values:[60,90,120], def:90},{key:'laps', label:'Turns each', values:[1,2,3], def:1}],
+    how:'<p>One player acts out a movie with no talking, no sounds and no pointing at letters. Their team shouts out guesses until the clock runs out. The <b>English or the Greek title</b> both count.</p>'+
+      '<p><b>2 players:</b> each seat is a whole team, as big as you like. Take turns acting.<br><b>3 players:</b> everyone for themselves. The actor and whoever guesses it both get a point.<br><b>4 to 6 players:</b> two teams, Red and Blue, in turn around the table. Your team is written under your name.</p>'+
+      '<p>Guessed: 1 point. Made a sound: buzz, and it costs a point. Two skips a turn are free, after that each costs a point.</p>'+
+      '<p>On one device the actor holds it. Tap the ticket to hide the title before you put it down. Online, play on a video call: the other team sees the title and holds the buzzer.</p>'+
+      '<p><b>Useful signs:</b> hold up fingers for the number of words, then for which word you are acting. Tug your ear for “sounds like”. Pinch the air for a small word. Spread your arms for the whole title. Touch your nose when somebody is right.</p>',
+    status:(c,i)=> (c.n<4?'':i%2?'Blue':'Red')+(i===c.g.actor&&!c.over?(c.n<4?'🎭':' · 🎭'):''), score:(c,i)=> c.g.score[R.side(c.g, i)],
+    draw(c){
+      const v = c.view, me = c.viewer, acting = me===v.actor, s = left(v), nm = esc(c.names[v.actor]), on = R.side(v, v.actor), run = v.ph==='act' && !c.over;
+      awake(run);
+      const sd = k=> `<div class="sd ${k===on&&!c.over?'on':''}" style="--c:${c.n<4?c.colors[k]:k?'#4C9BF5':'#F0614F'}">${esc(sideName(c, k))}<b>${v.score[k]}</b></div>`, clk = `<span class="clk ${run?'run':''}" id="clk" style="--f:${run?s/v.secs:1}">${run?s:v.secs}</span>`;
+      const top = `<div class="top ${c.n===3?'three':''}">${sd(0)}${clk}${sd(1)}${c.n===3?sd(2):''}</div>`;
+      if(c.over) return top+rows(v.list);
+      if(v.ph==='ready'){
+        const mates = SGLogic.range(c.n).filter(i=> i!==v.actor && (c.n===3 || R.side(v, i)===on)).map(i=> esc(c.names[i]));
+        return top+`<div class="kit-idle"><i>🎭</i><p>${c.n===2?`Somebody from <b>${nm}</b> acts, the rest of ${nm} guesses.`:`<b>${nm}</b> acts for ${mates.join(' and ')}.`}<br>Turn ${v.turnNo+1} of ${v.turns}.</p>${acting?'<button data-ui="start">Start the clock</button>':'<p>Get ready…</p>'}</div>`;
+      }
+      if(v.ph==='sum') return top+`<div class="kit-msg">Cut! ${v.list.filter(x=>x.r==='ok').length} guessed.</div>${rows(v.list)}<div class="btns">${acting?`<button ${mv({t:'next',p:me})}>${v.turnNo+1>=v.turns?'Final result':'Next turn'}</button>`:`<span class="kit-dim">Waiting for ${nm}…</span>`}</div>`;
+      const key = (c.room.gamesPlayed||0)+':'+v.turnNo+':'+v.i, hid = covered===key, skips = R.FREE-v.list.filter(x=>x.r==='skip').length;
+      const n = (t, one, many)=>{ const k = words(t); return k+' '+(k===1?one:many); };
+      const ticket = !v.card ? `<div class="kit-idle"><i>🍿</i><p>${me<0?'Watching the show.':'Guess the movie '+nm+' is acting! English or Greek, both count.'}</p></div>`
+        : `<button class="tkt" data-ui="cover" data-k="${key}"><span class="stripe"></span>${hid?'<span class="t"><strong>🙈 Hidden</strong></span>':`<span class="t"><strong>${esc(v.card.en)}</strong><small>${n(v.card.en,'word','words')}</small></span><span class="t el" lang="el"><strong>${esc(v.card.el)}</strong><small>${n(v.card.el,'λέξη','λέξεις')}</small></span>`}<span class="hint">${hid?'Tap to show the title':'Tap to hide the title'}</span></button>`;
+      const buzz = {t:'buzz',p:me,i:v.i}, skip = `<button class="secondary" ${mv({t:'skip',p:me})}>Skip (${skips>0?skips+' free':'−1'})</button>`, loud = `<button class="r" ${mv(buzz)}>🚨 Made a sound</button>`;
+      const btns = acting ? (c.n===3
+          ? `<div class="acts three">${SGLogic.range(3).filter(i=>i!==me).map(i=>`<button class="g" ${mv({t:'ok',p:me,by:i})}>✓ ${esc(c.names[i])} got it</button>`).join('')}${loud}${skip}</div>`
+          : `<div class="acts">${loud}${skip}<button class="g" ${mv({t:'ok',p:me})}>✓ Got it</button></div>`)
+        : rival(c) ? `<div class="btns"><button class="r" data-ui="buzz" data-i="${v.i}" style="font-size:20px;padding:16px 40px">🚨 BUZZ!</button></div><p class="sum-note">Press it if ${nm} makes a sound.</p>` : '';
+      return top+ticket+btns+rows(v.list);
+    },
+    instr:c=>{ const v = c.view, nm = c.names[v.actor]; return v.ph!=='act' ? nm+' is acting.' : c.viewer===v.actor ? 'Act it out. Not a sound!' : c.n!==3 && rival(c) ? 'Listen for talking and sounds.' : 'Guess out loud!'; },
+    ui:{
+      start(el, c){ c.send({t:'start', p:c.viewer, at:Date.now()}); },
+      buzz(el, c){ T.debug.send({t:'buzz', p:c.viewer, i:+el.dataset.i}, c.viewer); },
+      cover(el){ covered = covered===el.dataset.k ? '' : el.dataset.k; return true; }
+    },
+    tick(c){
+      if(!c || c.over || c.g.ph!=='act'){ awake(false); return; }
+      const s = left(c.g), k = document.getElementById('clk');
+      if(k && k.textContent!==String(s)){ k.textContent = s; k.style.setProperty('--f', s/c.g.secs); if(s<=5 && s>0) T.sound('tick'); }
+      // the actor's device ends the turn; if it went to sleep or left, the host's does a moment later
+      if(s<=0 && Date.now()-sentAt>3000 && (c.viewer===c.g.actor || (c.host && Date.now()>c.g.at+c.g.secs*1000+2500))){ sentAt = Date.now(); const p = c.viewer>=0 ? c.viewer : c.g.actor; T.debug.send({t:'time', p}, p); }
+    },
+    event(ev){ T.sound(ev.t==='ok'?'good':ev.t==='buzz'?'bad':ev.t==='time'?'drum':'flip'); }
+  });
+  window.T = T;
+})();
+</script>
+</body>
+</html>

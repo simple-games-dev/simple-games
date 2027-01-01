@@ -18,6 +18,7 @@
        result(ctx) -> html     // optional: extra text in the game-over box
        defaultCount, countWord // e.g. 4, 'players'
        people, race            // optional: no computer players / same-device play is one person against computers
+       ownClock                // optional: the game has its own clock, so the turn timer isn't offered
        open                    // optional: nothing is secret, so no pass-the-device screen between turns
        botSeat(seats), botSpread // optional: which computer acts when several may, and how much its pause varies
      });
@@ -277,7 +278,7 @@
       });
       var counts = []; for(var n=R.minPlayers;n<=R.maxPlayers;n++) counts.push(n);
       SG.localSetup({key: R.id, el: $('tbLocalCard'), counts: counts, defaultCount: clampN(cfg.defaultCount || 4), colors: COLORS,
-        bots: !cfg.people, defaultBot: 'normal', botNames: BOTN, options: opts,
+        bots: !cfg.people, defaultBot: 'normal', botNames: BOTN, options: opts, timer: !cfg.ownClock,
         onBack: function(){ mode = null; render(); }, onStart: function(c){ if(cfg.race && !c.bot){ flash('This game is a race. On one device you play against the computer: pick Easy, Normal or Hard, or play online with friends.'); renderLocalSetup(); return; } startLocal(c); }});
     }
     function optsHtml(o, pre, n){
@@ -376,7 +377,7 @@
       for(var k=R.minPlayers;k<=R.maxPlayers;k++) h += '<button data-on="'+k+'" class="'+(k===n?'':'secondary')+'">'+k+'</button>';
       h += '</div></div>' + optsHtml(room.opts||{}, 'oo', n) + '<div id="tbOTimer" class="tb-opt"></div><div id="tbOBots"></div><div class="tb-opt"><p>Seats</p><div id="tbSeats"></div></div>';
       $('tbLobbyBody').innerHTML = h;
-      SG.renderTimerPicker($('tbOTimer'), function(s){ setRoom(['turnTimerSeconds'], function(r){ r.turnTimerSeconds = s; }); }, room.turnTimerSeconds||0, 'Turn timer:');
+      if(!cfg.ownClock) SG.renderTimerPicker($('tbOTimer'), function(s){ setRoom(['turnTimerSeconds'], function(r){ r.turnTimerSeconds = s; }); }, room.turnTimerSeconds||0, 'Turn timer:');
       if(!cfg.people) SG.bots.picker($('tbOBots'), room.botLevel||null, function(l){ setRoom(['botLevel'], function(r){ r.botLevel = l; }); }, 'Empty seats');
       var seatsEl = $('tbSeats'), cols = colors();
       for(var i=0;i<n;i++){
