@@ -561,6 +561,7 @@
     if(performance.now() < suppressTurnUntil){ newGamePending = false; return; }
     const color = chipColor(el);
     if(newGamePending || prev===null){ newGamePending = false; aura(color); fx.banner(txt, 'goes first', color); return; }
+    if('quiet' in el.dataset){ aura(color); return; }     // games with very short turns: no banner each time
     fx.passTurn(color);
     const mine = /^you\b|your (move|turn)/i.test(txt);
     const name = txt.replace(/[’']s turn$/i, '').replace(/ to move$/i, '');
