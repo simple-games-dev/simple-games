@@ -17,6 +17,7 @@
        botWait(c) -> {key, ms}    // optional: how long computers wait (races)
        botSeat(seats, c) -> seat  // optional: which computer acts when several may
        people:true                // no computer players (drawing and talking games)
+       ownClock:true              // the game has its own clock: don't offer the turn timer
        open:true                  // nothing is secret: no pass-the-device screen
        race:true                  // same-device play is one person against computers
      })
@@ -90,7 +91,7 @@
       var f = o.ui && o.ui[el.dataset.ui]; if(f && f(el, ctx, e)) table.render();
     });
     var table = SG.table({
-      R:o.R, collection:o.rooms, countWord:o.countWord, defaultCount:o.defaultCount, options:o.options, people:o.people, race:o.race, open:o.open,
+      R:o.R, collection:o.rooms, countWord:o.countWord, defaultCount:o.defaultCount, options:o.options, people:o.people, race:o.race, open:o.open, ownClock:o.ownClock,
       colors:o.colors || ['#F0614F','#3FD9A0','#F5B342','#7B86FF','#E077B0','#46D2F0'],
       botNames:o.botNames || ['Ada 🤖','Turing 🤖','Hopper 🤖','Nova 🤖','Pixel 🤖','Gizmo 🤖'],
       botDelay:o.botWait ? 60 : o.botDelay, botSpread:o.botWait ? 200 : undefined,
