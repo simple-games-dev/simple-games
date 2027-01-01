@@ -11,6 +11,7 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 | | Game | Players | What's it about? |
 |---|---|---|---|
 | 🚂 | **[Dawnrail](games/dawnrail/)** | 1–4 | Co-op deck building. The sun never came back, and your crew drives the last train through the night. Play as many cards as you dare, stop exactly on the boiler's red line, pick up passengers, and unlock darker nights. 15–90 minutes. |
+| 🌿 | **[Overgrowth](games/overgrowth/)** | 1–4 | Co-op. A vine is eating the island and always grows downwind. Let it grow tall to harvest sap, but not so tall that it bursts into the towns, and dig out its hearts in time. 20–40 minutes. |
 | 🦪 | **[Tidepool](games/tidepool/)** | 2 | There is no board: hexagonal sea creatures grow into one living reef. Crabs climb, shrimp leap, eels slip around the edge, seahorses take exactly three steps and urchins never budge. Close all six sides of the rival's Pearl to win. 15–25 minutes. |
 | ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
 | 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
@@ -75,6 +76,7 @@ games/
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
   dawnrail/           data.js (cards, shades, passengers, stories), logic.js (rules + computer crew), art.js + scene.js (all pictures, drawn in code), page.js (screen)
+  overgrowth/         logic.js (rules + computer crew), scene.js (story pictures), page.js (screen); portraits come from dawnrail/art.js
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
