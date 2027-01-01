@@ -18,6 +18,7 @@
        result(ctx) -> html     // optional: extra text in the game-over box
        defaultCount, countWord // e.g. 4, 'players'
        people, race            // optional: no computer players / same-device play is one person against computers
+       open                    // optional: nothing is secret, so no pass-the-device screen between turns
        botSeat(seats), botSpread // optional: which computer acts when several may, and how much its pause varies
      });
    ctx = {mode, room, g (full state), view (what the viewer may see), viewer, mySeat, n, names, colors,
@@ -190,7 +191,7 @@
       return p.length ? p[0] : -1;
     }
     function needCurtain(){
-      if(mode!=='local' || !inGame() || gameOver()) return false;
+      if(cfg.open || mode!=='local' || !inGame() || gameOver()) return false;
       if(humans().length<2) return false;
       var v = viewerSeat();
       return v>=0 && curtainOk!==v;

@@ -10,6 +10,7 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 
 | | Game | Players | What's it about? |
 |---|---|---|---|
+| 🚂 | **[Dawnrail](games/dawnrail/)** | 1–4 | Co-op deck building. The sun never came back, and your crew drives the last train through the night. Play as many cards as you dare, stop exactly on the boiler's red line, pick up passengers, and unlock darker nights. 15–90 minutes. |
 | 🦪 | **[Tidepool](games/tidepool/)** | 2 | There is no board: hexagonal sea creatures grow into one living reef. Crabs climb, shrimp leap, eels slip around the edge, seahorses take exactly three steps and urchins never budge. Close all six sides of the rival's Pearl to win. 15–25 minutes. |
 | ⚡ | **[Live Wire](games/livewire/)** | 2 | Place one node a turn and wire your two glowing sides together before your rival does. A hex board can't fill up without someone getting through, so there are no draws. Swap rule keeps the first move fair. 5–10 minutes. |
 | 🔥 | **[Embers](games/embers/)** | 2 | Slide a piece like a chess queen, then throw an ember that burns a square for good. Nothing is ever captured: the player who can't move loses. About 10 minutes. |
@@ -73,6 +74,7 @@ games/
   brink/ supernova/   logic.js (rules) + ai.js (computer player, also runs in Node) + index.html (board only, uses sg-table-multi.js)
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
+  dawnrail/           data.js (cards, shades, passengers, stories), logic.js (rules + computer crew), art.js + scene.js (all pictures, drawn in code), page.js (screen)
   chess/  colonist/  ghosts/  hedgerow/  merchants/
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
@@ -201,6 +203,12 @@ Snappy Croc and the twenty games after it in the table share one page frame. A g
 - `index.html`: one call to `SG.kit({R, title, how, rooms, draw, …})`. `draw(c)` returns the HTML of the table. Buttons with `data-mv='{…}'` send that move, buttons with `data-ui="name"` call `ui.name`. All options are listed at the top of `shared/sg-kit.js`.
 
 In a phase where everybody acts at once, `turn()` returns -1 and each move carries its player in `p`. A state may not hold an array directly inside an array, because Firestore refuses it: `tools/check-rules.js` checks for that. `node tools/check-bots.js games/<id>/logic.js --games=20 --levels=normal,hard` plays computer levels against each other.
+
+## Story games (Dawnrail) and sg-saga.js
+
+Dawnrail is an original game: its world, characters, cards, rules, pictures, story and music were made for this site. It uses `SG.kit` with `open:true` (nothing is secret, so no pass-the-device screen). `shared/sg-saga.js` holds what the next story games can reuse: progress saved on the device, the daily run, full-screen story scenes and background music. Unlocks are kept in the browser, so the page passes them to `setup` as options and the rules stay free of dates and storage. Online, the unlocks of whoever starts the game count.
+
+Card text is written from a card's effects in `data.js`, so text and behaviour can't drift apart. Win rates of the Normal computer crew on night 1 (28 runs each): short line 96–100%, full line 68% alone and 82–100% with two to four. On night 8 a crew of two finished the full line in 14% of runs.
 
 ## Party games on sg-table-party.js (Liar's Cove, Honor Among Thieves)
 

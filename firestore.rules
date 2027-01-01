@@ -50,7 +50,7 @@ service cloud.firestore {
     function isRoomCol(col) {
       return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','tideRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms',
         'crocRooms','twinRooms','spookRooms','threefoldRooms','hushRooms','biteRooms','caravanRooms','paperRooms','alleyRooms','rummyRooms','wordRooms',
-        'shoveRooms','unseenRooms','railRooms','terraceRooms','wildRooms','manorRooms','crewRooms','oddRooms','chainRooms','dontsayRooms'];
+        'shoveRooms','unseenRooms','railRooms','terraceRooms','wildRooms','manorRooms','crewRooms','oddRooms','chainRooms','dontsayRooms','dawnRooms'];
     }
 
     function validExpiry() {
