@@ -1,4 +1,5 @@
-/* sg-words.js — things to draw, by category (Odd Doodler, Doodle Chain). SGWords.cats = [{n:category, w:[words]}], SGWords.all = every word. */
+/* sg-words.js — things to draw, by category (Odd Doodler, Doodle Chain). SGWords.cats = [{n:category, w:[words]}], SGWords.all = every word,
+   SGWords.el = {English: Greek} for every word and category. */
 (function(root){
   var t = {
     'Animals':'elephant,giraffe,penguin,octopus,snail,kangaroo,crocodile,butterfly,hedgehog,shark,owl,camel,turtle,flamingo,spider,squirrel,whale,rooster,bat,crab',
@@ -13,6 +14,21 @@
     'Fantasy':'dragon,unicorn,ghost,mermaid,vampire,robot,alien,wizard,zombie,fairy,treasure chest,magic lamp,werewolf,flying carpet,giant,crystal ball,time machine,mummy,superhero,snowman',
     'Music and party':'guitar,piano,drums,balloon,trumpet,microphone,fireworks,violin,disco ball,present,mask,headphones,piñata,saxophone,confetti,harp,dancing,radio,candles,accordion'
   }, c = Object.keys(t).map(function(n){ return {n:n, w:t[n].split(',')}; });
-  var W = {cats:c, all:[].concat.apply([], c.map(function(x){ return x.w; }))};
-  if(typeof module!=='undefined' && module.exports) module.exports = W; else root.SGWords = W;
+  // the same words in Greek, in the same order (written by hand)
+  var g = {
+    'Ζώα':'ελέφαντας,καμηλοπάρδαλη,πιγκουίνος,χταπόδι,σαλιγκάρι,καγκουρό,κροκόδειλος,πεταλούδα,σκαντζόχοιρος,καρχαρίας,κουκουβάγια,καμήλα,χελώνα,φλαμίνγκο,αράχνη,σκίουρος,φάλαινα,κόκορας,νυχτερίδα,κάβουρας',
+    'Φαγητό':'πίτσα,παγωτό,χάμπουργκερ,καρπούζι,σούσι,τηγανίτες,καρότο,ποπκόρν,τούρτα γενεθλίων,μπανάνα,μακαρόνια,κρουασάν,τυρί,ανανάς,τηγανητό αυγό,τάκο,γλειφιτζούρι,σταφύλια,ντόνατ,σούπα',
+    'Στο σπίτι':'λάμπα,πολυθρόνα,πλυντήριο,οδοντόβουρτσα,τσαγιέρα,καθρέφτης,σκάλα,ηλεκτρική σκούπα,μπανιέρα,ξυπνητήρι,κουκέτα,ψυγείο,κερί,βιβλιοθήκη,τοστιέρα,κλειδί,ψαλίδι,ομπρέλα,σκούπα,τηλεόραση',
+    'Μέρη':'κάστρο,παραλία,αεροδρόμιο,ηφαίστειο,έρημο νησί,φάρμα,νοσοκομείο,δημόσια βιβλιοθήκη,πισίνα,φάρος,τσίρκο,σούπερ μάρκετ,κατασκήνωση,μουσείο,σινεμά,καταρράκτης,παιδική χαρά,εκκλησία,ιγκλού,ανεμόμυλος',
+    'Επαγγέλματα':'πυροσβέστης,οδοντίατρος,αστροναύτης,σεφ,πειρατής,μάγος της σκηνής,ζωγράφος,αστυνομικός,αγρότης,κομμωτής,φωτογράφος,δάσκαλος,κλόουν,δύτης,βασιλιάς,υδραυλικός,ταχυδρόμος,μπαλαρίνα,σερβιτόρος,ντετέκτιβ',
+    'Μέσα μεταφοράς':'ελικόπτερο,υποβρύχιο,ποδήλατο,αερόστατο,πύραυλος,τρακτέρ,ιστιοφόρο,σκέιτμπορντ,τραμ,ασθενοφόρο,κανό,μηχανή,τελεφερίκ,τρένο,πατίνια,ταξί,έλκηθρο,τζετ σκι,φορτηγό,αλεξίπτωτο',
+    'Αθλήματα και χόμπι':'ποδόσφαιρο,τένις,ψάρεμα,σκι,σκάκι,σέρφινγκ,μπόουλινγκ,γιόγκα,πυγμαχία,τοξοβολία,κηπουρική,καραόκε,γκολφ,αναρρίχηση,μπάσκετ,πλέξιμο,ζογκλερικά,ιππασία,πινγκ πονγκ,κάμπινγκ',
+    'Φύση':'ουράνιο τόξο,κάκτος,μανιτάρι,καταιγίδα,νιφάδα χιονιού,φοίνικας,ηλιοτρόπιο,πανσέληνος,βουνό,φωτιά κατασκήνωσης,ανεμοστρόβιλος,ποτάμι,φθινοπωρινό φύλλο,σύννεφο,κοχύλι,παγόβουνο,πεφταστέρι,σπηλιά,φωλιά πουλιού,κύμα',
+    'Ρούχα':'γυαλιά ηλίου,κασκόλ,νυφικό,σανδάλια,παπιγιόν,καουμπόικο καπέλο,γάντια,πιτζάμες,ψηλοτάκουνα,σακίδιο,μαγιό,ζώνη,κάλτσες,κορόνα,αδιάβροχο,κολιέ,γραβάτα,σκούφος,μπότες,ρολόι χειρός',
+    'Φαντασία':'δράκος,μονόκερος,φάντασμα,γοργόνα,βρικόλακας,ρομπότ,εξωγήινος,μάγος,ζόμπι,νεράιδα,σεντούκι θησαυρού,μαγικό λυχνάρι,λυκάνθρωπος,ιπτάμενο χαλί,γίγαντας,κρυστάλλινη σφαίρα,μηχανή του χρόνου,μούμια,υπερήρωας,χιονάνθρωπος',
+    'Μουσική και πάρτι':'κιθάρα,πιάνο,ντραμς,μπαλόνι,τρομπέτα,μικρόφωνο,πυροτεχνήματα,βιολί,ντισκομπάλα,δώρο,μάσκα,ακουστικά,πινιάτα,σαξόφωνο,κομφετί,άρπα,χορός,ραδιόφωνο,κεριά,ακορντεόν'
+  };
+  var el = {}; Object.keys(g).forEach(function(n, i){ el[c[i].n] = n; g[n].split(',').forEach(function(w, k){ el[c[i].w[k]] = w; }); });
+  var W = {cats:c, el:el, all:[].concat.apply([], c.map(function(x){ return x.w; }))};
+  if(typeof module!=='undefined' && module.exports) module.exports = W; else { root.SGWords = W; if(root.SGi18n) root.SGi18n.add(el); }
 })(this);

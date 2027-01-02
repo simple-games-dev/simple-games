@@ -1,0 +1,26 @@
+/* Greek texts: games/threefold/. How the table works: shared/sg-i18n.js */
+SGi18n.add({
+'Threefold': 'Τριπλέτα',
+'Three of a kind, hiding in plain sight.': 'Τρεις ίδιες, κρυμμένες μπροστά στα μάτια σου.',
+'There are three of every number from 1 to 12, split between everybody\'s hands and the middle. Hands are always sorted from low to high.': 'Υπάρχουν τρεις κάρτες από κάθε αριθμό, 1 έως 12, μοιρασμένες στα χέρια όλων και στη μέση. Τα χέρια είναι πάντα ταξινομημένα από το μικρό στο μεγάλο.',
+'On your turn, turn cards over one at a time. You may turn over: the <1>lowest</1> or <2>highest</2> card of any player (yourself too), or any card in the <3>middle</3>. As long as they match, keep going. If one doesn\'t, everything turns back and the next player goes. Remember what you saw!': 'Στη σειρά σου ανοίγεις κάρτες μία μία. Μπορείς να ανοίξεις τη <1>μικρότερη</1> ή τη <2>μεγαλύτερη</2> κάρτα οποιουδήποτε παίκτη (και δική σου) ή όποια κάρτα θέλεις από τη <3>μέση</3>. Όσο ταιριάζουν, συνεχίζεις. Αν μία δεν ταιριάζει, ξανακλείνουν όλες και παίζει ο επόμενος. Θυμήσου τι είδες!',
+'Three alike is a set. <1>Three sets win. The set of 7s wins on its own.</1>': 'Τρεις ίδιες είναι μια τριπλέτα. <1>Τρεις τριπλέτες κερδίζουν. Η τριπλέτα με τα 7 κερδίζει μόνη της.</1>',
+'Sets: {}': 'Τριπλέτες: {}',
+'no sets yet': 'καμία τριπλέτα ακόμα',
+'Card in the middle': 'Κάρτα στη μέση',
+'Lowest': 'Μικρότερη',
+'You<1>{} cards</1>': 'Εσύ<1>{} κάρτες</1>',
+'Highest': 'Μεγαλύτερη',
+'{} cards': '{} κάρτες',
+'Your hand': 'Το χέρι σου',
+'Find another {}!': 'Βρες άλλο ένα {}!',
+'Turn over any card': 'Άνοιξε όποια κάρτα θέλεις',
+'{} is searching…': 'Ψάχνει: {}…',
+'{} completes a set': 'Έκανε τριπλέτα: {}',
+'{} turns the first card.': 'Ανοίγει την πρώτη κάρτα: {}.',
+'{} turned {}. No luck.': '{}: άνοιξε {}. Δεν έκατσε.',
+'{} completes the {}s!': '{}: έκανε τριπλέτα με τα {}!',
+'{} found the three sevens and wins at once!': '{}: βρήκε και τα τρία εφτάρια και κερδίζει αμέσως!',
+'{} has three sets and wins.': '{}: έχει τρεις τριπλέτες και κερδίζει.',
+'Three<1>fold</1>': 'Τρι<1>πλέτα</1>'
+});

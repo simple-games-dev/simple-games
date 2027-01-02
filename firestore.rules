@@ -19,7 +19,7 @@ rules_version = '2';
 //      * take ONE empty seat for themselves,
 //      * join the chess "random side" queue as themselves,
 //      * send an emoji reaction signed with their own uid;
-//  - seats can only ever name the writer, a computer player ("bot0".."bot5") or someone who was
+//  - seats can only ever name the writer, a computer player ("bot0".."bot11") or someone who was
 //    already there, so nobody can sit someone else down or impersonate them;
 //  - Ghosts' secret roles can only be written by the seat that owns them (or a member, for a
 //    computer seat) and are only readable by members of that room until the game is over.
@@ -50,7 +50,8 @@ service cloud.firestore {
     function isRoomCol(col) {
       return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','tideRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms',
         'crocRooms','twinRooms','spookRooms','threefoldRooms','hushRooms','biteRooms','caravanRooms','paperRooms','alleyRooms','rummyRooms','wordRooms',
-        'shoveRooms','unseenRooms','railRooms','terraceRooms','wildRooms','manorRooms','crewRooms','oddRooms','chainRooms','dontsayRooms','charadeRooms','dawnRooms','vineRooms','barrowRooms','bellRooms','seedRooms','saltRooms'];
+        'shoveRooms','unseenRooms','railRooms','terraceRooms','wildRooms','manorRooms','crewRooms','oddRooms','chainRooms','dontsayRooms','charadeRooms','dawnRooms','vineRooms','barrowRooms','bellRooms','seedRooms','saltRooms',
+        'impostorRooms','palermoRooms','wolfRooms'];
     }
 
     function validExpiry() {
@@ -69,7 +70,7 @@ service cloud.firestore {
 
     // ---- seats ----
     // Seats are a list (most games) or a {white, black} map (chess).
-    function isBot(id) { return id is string && id.matches('bot[0-5]'); }
+    function isBot(id) { return id is string && id.matches('bot([0-9]|1[01])'); }
     // A seat value nobody could object to: empty, a computer, or the writer.
     function okNewSeat(v) { return v == null || isBot(v) || v == uid(); }
     function slotFresh(n, i) { return i >= n.size() || okNewSeat(n[i]); }
@@ -77,8 +78,9 @@ service cloud.firestore {
     function freshSeats(s) {
       return s is map
         ? s.keys().hasOnly(['white','black']) && okNewSeat(s.get('white', null)) && okNewSeat(s.get('black', null))
-        : s is list && s.size() <= 6
-          && slotFresh(s,0) && slotFresh(s,1) && slotFresh(s,2) && slotFresh(s,3) && slotFresh(s,4) && slotFresh(s,5);
+        : s is list && s.size() <= 12
+          && slotFresh(s,0) && slotFresh(s,1) && slotFresh(s,2) && slotFresh(s,3) && slotFresh(s,4) && slotFresh(s,5)
+          && (s.size() <= 6 || slotFresh(s,6) && slotFresh(s,7) && slotFresh(s,8) && slotFresh(s,9) && slotFresh(s,10) && slotFresh(s,11));
     }
     function seatedIn(s) {
       return s is map ? (s.get('white', null) == uid() || s.get('black', null) == uid())
@@ -101,9 +103,10 @@ service cloud.firestore {
           && ((o.get('white', null) == null && n.get('white', null) == uid() && n.get('black', null) == o.get('black', null))
            || (o.get('black', null) == null && n.get('black', null) == uid() && n.get('white', null) == o.get('white', null))))
         ||
-        (o is list && n is list && n.size() == o.size() && n.size() <= 6
+        (o is list && n is list && n.size() == o.size() && n.size() <= 12
           && n.removeAll([uid()]).size() == n.size() - 1
-          && slotClaim(o,n,0) && slotClaim(o,n,1) && slotClaim(o,n,2) && slotClaim(o,n,3) && slotClaim(o,n,4) && slotClaim(o,n,5))
+          && slotClaim(o,n,0) && slotClaim(o,n,1) && slotClaim(o,n,2) && slotClaim(o,n,3) && slotClaim(o,n,4) && slotClaim(o,n,5)
+          && (n.size() <= 6 || slotClaim(o,n,6) && slotClaim(o,n,7) && slotClaim(o,n,8) && slotClaim(o,n,9) && slotClaim(o,n,10) && slotClaim(o,n,11)))
       );
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }

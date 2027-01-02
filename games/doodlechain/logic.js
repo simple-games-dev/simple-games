@@ -3,7 +3,9 @@
    Book b is with player (b+step) % n. Even steps draw, odd steps guess. Moves: {t:'draw',p,d} {t:'guess',p,w} {t:'fav',p,b,k} (b -2: none) */
 (function(root){
   var N = typeof module!=='undefined' && module.exports, K = N ? require('../../shared/sg-logic.js') : root.SGLogic, D = N ? require('../../shared/sg-draw.js') : root.SGDraw, W = N ? require('../../shared/sg-words.js') : root.SGWords;
-  function norm(x){ return String(x).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').replace(/^(the|an|a)(?=.{3})/, '').replace(/s$/, ''); }
+  function bare(x){ return String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').trim().replace(/^(the|an|a|ο|η|το|τα|οι|ενασ|ενα|μια)\s+(?=.{2})/, '').replace(/[^a-z0-9α-ω]/g, '').replace(/s$/, ''); }
+  var EL = {}; W.all.forEach(function(w){ EL[bare(W.el[w])] = bare(w); });   // a Greek guess counts for the English word, and the other way round
+  function norm(x){ x = bare(x); return EL[x] || x; }
   function deal(s){ s.word = K.range(s.n).map(function(){ return s.bag.pop(); }); s.book = K.range(s.n).map(function(){ return {e:[]}; }); s.step = 0; s.sent = K.range(s.n).map(function(){ return false; }); s.fav = K.range(s.n).map(function(){ return {b:-1, k:0}; }); s.ph = 'make'; }
   function setup(n, o){ var s = K.base(n, o); s.rounds = (o && o.rounds) || 1; s.steps = n===3 ? 4 : n-(n%2); s.round = 1; s.pts = K.range(n).map(function(){ return 0; }); s.bag = K.shuffle(s, W.all.slice()).slice(0, n*s.rounds); deal(s); K.log(s, 'Everyone draws a secret word.'); return s; }
   function holds(s, p){ return ((p-s.step)%s.n+s.n)%s.n; }
@@ -21,6 +23,6 @@
     s.fav.forEach(function(f, p){ if(f.b>=0) K.log(s, K.name(s, p)+' loved the '+(ent(s, f).d ? 'drawing' : 'guess')+' by '+K.name(s, ent(s, f).p)+'.'); }); if(s.round>=s.rounds) K.finishBest(s, s.pts); else { s.round++; deal(s); K.log(s, 'Round '+s.round+': new words.'); K.ev(s, 'pass', {}); }
   }
   function view(s, seat){ var v = K.clone(s); delete v.rng; delete v.bag; if(s.ph==='make'){ v.task = null; if(seat>=0 && !s.sent[seat]){ var b = holds(s, seat), e = s.book[b].e; v.task = s.step ? K.clone(e[e.length-1]) : {w:s.word[b], first:true}; } delete v.book; delete v.word; } else if(!s.over) v.fav = v.fav.map(function(f, p){ return p===seat || f.b===-1 ? f : {b:-3, k:0}; }); return v; }
-  var G = {id:'doodlechain', title:'Doodle Chain', minPlayers:3, maxPlayers:6, setup:setup, turn:function(){ return -1; }, legalMoves:legalMoves, isLegal:isLegal, applyMove:applyMove, winner:K.winner, view:view, home:home, randomGames:80};
+  var G = {id:'doodlechain', title:'Doodle Chain', minPlayers:3, maxPlayers:6, setup:setup, turn:function(){ return -1; }, legalMoves:legalMoves, isLegal:isLegal, applyMove:applyMove, winner:K.winner, view:view, home:home, norm:norm, randomGames:80};
   if(N) module.exports = G; else root.DoodleChain = G;
 })(this);

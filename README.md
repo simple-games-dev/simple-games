@@ -51,6 +51,11 @@ Board games you can play in your browser — no installs. Invite-only: sign in w
 | ✏️ | **[Doodle Chain](games/doodlechain/)** | 3–6 | Draw it, guess it, draw the guess. After a full round, open the books and see what is left of your word. 10–20 minutes. |
 | 🤐 | **[Don't Say It](games/dontsay/)** | 4–6 | Two teams. Make yours say the word on the card, without using the four words everybody would use. The other team holds the buzzer. 10–20 minutes. |
 | 🎬 | **[Movie Charades](games/charades/)** | 2–6 | Act out the movie without a sound while your team guesses. Every title comes in English and Greek, and both count. Easy, mixed or hard movies. 10–25 minutes. |
+| 🕶️ | **[Impostor](games/impostor/)** | 3–12 | Everybody knows the secret word, except one of you. Give one-word clues, listen for the bluff, and vote. The impostor gets no word, or one that is almost the same. 10–20 minutes. |
+| 🌃 | **[Palermo](games/palermo/)** | 5–12 | Night falls in Palermo. Known and hidden killers, a detective, a doctor, a snitch and citizens, without a narrator: the phones do that. 15–40 minutes. |
+| 🐺 | **[Wolf Night](games/wolves/)** | 5–12 | The werewolf version: wolves, a seer, a witch with two bottles, a hunter and a fool who wants to be voted out. 15–40 minutes. |
+
+**English and Greek.** The switch is at the top of the menu, in every game and on the sign-in screen, and the browser remembers it. Everybody sees the game in their own language, also in the same room.
 
 Online rooms disappear on their own about an hour after the last move.
 
@@ -81,6 +86,8 @@ games/
   liars-cove/  heist/ party games: logic.js (rules + computer player) and index.html (screen only), uses sg-table-party.js
   croc/ … dontsay/     the 21 games built on sg-kit.js: logic.js and a short index.html (wordsmith/words.txt is the public-domain ENABLE word list)
   charades/           movies.js (the titles in English and Greek, one per line), logic.js and a short index.html on sg-kit.js
+  impostor/           words.js (pairs of close words in English and Greek), logic.js and index.html on sg-kit.js
+  palermo/ wolves/    who is in town (logic.js) and the texts (index.html); everything else is in shared/sg-night.js and sg-night-page.js
   dawnrail/           data.js (cards, shades, passengers, stories), logic.js (rules + computer crew), art.js + scene.js (all pictures, drawn in code), page.js (screen)
   overgrowth/         logic.js (rules + computer crew), scene.js (story pictures), page.js (screen); portraits come from dawnrail/art.js
   saltcrown/          story.js (all the writing), logic.js (rules + computer rivals), art.js, scene.js, page.js; portraits come from dawnrail/art.js
@@ -97,6 +104,8 @@ FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App C
 shared/sg-table.js    the whole table around a board for two-player standard-shape games (Live Wire, Embers, Tidepool): menus, rooms, lobby, seats, timer, bots, rematch
 shared/sg-table-multi.js  the same for 2–4 player turn-based games (Brink, Supernova): adds colours, chat, reactions, stats, How-to-play sheet
 shared/sg-kit.js          the page around a card or party game (on top of sg-table-party.js), see "Short games on sg-kit.js"
+shared/sg-i18n.js         the English / Greek switch, and shared/el/ the Greek texts: one table for every page, one per game
+shared/sg-night.js, sg-night-page.js   rules and screens of the "night falls" games (Palermo, Wolf Night)
 shared/sg-logic.js        small helpers for rules files: seeded dice and shuffles, log, who won
 shared/sg-draw.js, sg-words.js   the drawing pad and the words to draw (Odd Doodler, Doodle Chain)
 shared/sg-table-party.js  the same for party games (Liar's Cove, Honor Among Thieves): same-device play with a
@@ -143,6 +152,13 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
 5. Add a card to `index.html` and a 1312×784 picture in `images/`, then run `python3 tools/make-thumbs.py` for its small square picture. The grid menu and the big-card menu are the same cards, so there is nothing else to add.
 6. For rooms, follow the short list at the top of `shared/sg-room.js` (QR code, automatic seating, Leave button).
+7. Write the Greek texts in `shared/el/<new-name>.js` (see below).
+
+### Greek texts
+
+The pages and rules are written in English only. For visitors who picked Greek, `shared/sg-i18n.js` swaps each English text for the one in `shared/el/common.js` (every page), `shared/el/home.js` (the menu) or `shared/el/<game id>.js`, before it is painted. Nobody else loads those files. All of it was written by hand, nothing is translated by a machine. A table is `{'English': 'Greek'}`; `{}` stands for anything that changes (a name, a number), and `<1>…</1>` for the tags inside a text. A text that is missing from the table stays English, so after changing an English text, change it in the table too. Player names can't be declined, so write around them: `'{} wins!': 'Νίκη: {}!'`.
+
+Words that are part of the game have their own Greek versions: `shared/sg-words.js` (drawing), `games/dontsay/cards.js` (with forbidden words picked for Greek) and `games/impostor/words.js`. Wordsmith is played with an English dictionary in both languages.
 
 ### The quick way for 2–4 players: `SG.table` from sg-table-multi.js
 

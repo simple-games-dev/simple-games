@@ -36,11 +36,12 @@
     draw(c){
       const v = c.view, me = c.viewer, mv = SG.kit.mv, give = me===v.giver, foe = me>=0 && me%2!==v.giver%2, t = v.giver%2, s = left(v), nm = esc(c.names[v.giver]), tm = t?'Blue':'Red';
       const mates = SGLogic.range(c.n).filter(i=> i%2===t && i!==v.giver).map(i=> esc(c.names[i])).join(' and ');
-      const top = `<div class="tm"><div class="${t===0?'on':''}">Red<b>${v.team[0]}</b></div><span class="clk" id="clk" style="--f:${v.ph==='talk'?s/v.secs:1}">${v.ph==='talk'?s:v.secs}</span><div class="${t===1?'on':''}">Blue<b>${v.team[1]}</b></div></div>`, list = v.list.length?`<div class="lst">${v.list.map(x=>`<span class="${x.r}">${esc(x.w)}</span>`).join('')}</div>`:'';
+      const el = window.SGi18n && SGi18n.lang==='el';   // the cards have their own Greek version
+      const top = `<div class="tm"><div class="${t===0?'on':''}">Red<b>${v.team[0]}</b></div><span class="clk" id="clk" style="--f:${v.ph==='talk'?s/v.secs:1}">${v.ph==='talk'?s:v.secs}</span><div class="${t===1?'on':''}">Blue<b>${v.team[1]}</b></div></div>`, list = v.list.length?`<div class="lst">${v.list.map(x=>`<span class="${x.r}">${esc(el&&x.el||x.w)}</span>`).join('')}</div>`:'';
       if(c.over) return top+list;
       if(v.ph==='ready') return top+`<div class="kit-idle"><i>🎤</i><p><b>${nm}</b> gives clues to ${mates}.<br>Turn ${v.turnNo+1} of ${v.turns}.</p>${give?'<button data-ui="start">Start the clock</button>':'<p>Get ready…</p>'}</div>`;
       if(v.ph==='sum') return top+`<div class="kit-msg">Time! ${nm} got ${v.list.filter(x=>x.r==='ok').length} right.</div>${list}<div class="btns">${give?`<button ${mv({t:'next',p:me})}>${v.turnNo+1>=v.turns?'Final result':'Next team'}</button>`:`<span class="kit-dim">Waiting for ${nm}…</span>`}</div>`;
-      const card = v.card?`<div class="crd"><h3>${esc(v.card.w)}</h3>${v.card.f.split(', ').map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:`<div class="kit-idle"><i>👂</i><p>${me<0?'Watching':'Guess what '+nm+' means! Shout it out.'}</p></div>`;
+      const card = v.card?`<div class="crd"><h3>${esc((el&&v.card.el||v.card).w)}</h3>${(el&&v.card.el||v.card).f.split(', ').map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:`<div class="kit-idle"><i>👂</i><p>${me<0?'Watching':'Guess what '+nm+' means! Shout it out.'}</p></div>`;
       return top+card+(give?`<div class="big3"><button class="r" ${mv({t:'buzz',p:me})}>🚨 Buzzed</button><button class="secondary" ${mv({t:'skip',p:me})}>Skip (${Math.max(0,3-v.list.filter(x=>x.r==='skip').length)} free)</button><button class="g" ${mv({t:'ok',p:me})}>✓ Got it</button></div>`:foe?'<div class="btns"><button class="r" data-ui="buzz" style="font-size:20px;padding:16px 40px">🚨 BUZZ!</button></div>':'')+list;
     },
     instr:c=>{ const v = c.view, me = c.viewer; return v.ph!=='talk' ? c.names[v.giver]+' gives the clues.' : me===v.giver ? 'Describe it. Avoid the forbidden words!' : me>=0 && me%2!==v.giver%2 ? 'Listen for forbidden words.' : 'Guess out loud!'; },

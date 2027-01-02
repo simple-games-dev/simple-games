@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palermo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="../../shared/sg-night.js"></script>
+<script src="logic.js"></script>
+<script src="../../shared/sg-night-page.js"></script>
+</head>
+<body>
+<script>
+window.T = SGNight.page({
+  R:Palermo, title:'<span>Palermo</span>', icon:'🌃', rooms:'palermoRooms', tagline:'Night falls in Palermo. Somebody at this table is a killer.', n1:'#1c1a44', n2:'#0b0a1e',
+  extraLabels:['Doctor and snitch', 'Only killers and detective'],
+  say:{pals:'The other killers:', boss:'You work for:', kill:'Who is next?'},
+  roles:{
+    killer:{i:'🔪', tx:'Every night you and the other killers pick a victim. The detective can find you out.'},
+    hidden:{i:'🎭', tx:'You are a killer too, but to the detective you look innocent.'},
+    cop:{i:'🕵️', tx:'Every night you check one person. Careful: the hidden killer looks innocent.'},
+    doc:{i:'🩺', tx:'Every night you save one person, yourself too. Never the same one twice in a row.'},
+    snitch:{i:'🐀', tx:'You know the killers and win with them. They don’t know who you are.'},
+    cit:{i:'🙂', tx:'Find the killers. At night, name the person you suspect.'}},
+  how:'<p><b>5 to 12 players.</b> Everybody gets a secret role. The killers want to run Palermo, the citizens want them gone. Nobody has to be the narrator: the phone tells the story.</p>'+
+    '<p><b>Night:</b> everybody looks at their own role and taps something, so nobody can tell who is who. The killers pick a victim, the detective checks somebody, the doctor saves somebody. Citizens name the person they suspect. If one name comes up most, the whole town hears about it.</p>'+
+    '<p><b>Day:</b> see who is gone, then talk. Lie if you have to. When you are done, vote. The most votes have to go, a tie sends nobody away.</p>'+
+    '<p><b>The town wins</b> when every killer is gone. <b>The killers win</b> when they are as many as all the others.</p>'+
+    '<p><b>Killers:</b> 1 with 5 or 6 players, 2 from 7, 3 from 11. From 7 players one of them is the hidden killer.</p>'+
+    '<p><b>One phone:</b> pass it around at night. By day, put it in the middle. “Show of hands” is faster than secret votes. Online, play on a call. Computers can fill empty seats, but they only vote, they don’t talk.</p>'
+});
+</script>
+</body>
+</html>

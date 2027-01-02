@@ -1,5 +1,5 @@
 /* Don't Say It — two teams, one clue giver, four forbidden words. Standard game shape, people only.
-   Seats 0,2,4 against 1,3,5. State: giver, ph ready|talk|sum, at (when the clock started, ms), secs, deck[], i (card), team[2], got, list[{w, r: ok|skip|buzz}], turnNo, turns.
+   Seats 0,2,4 against 1,3,5. State: giver, ph ready|talk|sum, at (when the clock started, ms), secs, deck[], i (card), team[2], got, list[{w, el (Greek), r: ok|skip|buzz}], turnNo, turns.
    Moves: {t:'start',p,at} {t:'ok',p} {t:'skip',p} {t:'buzz',p} (also by the other team) {t:'time',p} {t:'next',p} — turn() is -1 so the other team can buzz. */
 (function(root){
   var N = typeof module!=='undefined' && module.exports, K = N ? require('../../shared/sg-logic.js') : root.SGLogic, C = N ? require('./cards.js') : root.DontSayCards;
@@ -12,7 +12,7 @@
       s.turnNo++; var t = s.turnNo%2, seats = K.range(s.n).filter(function(p){ return p%2===t; }); s.next[1-t]++; s.giver = seats[s.next[t]%seats.length]; s.ph = 'ready'; K.ev(s, 'ready', {}); return; }
     var tm = s.giver%2;
     if(m.t==='time'){ s.ph = 'sum'; var g = s.list.filter(function(x){ return x.r==='ok'; }).length, b = s.list.filter(function(x){ return x.r==='buzz'; }).length; K.log(s, K.name(s, s.giver)+': '+g+' right'+(b?', '+b+' buzzed':'')+'.'); K.ev(s, 'time', {}); return; }
-    s.list.push({w:C[s.deck[s.i]].w, r:m.t}); s.i = (s.i+1)%s.deck.length; if(m.t==='ok') s.team[tm]++; if(m.t==='buzz') s.team[tm]--; if(s.list.filter(function(x){ return x.r==='skip'; }).length>3 && m.t==='skip') s.team[tm]--; K.ev(s, m.t, {});
+    s.list.push({w:C[s.deck[s.i]].w, el:C[s.deck[s.i]].el.w, r:m.t}); s.i = (s.i+1)%s.deck.length; if(m.t==='ok') s.team[tm]++; if(m.t==='buzz') s.team[tm]--; if(s.list.filter(function(x){ return x.r==='skip'; }).length>3 && m.t==='skip') s.team[tm]--; K.ev(s, m.t, {});
   }
   function view(s, seat){ var v = K.clone(s); delete v.rng; delete v.deck; if(s.ph==='talk' && seat>=0 && (seat===s.giver || seat%2!==s.giver%2)) v.card = K.clone(C[s.deck[s.i]]); return v; }
   var G = {id:'dontsay', title:"Don't Say It", minPlayers:4, maxPlayers:6, setup:setup, turn:function(){ return -1; }, legalMoves:legalMoves, isLegal:isLegal, applyMove:applyMove, winner:K.winner, view:view};

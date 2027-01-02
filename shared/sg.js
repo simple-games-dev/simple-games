@@ -406,7 +406,9 @@
     a.className = 'sg-hub'; a.href = '../../'; a.title = 'Back to all games';
     a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>All games';
     const box = h.querySelector('div') || h;
-    box.insertBefore(a, box.firstChild);
+    const row = document.createElement('div'); row.className = 'sg-hubs'; row.appendChild(a);
+    if(window.SGi18n) row.appendChild(SGi18n.button());       // the English / Greek switch
+    box.insertBefore(row, box.firstChild);
   };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', SG.addHubLink);
   else SG.addHubLink();

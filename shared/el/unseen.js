@@ -1,0 +1,27 @@
+/* Greek texts: games/unseen/. How the table works: shared/sg-i18n.js */
+SGi18n.add({
+'Unseen Walls': 'Αόρατοι Τοίχοι',
+'The maze is right in front of you. You just can\'t see it.': 'Ο λαβύρινθος είναι μπροστά σου. Απλώς δεν τον βλέπεις.',
+'Pictures to win': 'Εικόνες για νίκη',
+'Maze': 'Λαβύρινθος',
+'Walls you find': 'Τοίχοι που βρίσκεις',
+'Vanish again': 'Ξαναχάνονται',
+'Stay visible': 'Μένουν ορατοί',
+'Everybody looks for the same glowing picture. On your turn you may take as many steps as the die shows, one square at a time, never diagonally.': 'Όλοι ψάχνουν την ίδια φωτεινή εικόνα. Στη σειρά σου κάνεις ως τόσα βήματα όσα δείχνει το ζάρι, ένα τετράγωνο τη φορά, ποτέ διαγώνια.',
+'But there are <1>walls you can\'t see</1>. Walk into one and it lights up for a moment, you go back to your corner and your turn ends. Remember where it was. The others are watching too!': 'Υπάρχουν όμως <1>τοίχοι που δεν βλέπεις</1>. Αν πέσεις πάνω σε έναν, ανάβει για μια στιγμή, γυρίζεις στη γωνία σου και χάνεις τη σειρά. Θυμήσου πού ήταν. Κοιτάνε και οι άλλοι!',
+'Reach the picture and it is yours, and a new one lights up. First to collect enough wins. There is always a way through.': 'Φτάσε στην εικόνα και είναι δική σου, και ανάβει καινούρια. Κερδίζει όποιος μαζέψει πρώτος αρκετές. Πάντα υπάρχει δρόμος.',
+'Square {}': 'Τετράγωνο {}',
+'<1>{}</1>Here is the whole maze<2>{}</2>': '<1>{}</1>Ορίστε όλος ο λαβύρινθος<2>{}</2>',
+'<1>{}</1>Your steps<2>{}</2>': '<1>{}</1>Τα βήματά σου<2>{}</2>',
+'<1>{}</1>{}\'s steps<2>{}</2>': '<1>{}</1>Βήματα: {}<2>{}</2>',
+'{} got it!': 'Το πήρε: {}!',
+'{} of {}': '{} από {}',
+'Find the picture. {} may take {} steps.': 'Βρείτε την εικόνα. {}: έως {} βήματα.',
+'Bonk! {} walks into a wall and goes home.': 'Μπαμ! Έπεσε σε τοίχο και γυρίζει στη γωνία: {}.',
+'{} reaches the picture! ({} of {})': 'Έφτασε στην εικόνα: {}! ({} από {})',
+'{} knows the maze by heart and wins.': '{}: ξέρει τον λαβύρινθο απέξω και κερδίζει.',
+'Unseen <1>Walls</1>': 'Αόρατοι <1>Τοίχοι</1>',
+'Your steps': 'Τα βήματά σου',
+'Stop here': 'Σταμάτα εδώ',
+'{}\'s steps': 'Βήματα: {}'
+});

@@ -83,7 +83,7 @@
     }
     while(from.childNodes.length > to.childNodes.length) from.removeChild(from.lastChild);
   }
-  C.paint = function(el, html){ const t = document.createElement('template'); t.innerHTML = html; patch(el, t.content); };
+  C.paint = function(el, html){ const t = document.createElement('template'); t.innerHTML = html; if(window.SGi18n) SGi18n.tree(t.content); patch(el, t.content); };
   const mid = r=> ({x:r.left + r.width/2, y:r.top + r.height/2});
   // things that fly off to a player's row that is scrolled away go to the nearest edge of the screen
   const onScreen = r=> ({left:Math.max(8, Math.min(innerWidth-8-r.width, r.left)), top:Math.max(8, Math.min(innerHeight-8-Math.min(r.height, 60), r.top)), width:r.width, height:r.height});
