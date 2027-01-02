@@ -43,7 +43,7 @@
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') lock = null; else if(T.stage.querySelector('.clk.run')) awake(true); });
   const sideName = (c, k)=> c.n<4 ? c.names[k] : k ? 'Blue' : 'Red';
   const rival = c=> c.viewer>=0 && R.side(c.g, c.viewer)!==R.side(c.g, c.g.actor);
-  const rows = l=> l.length ? '<div class="lst">'+l.map(x=>`<div><i>${ICON[x.r]}</i><span>${esc(x.en)}<em lang="el">${esc(x.el)}</em></span></div>`).join('')+'</div>' : '';
+  const rows = l=> l.length ? '<div class="lst">'+l.map(x=>`<div><i>${ICON[x.r]}</i><span data-notr>${esc(x.en)}<em lang="el">${esc(x.el)}</em></span></div>`).join('')+'</div>' : '';
   const T = SG.kit({
     R, title:'Movie <span>Charades</span>', icon:'🎬', rooms:'charadeRooms', people:true, ownClock:true, defaultCount:4, tagline:'Act out the movie without a sound. Every title in English and Greek.', together:'Lights, camera…',
     colors:['#F0614F','#4C9BF5','#F58A42','#46D2F0','#E077B0','#7B86FF'],
@@ -68,7 +68,7 @@
       const key = (c.room.gamesPlayed||0)+':'+v.turnNo+':'+v.i, hid = covered===key, skips = R.FREE-v.list.filter(x=>x.r==='skip').length;
       const n = (t, one, many)=>{ const k = words(t); return k+' '+(k===1?one:many); };
       const ticket = !v.card ? `<div class="kit-idle"><i>🍿</i><p>${me<0?'Watching the show.':'Guess the movie '+nm+' is acting! English or Greek, both count.'}</p></div>`
-        : `<button class="tkt" data-ui="cover" data-k="${key}"><span class="stripe"></span>${hid?'<span class="t"><strong>🙈 Hidden</strong></span>':`<span class="t"><strong>${esc(v.card.en)}</strong><small>${n(v.card.en,'word','words')}</small></span><span class="t el" lang="el"><strong>${esc(v.card.el)}</strong><small>${n(v.card.el,'λέξη','λέξεις')}</small></span>`}<span class="hint">${hid?'Tap to show the title':'Tap to hide the title'}</span></button>`;
+        : `<button class="tkt" data-ui="cover" data-k="${key}"><span class="stripe"></span>${hid?'<span class="t"><strong>🙈 Hidden</strong></span>':`<span class="t"><strong data-notr>${esc(v.card.en)}</strong><small>${n(v.card.en,'word','words')}</small></span><span class="t el" lang="el"><strong data-notr>${esc(v.card.el)}</strong><small>${n(v.card.el,'λέξη','λέξεις')}</small></span>`}<span class="hint">${hid?'Tap to show the title':'Tap to hide the title'}</span></button>`;
       const buzz = {t:'buzz',p:me,i:v.i}, skip = `<button class="secondary" ${mv({t:'skip',p:me})}>Skip (${skips>0?skips+' free':'−1'})</button>`, loud = `<button class="r" ${mv(buzz)}>🚨 Made a sound</button>`;
       const btns = acting ? (c.n===3
           ? `<div class="acts three">${SGLogic.range(3).filter(i=>i!==me).map(i=>`<button class="g" ${mv({t:'ok',p:me,by:i})}>✓ ${esc(c.names[i])} got it</button>`).join('')}${loud}${skip}</div>`

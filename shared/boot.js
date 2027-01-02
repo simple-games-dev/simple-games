@@ -7,6 +7,13 @@
   var base = me.src.replace(/boot\.js(\?.*)?$/, '');
   var libs = (me.getAttribute('data-libs') || 'firebase').split(',').map(function(s){ return s.trim(); });
   function w(url){ document.write('<script src="' + url + '"><\/script>'); }
+  w(base + 'sg-i18n.js');    // English / Greek switch; the Greek tables are only loaded for visitors who picked Greek
+  var greek = false; try{ greek = localStorage.getItem('sg_lang')==='el'; }catch(e){}
+  if(greek){
+    w(base + 'el/common.js');
+    var id = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
+    w(base + 'el/' + (id || 'home') + '.js');
+  }
   w(base + 'firebase-config.js');
   if(libs.indexOf('firebase') !== -1){
     w('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');

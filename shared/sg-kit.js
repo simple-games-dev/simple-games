@@ -19,6 +19,8 @@
        people:true                // no computer players (drawing and talking games)
        ownClock:true              // the game has its own clock: don't offer the turn timer
        open:true                  // nothing is secret: no pass-the-device screen
+       shared(g) -> bool          // optional: on one device everybody looks at the screen together in this part (c.table is true)
+       defaultBot:null            // optional: empty seats are for people unless the computer is asked for
        race:true                  // same-device play is one person against computers
      })
    Elements with data-mv='{"t":"…"}' send that move when tapped. */
@@ -35,6 +37,7 @@
   .kit-p .av{width:26px; height:26px; flex:none; border-radius:50%; display:grid; place-items:center; font:700 13px 'Space Grotesk',sans-serif; color:#0b0e1a; background:var(--c);}
   .kit-p .tx{min-width:0;} .kit-p b{display:block; font:600 12.5px 'Space Grotesk',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} .kit-p small{display:block; font-size:11.5px; color:#C3CAE0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .kit-p.on{border-color:var(--c); box-shadow:0 0 16px -4px var(--c); background:rgba(255,255,255,.07);} .kit-p.off{opacity:.45;}
+  .kit-pl.many{gap:5px;} .kit-pl.many .kit-p{padding:5px 6px; gap:5px;} .kit-pl.many .av{width:20px; height:20px; font-size:11px;} .kit-pl.many b{font-size:11.5px;}
   .kit-idle{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:200px; text-align:center;}
   .kit-idle i{font-style:normal; font-size:64px; line-height:1.1;} .kit-idle p{margin:0; color:#C3CAE0; font-size:14px; max-width:340px; line-height:1.5;}
   .kit-msg{text-align:center; font:600 15px/1.4 'Space Grotesk',sans-serif; margin:8px 0; min-height:21px;} .kit-dim{color:#B4BCD6; font-size:12.5px; font-weight:500;}
@@ -45,7 +48,7 @@
   .kit [data-mv],.kit [data-ui]{cursor:pointer;}
   .kit button.bare{background:none; box-shadow:none; border:0; padding:0; color:inherit; letter-spacing:0;} .kit button.bare:hover:not(:disabled){box-shadow:none;} .kit button.bare:disabled{opacity:1; cursor:default;}
   @keyframes kit-in{from{opacity:0; transform:translateY(10px) scale(.92);} to{opacity:1; transform:none;}} .kit-in{animation:kit-in .35s var(--ease) both;}
-  @media (max-width:640px){.kit-stage{padding:10px;} .kit main{gap:16px;} .kit .board-col{flex:none; max-width:none;} .kit.playing header{margin-bottom:12px; padding-bottom:10px; flex-wrap:nowrap; align-items:flex-end;} .kit.playing .tagline{display:none;} .kit.playing header button{padding:8px 12px; font-size:12.5px; white-space:nowrap;} .kit.playing .sg-hub{margin-bottom:6px;} .kit .panel-col{max-width:none; flex-basis:100%;}}
+  @media (max-width:640px){.kit-stage{padding:10px;} .kit main{gap:16px;} .kit .board-col{flex:none; max-width:none;} .kit.playing header{margin-bottom:12px; padding-bottom:10px; flex-wrap:nowrap; align-items:flex-end;} .kit.playing .tagline{display:none;} .kit.playing header button{padding:8px 12px; font-size:12.5px; white-space:nowrap;} .kit.playing .sg-hubs{margin-bottom:6px;} .kit .panel-col{max-width:none; flex-basis:100%;}}
   `;
   document.head.appendChild(css);
 
@@ -62,8 +65,8 @@
     var ctx = null, lastEv = null, waitKey = null, waitUntil = 0, woke = true, autoKey = null, autoAt = 0;
 
     function people(c){
-      return '<div class="kit-pl">'+c.names.slice(0, c.n).map(function(nm, i){
-        var on = !c.over && c.pending.indexOf(i)!==-1, ini = (nm.replace(/[^\p{L}\p{N}]/gu,'').charAt(0) || '?').toUpperCase();
+      return '<div class="kit-pl'+(c.n>6 ? ' many' : '')+'">'+c.names.slice(0, c.n).map(function(nm, i){
+        var on = !c.over && c.pending.indexOf(i)!==-1, num = /^Player (\d+)$/.exec(nm), ini = num ? num[1] : (nm.replace(/[^\p{L}\p{N}]/gu,'').charAt(0) || '?').toUpperCase();   // "Player 3" shows a 3
         return '<div class="kit-p '+(on?'on':'')+(o.isOut && o.isOut(c, i) ? ' off':'')+'" data-seat="'+i+'" style="--c:'+c.colors[i]+'"><span class="av">'+esc(ini)+'</span><span class="tx"><b>'+(i===c.viewer && (c.mode==='online' || c.humans.length===1) ? 'You' : esc(nm))+'</b><small>'+(o.status ? o.status(c, i) : '')+'</small></span></div>';
       }).join('')+'</div>';
     }
@@ -88,12 +91,12 @@
       if(!ctx) return;
       var el = e.target.closest('[data-mv],[data-ui]'); if(!el || el.disabled || !stage.contains(el)) return;
       if(el.dataset.mv){ if(ctx.act<0){ if(!ctx.over) ctx.flash('Not your turn yet.'); return; } SG.sfx && SG.sfx.tick(); ctx.send(JSON.parse(el.dataset.mv)); return; }
-      var f = o.ui && o.ui[el.dataset.ui]; if(f && f(el, ctx, e)) table.render();
+      var f = o.ui && o.ui[el.dataset.ui]; if(f && f.call(o.ui, el, ctx, e)) table.render();
     });
     var table = SG.table({
-      R:o.R, collection:o.rooms, countWord:o.countWord, defaultCount:o.defaultCount, options:o.options, people:o.people, race:o.race, open:o.open, ownClock:o.ownClock,
+      R:o.R, collection:o.rooms, countWord:o.countWord, defaultCount:o.defaultCount, options:o.options, people:o.people, race:o.race, open:o.open, shared:o.shared, defaultBot:o.defaultBot, ownClock:o.ownClock,
       colors:o.colors || ['#F0614F','#3FD9A0','#F5B342','#7B86FF','#E077B0','#46D2F0'],
-      botNames:o.botNames || ['Ada 🤖','Turing 🤖','Hopper 🤖','Nova 🤖','Pixel 🤖','Gizmo 🤖'],
+      botNames:o.botNames || ['Ada 🤖','Turing 🤖','Hopper 🤖','Nova 🤖','Pixel 🤖','Gizmo 🤖','Echo 🤖','Vega 🤖','Orbit 🤖','Cosmo 🤖','Comet 🤖','Bolt 🤖'],
       botDelay:o.botWait ? 60 : o.botDelay, botSpread:o.botWait ? 200 : undefined,
       botSeat:o.botSeat ? function(seats){ return o.botSeat(seats, ctx); } : null,
       paused:function(){ return Date.now()<waitUntil || !!(o.paused && o.paused()); },
@@ -112,7 +115,7 @@
         if(Date.now()>=autoAt){ autoAt = Date.now()+4000; var s = ctx.act>=0 ? ctx.act : ctx.mySeat>=0 ? ctx.mySeat : ctx.pending[0]; if(s!==undefined) table.debug.send(a.move, s); }
       }
     });
-    table.stage = stage;
+    table.stage = stage; table.ctx = function(){ return ctx; };
     return table;
   };
   function L(n){ return window.SGLogic.range(n); }

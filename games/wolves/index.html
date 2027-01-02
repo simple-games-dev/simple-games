@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wolf Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="../../shared/sg-night.js"></script>
+<script src="logic.js"></script>
+<script src="../../shared/sg-night-page.js"></script>
+</head>
+<body>
+<script>
+window.T = SGNight.page({
+  R:Wolves, title:'Wolf <span>Night</span>', icon:'🐺', rooms:'wolfRooms', tagline:'A small village, a full moon, and wolves who look just like you.', n1:'#12332f', n2:'#081514',
+  extraLabels:['Witch, hunter and fool', 'Only wolves and seer'],
+  say:{pals:'The other wolves:', boss:'You work for:', kill:'Whom do the wolves eat tonight?'},
+  roles:{
+    killer:{i:'🐺', tx:'Every night you and the other wolves pick a victim. By day you are a friendly neighbour.'},
+    seer:{i:'🔮', tx:'Every night you see the true role of one person.'},
+    witch:{i:'🧙', tx:'You have two bottles for the whole game: one saves somebody for a night, one kills.'},
+    hunter:{i:'🏹', tx:'When you have to go, you take somebody with you.'},
+    fool:{i:'🤡', tx:'You win alone if the village votes you out. So look guilty, but not too guilty.'},
+    cit:{i:'🧑‍🌾', tx:'Find the wolves. At night, name the person you suspect.'}},
+  how:'<p><b>5 to 12 players.</b> Everybody gets a secret role. The wolves want the village for themselves, the villagers want the wolves gone. Nobody has to be the narrator: the phone tells the story.</p>'+
+    '<p><b>Night:</b> everybody looks at their own role and taps something, so nobody can tell who is who. The wolves pick a victim, the seer sees a role, the witch may open a bottle. Villagers name the person they suspect. If one name comes up most, the whole village hears about it.</p>'+
+    '<p><b>Day:</b> see who is gone, then talk. When you are done, vote. The most votes have to go, a tie sends nobody away.</p>'+
+    '<p><b>The hunter</b> takes somebody along when they go. <b>The fool</b> wins alone when voted out.</p>'+
+    '<p><b>The village wins</b> when every wolf is gone. <b>The wolves win</b> when they are as many as all the others.</p>'+
+    '<p><b>Wolves:</b> 1 with 5 or 6 players, 2 from 7, 3 from 11.</p>'+
+    '<p><b>One phone:</b> pass it around at night. By day, put it in the middle. “Show of hands” is faster than secret votes. Online, play on a call. Computers can fill empty seats, but they only vote, they don’t talk.</p>'
+});
+</script>
+</body>
+</html>

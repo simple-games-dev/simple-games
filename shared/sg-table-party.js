@@ -1,4 +1,4 @@
-/* sg-table-party.js — a whole "table" (2–6 players, hidden info, simultaneous moves; used by Liar's Cove and Honor Among Thieves) for any game written in the standard game shape (README.md):
+/* sg-table-party.js — a whole "table" (2–12 players, hidden info, simultaneous moves; used by Liar's Cove and Honor Among Thieves) for any game written in the standard game shape (README.md):
    home screen, same-device play (with a pass-the-device curtain for hidden information), online rooms,
    lobby with seats / names / colours / options / turn timer / computer players, moves sent through
    SG.rules.play inside a transaction (so simultaneous moves like secret votes are safe), computer
@@ -20,6 +20,8 @@
        people, race            // optional: no computer players / same-device play is one person against computers
        ownClock                // optional: the game has its own clock, so the turn timer isn't offered
        open                    // optional: nothing is secret, so no pass-the-device screen between turns
+         shared(g) -> bool       // optional: on one device, this part of the game is played by everybody together around it (no viewer, no curtain)
+       defaultBot              // optional: null = empty seats stay for people unless the computer is asked for
        botSeat(seats), botSpread // optional: which computer acts when several may, and how much its pause varies
      });
    ctx = {mode, room, g (full state), view (what the viewer may see), viewer, mySeat, n, names, colors,
@@ -104,8 +106,9 @@
 
   SG.table = function(cfg){
     var R = SG.rules.check(cfg.R);
-    var MAXS = 6;
+    var MAXS = Math.max(6, R.maxPlayers);      // seats in a room (the lists are always this long)
     var COLORS = cfg.colors.slice();
+    SG.PALETTE.forEach(function(c){ if(COLORS.length<MAXS && COLORS.indexOf(c)===-1) COLORS.push(c); });
     var BOTN = cfg.botNames || SG.bots.names;
     var side = document.getElementById('tblSide'), stage = document.getElementById('tblStage');
     var fbDb = SG.initFirestore();
@@ -182,12 +185,15 @@
       return out;
     }
     function humans(){ var out = []; if(room) for(var i=0;i<(room.numPlayers||0);i++) if(!isBot(i)) out.push(i); return out; }
+    // one device lying on the table: everybody looks at it together and anyone may tap
+    function onTable(){ return mode==='local' && !!cfg.shared && humans().length>1 && inGame() && !gameOver() && !!cfg.shared(room.g); }
     // whose eyes are on the screen
     function viewerSeat(){
       if(!inGame()) return -1;
       if(mode==='online') return mySeat();
       var hs = humans();
       if(hs.length===1) return hs[0];
+      if(onTable()) return -1;
       var p = pending().filter(function(i){ return !isBot(i); });
       return p.length ? p[0] : -1;
     }
@@ -199,18 +205,18 @@
     }
 
     // ---------- writes ----------
+    function clockOf(g){ return R.clock ? R.clock(g) : R.turn(g); }   // the clock starts again when this changes
     function setDeadline(s, prevTurn){
       var secs = s.turnTimerSeconds||0;
       if(!secs || !s.g || R.winner(s.g)){ s.deadline = null; return; }
-      var t = R.turn(s.g);
-      if(t===-1 && prevTurn===-1 && s.deadline) return;     // simultaneous phase: one clock for everybody
-      s.deadline = Date.now() + secs*1000;
+      if(clockOf(s.g)===prevTurn && R.turn(s.g)===-1 && s.deadline) return;     // simultaneous phase: one clock for everybody
+      s.deadline = Date.now() + secs*1000*(R.slow ? R.slow(s.g) : 1);
     }
     async function send(move, seat){
       if(seat===undefined) seat = actSeat();
       if(seat<0) return 'Not your turn.';
       if(mode==='local'){
-        var prev = R.turn(room.g);
+        var prev = clockOf(room.g);
         var err = SG.rules.play(R, room.g, move, seat);
         if(err){ flash(err); return err; }
         room.moves = (room.moves||0) + 1;
@@ -222,7 +228,7 @@
       var res = await SG.mutateRoom(roomRef, ['g','deadline','moves'], function(s){
         if(s.phase!=='game' || !s.g) return 'The game is not running.';
         if(s.seats[seat]!==deviceId && !(isBotId(s.seats[seat]) && iAmHostIn(s)) && !hostCovers(s, seat)) return 'That seat is not yours.';
-        var prev = R.turn(s.g);
+        var prev = clockOf(s.g);
         var e = SG.rules.play(R, s.g, move, seat);
         if(e) return e;
         s.moves = (s.moves||0) + 1;
@@ -233,7 +239,7 @@
     function iAmHostIn(s){ for(var i=0;i<(s.numPlayers||0);i++){ var id = s.seats[i]; if(id && !isBotId(id)) return id===deviceId; } return false; }
     var covering = {};   // seats the host may move for after they time out (players who left)
     function hostCovers(s, seat){ return iAmHostIn(s) && covering[seat]; }
-    function actSeat(){ var v = viewerSeat(); if(v<0 || needCurtain()) return -1; return pending().indexOf(v)!==-1 ? v : -1; }
+    function actSeat(){ if(onTable()){ var ps = pending().filter(function(i){ return !isBot(i); }); return ps.length ? ps[0] : -1; } var v = viewerSeat(); if(v<0 || needCurtain()) return -1; return pending().indexOf(v)!==-1 ? v : -1; }
     function flash(m){ if(mode==='online') chat.flash(m); else { var el = $('tbFlash'); if(!el){ el = document.createElement('div'); el.id = 'tbFlash'; el.className = 'chat-toast'; document.body.appendChild(el); } el.textContent = m; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.add('hidden'); }, 2400); } if(SG.sfx) SG.sfx.error(); }
 
     function newGame(s){
@@ -278,7 +284,7 @@
       });
       var counts = []; for(var n=R.minPlayers;n<=R.maxPlayers;n++) counts.push(n);
       SG.localSetup({key: R.id, el: $('tbLocalCard'), counts: counts, defaultCount: clampN(cfg.defaultCount || 4), colors: COLORS,
-        bots: !cfg.people, defaultBot: 'normal', botNames: BOTN, options: opts, timer: !cfg.ownClock,
+        bots: !cfg.people, defaultBot: cfg.defaultBot===undefined ? 'normal' : cfg.defaultBot, botNames: BOTN, options: opts, timer: !cfg.ownClock,
         onBack: function(){ mode = null; render(); }, onStart: function(c){ if(cfg.race && !c.bot){ flash('This game is a race. On one device you play against the computer: pick Easy, Normal or Hard, or play online with friends.'); renderLocalSetup(); return; } startLocal(c); }});
     }
     function optsHtml(o, pre, n){
@@ -296,7 +302,7 @@
     }
     // ---------- online ----------
     function freshRoom(){
-      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:cfg.people ? null : 'normal',
+      var r = {phase:'lobby', owner:deviceId, numPlayers:clampN(cfg.defaultCount||4), seats:[], seatNames:[], seatColors:[], botLevel:cfg.people || cfg.defaultBot===null ? null : 'normal',
                turnTimerSeconds:0, opts:defaultOpts(), g:null, moves:0, deadline:null, chat:[], log:[], gamesPlayed:0, rematchVotes:{}, expireAt:SG.expireTs()};
       for(var i=0;i<MAXS;i++){ r.seats.push(null); r.seatNames.push(''); r.seatColors.push(null); }
       return r;
@@ -462,7 +468,7 @@
         mode: mode, room: room, g: g, view: R.view ? R.view(g, vs) : g, viewer: vs, mySeat: mySeat(), n: g.n || room.numPlayers,
         names: names(), colors: colors(), isBot: isBot, act: actSeat(), host: isHost(), moves: room.moves||0, deadline: room.deadline,
         over: R.winner(g), pending: pending(), humans: humans(),
-        canAct: function(seat){ return actSeat()===seat && seat>=0; },
+        table: onTable(), canAct: function(seat){ return actSeat()===seat && seat>=0; },
         send: function(m){ return send(m); }, flash: flash, sound: play
       };
     }

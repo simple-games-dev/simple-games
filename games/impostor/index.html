@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Impostor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/sg.css">
+<script src="../../shared/boot.js"></script>
+<script src="../../shared/sg-table-party.js"></script>
+<script src="../../shared/sg-logic.js"></script>
+<script src="../../shared/sg-kit.js"></script>
+<script src="words.js"></script>
+<script src="logic.js"></script>
+<style>
+  .kit-stage{--st1:#4a1f3d; --st2:#12080f;}
+  .sec,.kit button.sec{display:block; width:100%; max-width:380px; margin:10px auto; padding:18px 14px; border:0; border-radius:18px; text-align:center; color:#10131f; background:linear-gradient(160deg,#FFF3D6,#FFD78A); box-shadow:0 14px 30px rgba(0,0,0,.45); letter-spacing:0; white-space:normal; animation:kit-in .35s var(--ease) both;}
+  .sec.imp,.kit button.sec.imp{background:linear-gradient(160deg,#ff7b6b,#a3182b); color:#fff;}
+  .sec small{display:block; font:600 12.5px 'Space Grotesk',sans-serif; opacity:.75;} .sec b{display:block; margin:4px 0; font:700 30px/1.2 'Space Grotesk',sans-serif; overflow-wrap:anywhere;} .sec span{display:block; font:500 13.5px Inter,sans-serif; opacity:.85;}
+  .vt{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-top:10px;} .kit .vt button{background:var(--c); color:#10131f; font-size:16px; box-shadow:none; min-height:50px; overflow:hidden; text-overflow:ellipsis;}
+  .clue{display:flex; gap:8px; max-width:420px; margin:0 auto;} .clue input{flex:1; min-width:0; font-size:16px;}
+  .cl{display:grid; gap:6px; margin:14px auto 0; max-width:460px;} .cl div{display:flex; gap:10px; align-items:center; padding:7px 12px; border-radius:11px; background:rgba(0,0,0,.35); border-left:5px solid var(--c); font:600 14px 'Space Grotesk',sans-serif;} .cl span{margin-left:auto; text-align:right; font-weight:500;} .cl q{quotes:none; display:inline-block; margin-left:5px; padding:2px 9px; border-radius:99px; background:rgba(255,255,255,.12);}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  const R = Impostor, K = SGLogic, esc = SG.escapeHtml, mv = SG.kit.mv; let draft = '', hid = '';
+  const nm = (c, p)=> esc(c.names[p]), key = c=> (c.room.gamesPlayed||0)+':'+c.g.round;
+  const pick = (c, list, f, none)=> '<div class="vt">'+list.map(q=>`<button style="--c:${c.colors[q]}" ${mv(f(q))}>${nm(c, q)}</button>`).join('')+(none?`<button style="--c:#C6CBE0" ${mv(f(-1))}>A tie</button>`:'')+'</div>';
+  // the secret card: a tap hides it, so a phone on the table gives nothing away
+  const card = (c, v)=>{ const me = c.viewer; if(me<0) return ''; const imp = v.imp[me];
+    if(hid===key(c)) return '<button class="sec bare2" data-ui="hide"><small>Your secret word</small><b>🙈</b><span>Tap to show it</span></button>';
+    return `<button class="sec bare2 ${imp?'imp':''}" data-ui="hide"><small>${imp?'You are the':'The secret word is'}</small><b>${imp?'🕶️ Impostor':esc(v.card)}</b><span>${imp?(v.cat?'The word is about: '+esc(v.cat):'You don’t even get a hint. Listen well!'):v.cat?esc(v.cat):'Tap to hide it'}</span></button>`; };
+  const clues = (c, v)=> v.clues.length ? '<div class="cl">'+K.range(c.n).map(p=>{ const l = v.clues.filter(x=> x.p===p); return l.length?`<div style="--c:${c.colors[p]}"><b>${nm(c, p)}</b><span>${l.map(x=> x.w?'<q data-notr>'+esc(x.w)+'</q>':'🗣️').join(' ')}</span></div>`:''; }).join('')+'</div>' : '';
+  const T = SG.kit({
+    R, title:'Impo<span>stor</span>', icon:'🕶️', rooms:'impostorRooms', people:true, defaultCount:5, tagline:'Everybody knows the secret word. Except one of you.', together:'Everyone at once',
+    options:[{key:'rounds', label:'Rounds', values:[1,3,5], def:3},{key:'imps', label:'Impostors', values:[1,2], labels:['1','2 (from 6 players)'], def:1},{key:'mode', label:'What the impostor gets', values:['classic','similar'], labels:['No word','A similar word'], def:'classic'},
+      {key:'hint', label:'Category', values:['yes','no'], labels:['Everybody sees it','Hidden from the impostor'], def:'yes'},{key:'laps', label:'Clues each', values:[1,2,3], def:2},{key:'vote', label:'Voting', values:['secret','open'], labels:['Secret','Show of hands'], def:'secret'}],
+    how:'<p><b>3 to 12 players.</b> Everybody gets the same secret word, except the <b>impostor</b>.</p><p>One after the other, say <b>one word</b> that has to do with the secret word. Show that you know it, but don’t give it away: the impostor is listening and has to bluff.</p><p>Then vote. If the impostor gets the most votes, they are caught, but may still pick the word out of six.</p><p>Caught and wrong: everybody else gets 1 point. Not caught, or a right guess: the impostor gets 2.</p>'+
+      '<p><b>A similar word:</b> the impostor gets a word that is close, like tea instead of coffee, and nobody tells them. So it could be you! When they are caught there is no guess.</p><p><b>One phone:</b> pass it around so that everybody sees their card, then talk. Online, play on a call or type your clues.</p>',
+    status:(c,i)=> c.g.pts[i]+' point'+(c.g.pts[i]===1?'':'s')+(c.over?'':c.g.ph==='card'&&c.g.seen[i]?' · ready':c.g.ph==='vote'&&c.g.votes[i]!==-2?' · voted':''), score:(c,i)=> c.g.pts[i],
+    shared:g=> g.ph==='talk' || g.ph==='score' || (g.ph==='vote' && g.open),
+    draw(c){
+      const v = c.view, me = c.viewer, top = `<div class="kit-msg kit-dim">Round ${v.round} of ${v.rounds}</div>`, go = c.act>=0;
+      if(v.ph==='card') return top+(me<0 ? '<div class="kit-idle"><i>🕶️</i><p>Everybody looks at their card.</p></div>' : card(c, v)+(v.seen[me] ? '<div class="kit-msg kit-dim">Waiting for the others…</div>' : `<div class="btns"><button ${mv({t:'seen',p:me})}>I know my card</button></div>`));
+      if(v.ph==='talk'){
+        if(c.table) return top+`<div class="kit-idle"><i>🗣️</i><p><b>${nm(c, v.start)}</b> starts. Go around the table: everybody says one word.</p><p>${v.laps===1?'Once around.':v.laps===2?'Twice around.':'Three times around.'}</p></div><div class="btns"><button ${mv({t:'talked',p:c.act})}>Everybody has spoken</button></div>`;
+        const t = R.turn(v);
+        return top+card(c, v)+(go ? `<div class="kit-msg">Your clue: one word</div><div class="clue"><input id="clue" maxlength="30" placeholder="Type it here…" aria-label="Your clue" autocomplete="off" value="${esc(draft)}"><button data-ui="send">Send</button></div><div class="btns"><button class="secondary" ${mv({t:'clue',p:me,w:''})}>🗣️ I said it out loud</button></div>` : `<div class="kit-msg">${nm(c, t)} gives a clue…</div>`)+clues(c, v);
+      }
+      if(v.ph==='vote'){
+        const h = top+'<div class="kit-msg">Who is the impostor?</div>';
+        if(c.table) return h+'<div class="kit-msg kit-dim">Count to three and point at somebody. Then tap whoever got the most.</div>'+pick(c, K.range(c.n), q=>({t:'hands',p:c.act,q}), true);
+        return h+(me>=0 && v.votes[me]===-2 ? pick(c, K.range(c.n).filter(i=> i!==me), q=>({t:'vote',p:me,q})) : '<div class="kit-msg kit-dim">Waiting for the other votes…</div>')+clues(c, v);
+      }
+      if(v.ph==='guess') return top+(go ? '<div class="kit-msg">They caught you! What is the word?</div><div class="vt" style="--c:#FFD25E">'+v.opts.map(w=>`<button ${mv({t:'guess',p:me,w})}>${esc(w)}</button>`).join('')+'</div>' : `<div class="kit-idle"><i>🫵</i><p>${nm(c, v.out)} is the impostor, and is guessing the word…</p></div>`)+clues(c, v);
+      const imps = K.range(c.n).filter(i=> v.imp[i]), crew = v.win==='crew', vs = K.range(c.n).filter(i=> v.votes[i]>=0);
+      return top+`<div class="sec ${crew?'':'imp'}"><small>The secret word was</small><b>${esc(v.word)}</b><span>${v.mode==='similar'?'The impostor had: '+esc(v.other):esc(v.cat)}</span></div><div class="kit-msg">🕶️ ${imps.map(i=> nm(c, i)).join(' & ')}</div><div class="kit-msg">${crew?'The impostor is caught!':v.caught?'Caught, but the guess was right!':'The impostor fooled you!'}</div>`+(v.guess&&crew?`<div class="kit-msg kit-dim">The guess was “${esc(v.guess)}”</div>`:'')+
+        (vs.length?'<div class="cl">'+vs.map(i=>`<div style="--c:${c.colors[i]}"><b>${nm(c, i)}</b><span>👉 ${nm(c, v.votes[i])}</span></div>`).join('')+'</div>':'')+
+        (c.over?'':c.table?`<div class="btns"><button ${mv({t:'next',p:c.act,all:1})}>${v.round>=v.rounds?'Final result':'Next round'}</button></div>`:me>=0&&!v.ok[me]?`<div class="btns"><button ${mv({t:'next',p:me})}>${v.round>=v.rounds?'Final result':'Next round'}</button></div>`:'<div class="kit-msg kit-dim">Waiting for the others…</div>');
+    },
+    after(c, st){ const i = st.querySelector('#clue'); if(i && !i.dataset.on){ i.dataset.on = 1; i.addEventListener('input', ()=>{ draft = i.value; }); i.addEventListener('keydown', e=>{ if(e.key==='Enter') send(c); }); } },
+    instr:c=> ({card:'Look at your card in secret.', talk:'One word each. Not too easy, not too strange.', vote:'Vote.', guess:'One last chance for the impostor.', score:'Look at the votes.'})[c.view.ph],
+    ui:{ hide(el, c){ hid = hid===key(c) ? '' : key(c); return true; }, send(el, c){ send(c); } },
+    event(ev){ if(ev.t==='deal'){ hid = ''; draft = ''; } T.sound(ev.t==='caught'?'gasp':ev.t==='score'?(ev.w?'bad':'good'):ev.t==='vote'?'drum':'flip'); }
+  });
+  function send(){ const w = draft.trim(), c = T.ctx(); if(!w || !c || c.act<0) return; draft = ''; const i = document.getElementById('clue'); if(i) i.value = ''; c.send({t:'clue', p:c.act, w}); }
+  window.T = T;
+})();
+</script>
+</body>
+</html>

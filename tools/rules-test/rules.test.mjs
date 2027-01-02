@@ -56,6 +56,26 @@ test('expired room under the same code can be replaced', async () => {
   await assertSucceeds(setDoc(doc(db('alice'), 'hedgeRooms/ABCDE'), room()));
 });
 
+// ---------- rooms for up to 12 (Impostor, Palermo, Wolf Night) ----------
+test('a 12-seat room works like a small one, and nobody can hide somebody else in a late seat', async () => {
+  const twelve = (over = {}) => { const s = Array(12).fill(null); s[0] = 'alice'; Object.entries(over).forEach(([i, v]) => { s[i] = v; }); return s; };
+  for (const c of ['impostorRooms', 'palermoRooms', 'wolfRooms']) await assertSucceeds(setDoc(doc(db('alice'), c + '/NEW'), room({ seats: twelve({ 11: 'bot11' }) })));
+  await assertFails(setDoc(doc(db('alice'), 'palermoRooms/BAD1'), room({ seats: twelve({ 11: 'bob' }) })));
+  await assertFails(setDoc(doc(db('alice'), 'palermoRooms/BAD2'), room({ seats: twelve({ 11: 'bot12' }) })));
+  await assertFails(setDoc(doc(db('alice'), 'palermoRooms/BAD3'), room({ seats: [...twelve(), null] })));
+  await seed('palermoRooms/R', room({ seats: twelve({ 10: 'carol' }) }));
+  await assertFails(updateDoc(doc(db('bob'), 'palermoRooms/R'), { seats: twelve({ 10: 'bob' }), expireAt: soon() }));
+  await assertFails(updateDoc(doc(db('bob'), 'palermoRooms/R'), { seats: twelve({ 9: 'bob' }), expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'palermoRooms/R'), { seats: twelve({ 10: 'carol', 11: 'bob' }), expireAt: soon() }));
+  // the longest checks: the last free seat of a full table, a spectator's reaction, and an old room under the same code
+  const full = Array.from({ length: 12 }, (_, i) => (i === 11 ? null : i ? 'p' + i : 'alice'));
+  await seed('palermoRooms/F', room({ seats: full }));
+  await assertSucceeds(updateDoc(doc(db('watcher'), 'palermoRooms/F'), { reaction: { by: 'watcher', e: '👏' }, expireAt: soon() }));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'palermoRooms/F'), { seats: [...full.slice(0, 11), 'bob'], seatNames: [], seatColors: [], expireAt: soon() }));
+  await seed('palermoRooms/OLD', room({ owner: 'old', seats: full, expireAt: past() }));
+  await assertSucceeds(setDoc(doc(db('alice'), 'palermoRooms/OLD'), room({ seats: twelve() })));
+});
+
 // ---------- joining ----------
 test('stranger can take one empty seat for themselves', async () => {
   await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));

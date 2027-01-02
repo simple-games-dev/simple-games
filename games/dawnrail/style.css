@@ -54,3 +54,4 @@
 @media (prefers-reduced-motion:reduce){.dr .foe-art,.dr .whl,.dr .tw{animation:none !important;}}
 .dr .solo .kit-pl{display:none;}
 @media (max-width:640px){.dr .carc{min-height:158px;} .dr .kit-msg{margin:3px 0; font-size:14px;} .dr .line{margin:6px 2px;}}
+html[lang="el"] .dr .cd.pin::before{content:"μένει";}

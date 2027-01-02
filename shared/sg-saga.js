@@ -26,8 +26,9 @@
 
   S.story = function(o){
     if(document.querySelector('.sg-story')) return;
+    if(window.SGi18n && SGi18n.lang!=='en') o = Object.assign({}, o, {scenes:o.scenes.map(function(s){ return Object.assign({}, s, {text:SGi18n.t(s.text)}, s.by ? {by:SGi18n.t(s.by)} : {}); })});   // it is typed letter by letter, so the whole text is translated first
     var el = document.createElement('div'), prev = document.activeElement; el.className = 'sg-story'; el.tabIndex = 0; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Story');
-    el.innerHTML = '<canvas></canvas><div class="cap" aria-live="polite"></div><div class="dots">Tap to continue</div><button type="button">Skip</button>'; document.body.appendChild(el);
+    el.innerHTML = '<canvas></canvas><div class="cap" aria-live="polite" data-notr></div><div class="dots">Tap to continue</div><button type="button">Skip</button>'; document.body.appendChild(el);
     var cv = el.querySelector('canvas'), cx = cv.getContext('2d'), cap = el.querySelector('.cap'), i = -1, at = 0, t0 = performance.now(), raf = 0, ended = false, shown = 0, last = 0;
     function next(){ i++; if(i>=o.scenes.length) return end(); at = performance.now(); shown = reduce ? 1e9 : 0; paintCap(); if(o.onScene) o.onScene(o.scenes[i], i); }
     function paintCap(){ var s = o.scenes[i], n = Math.min(s.text.length, shown), E = SG.escapeHtml; cap.innerHTML = (s.by ? '<span class="by">'+E(s.by)+'</span>' : '')+E(s.text.slice(0, n))+'<i>'+E(s.text.slice(n))+'</i>'; }
