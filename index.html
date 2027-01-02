@@ -96,6 +96,10 @@
   .perks span{display:inline-flex; align-items:center; gap:8px;}
   .perks span::before{content:""; width:16px; height:16px; border-radius:50%; background:rgba(63,217,160,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.4l2.3 2.3 4.7-4.9' fill='none' stroke='%233FD9A0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/cover;}
 
+  /* the owner's message (admin/) */
+  .note{margin:22px auto 0; max-width:720px; padding:13px 18px; border-radius:16px; text-align:center; font-size:15px; white-space:pre-line; overflow-wrap:anywhere;
+    background:rgba(245,179,66,.1); border:1px solid rgba(245,179,66,.4);} .note[hidden]{display:none;}
+
   /* floating pieces */
   .pieces{position:absolute; inset:0; pointer-events:none;}
   .pc{position:absolute; will-change:transform; transition:transform .25s linear; pointer-events:auto; cursor:pointer; z-index:3; -webkit-tap-highlight-color:transparent;}
@@ -320,6 +324,7 @@
 </nav>
 
 <div class="wrap">
+  <p class="note" id="note" data-notr role="status" hidden></p>
   <header class="hero">
     <div class="pieces">
       <!-- die -->
@@ -1010,14 +1015,26 @@
 
   /* filters */
   var chips = document.getElementById('chips'), cards = [].slice.call(document.querySelectorAll('.game')), count = document.getElementById('count');
-  count.textContent = cards.length + ' games';
+  var filter = 'all';
+  function paintCards(reveal){
+    var n = 0, off = (window.SGAuth && SGAuth.site && SGAuth.site.off) || [];     // games the owner switched off (admin/)
+    cards.forEach(function(c){
+      var show = (filter==='all' || c.dataset.t.split(' ').indexOf(filter)!==-1) && off.indexOf(c.getAttribute('href').split('/')[1])===-1;
+      c.classList.toggle('hide', !show); if(show){ n++; if(reveal) c.classList.add('in'); }
+    });
+    count.textContent = n + (n===1 ? ' game' : ' games');
+  }
+  paintCards();
   chips.addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
     [].forEach.call(chips.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
-    var f = b.dataset.f, n = 0;
-    cards.forEach(function(c){ var show = f==='all' || c.dataset.t.split(' ').indexOf(f)!==-1; c.classList.toggle('hide', !show); if(show){ n++; c.classList.add('in'); } });
-    count.textContent = n + (n===1 ? ' game' : ' games');
+    filter = b.dataset.f; paintCards(true);
   });
+
+  /* the owner's message, and games that go on or off while the menu is open */
+  var note = document.getElementById('note');
+  function paintSite(){ var s = SGAuth.site || {}; note.hidden = !(s.noteOn && s.note); note.textContent = s.note || ''; paintCards(); }
+  if(window.SGAuth){ SGAuth.onSite = paintSite; paintSite(); }
 
   /* scroll reveal */
   var rv = [].slice.call(document.querySelectorAll('.rv'));
@@ -1070,8 +1087,10 @@
 </script>
 <script>
 /* signed-in account + sign out (the sign-in gate itself lives in shared/sg-auth.js) */
-if(window.SGAuth) SGAuth.ready.then(function(u){
-  var el = document.getElementById('acct'); if(!u || !el) return;
+if(window.SGAuth && SGAuth.signOut) SGAuth.ready.then(function(u){
+  var el = document.getElementById('acct'), a = document.createElement('a');
+  if(!u || u.isAnonymous){ a.href = '#'; a.textContent = 'Sign in'; a.addEventListener('click', function(e){ e.preventDefault(); SGAuth.signIn(); }); el.appendChild(a); el.hidden = false; return; }
+  try{ if(localStorage.getItem('sg_admin')===u.uid){ a.href = 'admin/'; a.textContent = 'Admin page'; var sp = document.createElement('span'); sp.appendChild(a); el.parentNode.insertBefore(sp, el); } }catch(e){}
   el.textContent = 'Signed in as ' + u.email + ' \u00b7 ';
   var b = document.createElement('a'); b.href = '#'; b.textContent = 'Sign out';
   b.addEventListener('click', function(e){ e.preventDefault(); SGAuth.signOut(); });

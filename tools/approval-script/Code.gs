@@ -5,17 +5,20 @@
    - Every minute: looks for new applications to join (Firestore "applications" with
      notified == false), emails each one to YOU (the Google account that runs this
      script), and marks it as notified so it is only emailed once.
-   - Its web app page (only you can open it) lists applications with Approve / Reject
-     buttons. The email links straight to it.
+   - Makes you the owner on the website: setup() writes admins/<your email>, which opens
+     the admin page (admin/) for you. The email's button goes there, and that is where you
+     approve or reject.
 
    Why it is safe
    - The owner address is never in the website: mail goes to whoever runs this script.
-   - The web app is deployed "Execute as: Me" + "Who has access: Only myself", so Google
-     only opens it for your account; the script checks that again on every call.
-   - Approve / Reject are button presses on that page (not plain links), so a link
-     someone sends you can't approve anyone by itself.
+   - The admin page only works for a verified sign-in with that address (firestore.rules).
+   - Opening the link changes nothing by itself: you press a button on the page.
    - It talks to Firestore with your own Google credentials, so it does not need, and
      the website cannot use, any extra keys.
+
+   It used to have its own web page for approving. Google often refuses to open those on a
+   phone with several Google accounts ("unable to open the file at this time"), so that page
+   is gone. An old deployment or Page file in your script project can simply be deleted.
 
    Setup: see "Owner approval" in FIREBASE_SETUP.md.
    ========================================================================== */
@@ -23,16 +26,20 @@
 // The Firebase project id (Firebase console -> Project settings -> Project ID).
 const PROJECT_ID = 'ascent-game-92126';
 
+// The admin page of the website.
+const ADMIN_PAGE = 'https://simple-games-dev.github.io/simple-games/admin/';
+
 const FS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID + '/databases/(default)/documents';
 
 // ---------- run this once by hand (Run -> setup) ----------
 function setup() {
+  call_('patch', FS + '/admins/' + encodeURIComponent(owner_().toLowerCase()), { fields: { owner: { booleanValue: true } } });
   ScriptApp.getProjectTriggers()
     .filter(t => t.getHandlerFunction() === 'checkNewApplications')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('checkNewApplications').timeBased().everyMinutes(1).create();
   checkNewApplications();
-  Logger.log('Ready. New applications will be emailed to ' + owner_());
+  Logger.log('Ready. New applications will be emailed to ' + owner_() + ', and that account opens ' + ADMIN_PAGE);
 }
 
 // ---------- every minute ----------
@@ -51,7 +58,7 @@ function checkNewApplications() {
 }
 
 function sendEmail_(app) {
-  const url = pageUrl_() + '?email=' + encodeURIComponent(app.email);
+  const url = ADMIN_PAGE + '?email=' + encodeURIComponent(app.email);
   const who = app.name ? app.name + ' (' + app.email + ')' : app.email;
   const how = app.provider === 'google.com' ? 'Google' : 'email + password';
   MailApp.sendEmail({
@@ -64,48 +71,13 @@ function sendEmail_(app) {
       '<p><b>' + esc_(who) + '</b> asked to join Simple Games.</p>' +
       '<p style="color:#555">Signed in with ' + esc_(how) + (app.createdAt ? ' on ' + esc_(fmt_(app.createdAt)) : '') + '.</p>' +
       '<p><a href="' + esc_(url) + '" style="display:inline-block;background:#F5B342;color:#1A1206;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Approve or reject</a></p>' +
-      '<p style="color:#888;font-size:12px">The page opens only for your Google account. Nothing changes until you press a button there.</p>' +
+      '<p style="color:#888;font-size:12px">Sign in there with this email address. Nothing changes until you press a button there.</p>' +
       '</div>'
   });
 }
 
-// ---------- the owner-only page ----------
-function doGet(e) {
-  assertOwner_();
-  const t = HtmlService.createTemplateFromFile('Page');
-  t.focus = (e && e.parameter && e.parameter.email) || '';
-  return t.evaluate().setTitle('Simple Games: applications');
-}
-
-// Called from the page (google.script.run). Returns the fresh list.
-function listApplications() {
-  assertOwner_();
-  const order = { pending: 0, approved: 1, rejected: 2 };
-  return query_(null, 300).sort((a, b) =>
-    (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(b.createdAt).localeCompare(String(a.createdAt)));
-}
-
-function decide(email, status) {
-  assertOwner_();
-  if (['approved', 'rejected', 'pending'].indexOf(status) < 0) throw new Error('Unknown status');
-  if (!/^[^\s@/]+@[^\s@/]+$/.test(String(email))) throw new Error('Bad email');
-  patch_(email, {
-    status: { stringValue: status },
-    decidedAt: { timestampValue: new Date().toISOString() },
-    notified: { booleanValue: true }
-  });
-  return listApplications();
-}
-
 // ---------- helpers ----------
 function owner_() { return Session.getEffectiveUser().getEmail(); }
-function assertOwner_() {
-  const me = Session.getActiveUser().getEmail();
-  if (!me || me.toLowerCase() !== owner_().toLowerCase()) throw new Error('Only the owner can do this.');
-}
-function pageUrl_() {
-  return PropertiesService.getScriptProperties().getProperty('WEB_APP_URL') || ScriptApp.getService().getUrl();
-}
 
 function call_(method, url, body) {
   const res = UrlFetchApp.fetch(url, {
