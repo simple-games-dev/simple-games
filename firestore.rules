@@ -7,8 +7,11 @@ rules_version = '2';
 //  - its email address is verified (Google addresses always are; password accounts click a link), and
 //  - the owner has approved its application: applications/<email>.status == 'approved'.
 // Each email address can file exactly ONE application (the document id is the email, it can only be
-// created, never changed or deleted from the site). Approving / rejecting is done by the owner's Apps
-// Script (tools/approval-script) with Google credentials, which bypass these rules.
+// created, never changed or deleted by the applicant). Approving / rejecting is done by the owner on the
+// admin page (admin/). The owner is whoever has a record in admins/<email>.
+//
+// The admin page also sets site/settings: the site on or off, games on or off, online rooms on or off,
+// and who may play. With "everyone", any signed-in visitor may, including guests (anonymous sign-in).
 //
 // The signed-in uid is the id written into the room's seats. Because a uid can't be forged, the
 // rules can tell who is who:
@@ -42,16 +45,38 @@ service cloud.firestore {
       return signedIn() && request.auth.token.get('email', null) is string
           && request.auth.token.get('email_verified', false) == true;
     }
-    // A verified account whose application the owner approved. Used for everything in the games.
+    // A verified account whose application the owner approved.
     function approved() {
       return verified()
           && get(/databases/$(database)/documents/applications/$(myEmail())).data.get('status', '') == 'approved';
     }
+    // The owner: admins/<email> exists. That record is made by the approval script (or by hand in the
+    // Firebase console); nothing on the site can create one.
+    function isAdmin() {
+      return verified() && exists(/databases/$(database)/documents/admins/$(myEmail()));
+    }
+    // The switches on the admin page. No record yet = everything on, approved accounts only.
+    function site() {
+      let s = get(/databases/$(database)/documents/site/settings);
+      return s == null ? {} : s.data;
+    }
+    // Every game's rooms. A new game goes in this list (and in admin/admin.js). It is a plain list because
+    // rules may only take 1000 steps per request, and the 12-seat rooms need many of them.
     function isRoomCol(col) {
-      return col in ['ascentRooms','tempoRooms','colonistRooms','ghostRooms','hedgeRooms','merchantRooms','wireRooms','tideRooms','emberRooms','brinkRooms','novaRooms','liarRooms','heistRooms',
-        'crocRooms','twinRooms','spookRooms','threefoldRooms','hushRooms','biteRooms','caravanRooms','paperRooms','alleyRooms','rummyRooms','wordRooms',
-        'shoveRooms','unseenRooms','railRooms','terraceRooms','wildRooms','manorRooms','crewRooms','oddRooms','chainRooms','dontsayRooms','charadeRooms','dawnRooms','vineRooms','barrowRooms','bellRooms','seedRooms','saltRooms',
-        'impostorRooms','palermoRooms','wolfRooms'];
+      return col in [
+        'alleyRooms', 'ascentRooms', 'barrowRooms', 'brinkRooms', 'caravanRooms', 'charadeRooms', 'tempoRooms', 'colonistRooms',
+        'crocRooms', 'dawnRooms', 'dontsayRooms', 'chainRooms', 'emberRooms', 'ghostRooms', 'hedgeRooms', 'heistRooms',
+        'hushRooms', 'impostorRooms', 'liarRooms', 'wireRooms', 'manorRooms', 'merchantRooms', 'biteRooms', 'bellRooms',
+        'oddRooms', 'vineRooms', 'palermoRooms', 'paperRooms', 'railRooms', 'saltRooms', 'seedRooms', 'shoveRooms',
+        'spookRooms', 'novaRooms', 'terraceRooms', 'threefoldRooms', 'tideRooms', 'rummyRooms', 'twinRooms', 'unseenRooms',
+        'wildRooms', 'crewRooms', 'wolfRooms', 'wordRooms'
+      ];
+    }
+    // May this visitor use this game's rooms right now? The owner always may.
+    function mayPlay(col) { return isRoomCol(col) && (openFor(col, site()) || isAdmin()); }
+    function openFor(col, s) {
+      return s.get('open', true) && s.get('online', true) && !(col in s.get('offRooms', []))
+          && (s.get('access', 'approved') == 'everyone' ? signedIn() : approved());
     }
 
     function validExpiry() {
@@ -131,9 +156,9 @@ service cloud.firestore {
     // ---- applications to join (one per email address) ----
     match /applications/{email} {
       // you may watch your own application (the waiting screen listens to it)
-      allow get: if verified() && email == myEmail();
-      // file it once, as yourself, in the "pending" state; the owner's script does the rest
-      allow create: if verified() && email == myEmail()
+      allow get: if (verified() && email == myEmail()) || isAdmin();
+      // file it once, as yourself, in the "pending" state; the owner's script sends the email
+      allow create: if verified() && email == myEmail() && site().get('apply', true)
                     && request.resource.data.keys().hasOnly(['email','uid','name','provider','status','notified','createdAt'])
                     && request.resource.data.email == email
                     && request.resource.data.uid == uid()
@@ -142,21 +167,44 @@ service cloud.firestore {
                     && request.resource.data.status == 'pending'
                     && request.resource.data.notified == false
                     && request.resource.data.createdAt == request.time;
-      // nobody on the site can change, withdraw, re-file or browse applications
-      allow update, delete, list: if false;
+      // only the owner can browse and decide; nobody can withdraw or re-file one
+      allow list: if isAdmin();
+      allow update: if isAdmin() && changed().hasOnly(['status','decidedAt','notified'])
+                    && request.resource.data.status in ['pending','approved','rejected'];
+      allow delete: if false;
+    }
+
+    // ---- the admin page ----
+    // The switches: everybody may read them (the sign-in screen needs them), only the owner may set them.
+    match /site/settings {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['open','access','apply','online','off','offRooms','noteOn','note'])
+        && request.resource.data.get('open', true) is bool
+        && request.resource.data.get('access', 'approved') in ['approved','everyone']
+        && request.resource.data.get('apply', true) is bool
+        && request.resource.data.get('online', true) is bool
+        && request.resource.data.get('off', []) is list && request.resource.data.get('off', []).size() <= 200
+        && request.resource.data.get('offRooms', []) is list && request.resource.data.get('offRooms', []).size() <= 200
+        && request.resource.data.get('noteOn', false) is bool
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 300;
+    }
+    // Who the owner is. You can only ask about yourself, and nobody can change it from the site.
+    match /admins/{email} {
+      allow get: if verified() && email == myEmail();
     }
 
     // ---- game rooms ----
     match /{col}/{room} {
-      allow get: if approved() && isRoomCol(col);
+      allow get: if mayPlay(col);
       // used by the opportunistic sweep: where('expireAt','<',now).limit(20)
-      allow list: if approved() && isRoomCol(col) && request.query.limit <= 20;
+      allow list: if mayPlay(col) && (request.query.limit <= 20 || isAdmin());
 
-      allow create: if approved() && isRoomCol(col) && validExpiry() && sane()
+      allow create: if mayPlay(col) && validExpiry() && sane()
                     && request.resource.data.owner == uid()
                     && freshSeats(request.resource.data.get('seats', []));
 
-      allow update: if approved() && isRoomCol(col) && validExpiry() && sane() && (
+      allow update: if mayPlay(col) && validExpiry() && sane() && (
                       // an expired room left behind under the same code may be replaced like a new one
                       (expired() && request.resource.data.owner == uid()
                         && freshSeats(request.resource.data.get('seats', [])))
@@ -166,7 +214,7 @@ service cloud.firestore {
                       || strangerWrite()
                     );
 
-      allow delete: if approved() && isRoomCol(col) && expired();
+      allow delete: if mayPlay(col) && expired();
     }
 
     // ---- Ghosts: each seat's secret roles (document id is <room>_<seat>) ----
@@ -188,14 +236,14 @@ service cloud.firestore {
       }
 
       // players need this to resolve captures; once the game is over everyone may see the reveal
-      allow get: if approved() && docId.split('_').size() == 2
+      allow get: if mayPlay('ghostRooms') && docId.split('_').size() == 2
                  && exists(roomPath()) && (isMember(roomData()) || roomData().get('phase', '') == 'gameover');
-      allow create, update: if approved() && docId.split('_').size() == 2
+      allow create, update: if mayPlay('ghostRooms') && docId.split('_').size() == 2
                             && exists(roomPath()) && ownsSeat() && validPrivate();
       // cleanup sweep: only once both the roles and their room are dead
-      allow delete: if approved() && expired()
+      allow delete: if mayPlay('ghostRooms') && expired()
                     && (!exists(roomPath()) || roomData().expireAt < request.time);
-      allow list: if false;
+      allow list: if isAdmin();                                  // the admin page's clean-up
     }
   }
 }

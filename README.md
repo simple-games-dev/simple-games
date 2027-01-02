@@ -96,6 +96,7 @@ games/
   barrowlight/        logic.js (rules + computer crew), art.js, scene.js, page.js; portraits come from dawnrail/art.js
   merchants/          index.html (whole game) + logic.js (its rules in the standard shape, for Node) + net.js / net-weights.js (the learned Expert player)
   chess/  colonist/  ghosts/  hedgerow/
+admin/                the owner's page: site on/off, who can play, each game on/off, requests to join
 firestore.rules       security rules to publish in the Firebase console
 FIREBASE_SETUP.md     one-time Firebase checklist (rules, key restriction, App Check)
 ```
@@ -140,6 +141,9 @@ Shared by every game: chat with GIFs, the per-turn timer picker and countdown, r
 
 Per game: the rules, the board drawing, and anything unusual — Tempo has its own chess clock (not the turn timer), and Colonist keeps trade offers and move lines in the chat panel next to player messages.
 
+## The admin page
+`admin/` opens only for the site owner and works even when the site is off. Its switches are saved in one Firestore record, `site/settings`. `shared/sg-auth.js` watches that record on every page, so open pages follow a switch at once, and `firestore.rules` checks it again for every room. The page itself holds nothing secret: it is the rules that only let the owner change things. Setting it up: step 6 in [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+
 ## Adding a new game
 
 **The quick way (two-player games):** write `logic.js` in the standard shape, then make an `index.html` that loads `../../shared/sg-table.js` and calls `SG.table({...})` with your rules, a `draw(state, ui)` function and a `bot(state, level)` function. The table brings the menus, same-device setup, online rooms and lobby, seats and colours, the turn timer, computer players, rematch and the log. Live Wire and Embers are built this way; read the comment at the top of `shared/sg-table.js`.
@@ -149,7 +153,7 @@ Per game: the rules, the board drawing, and anything unusual — Tempo has its o
 1. Copy a small game's folder (e.g. `games/ascent/`) to `games/<new-name>/`. Write the rules in `logic.js` in the [standard game shape](#the-standard-game-shape), and keep `index.html` for the screen.
 2. Keep the three lines in `<head>` that pull in `../../shared/sg.css` and `../../shared/boot.js` (add `data-libs="firebase,three"` if you need 3D).
 3. Use the `SG` helpers instead of rewriting them: `SG.initFirestore()`, `SG.createChat({...})`, `SG.renderTimerPicker(...)`, `SG.writeKeys / writeState / mutateRoom`, `SG.copyInviteLink(...)`, `SG.sweepOldRooms(collection)`.
-4. Put the new Firestore collection name (e.g. `fooRooms`) in `firestore.rules` and republish the rules.
+4. Put the new Firestore collection name (e.g. `fooRooms`) in `isRoomCol()` in `firestore.rules` and republish the rules, and in `ROOMS` in `admin/admin.js`. The game's switch on the admin page comes from its menu card.
 5. Add a card to `index.html` and a 1312×784 picture in `images/`, then run `python3 tools/make-thumbs.py` for its small square picture. The grid menu and the big-card menu are the same cards, so there is nothing else to add.
 6. For rooms, follow the short list at the top of `shared/sg-room.js` (QR code, automatic seating, Leave button).
 7. Write the Greek texts in `shared/el/<new-name>.js` (see below).

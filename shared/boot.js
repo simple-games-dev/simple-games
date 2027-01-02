@@ -1,5 +1,6 @@
 /* Loads the settings file, the Firebase SDK and the sign-in gate (and Three.js for 3D games), then sg.js.
    Usage in a game page:  <script src="../../shared/boot.js" data-libs="firebase,three"></script>
+   The admin page sets window.SG_PAGE = 'admin' first: only the owner gets past the sign-in gate there.
    The home page uses data-libs="firebase,nogame": the sign-in gate only, without the game helpers.
    Scripts are written synchronously so they run in order before the game's own code. */
 (function(){
@@ -12,7 +13,7 @@
   if(greek){
     w(base + 'el/common.js');
     var id = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
-    w(base + 'el/' + (id || 'home') + '.js');
+    w(base + 'el/' + (window.SG_PAGE || id || 'home') + '.js');
   }
   w(base + 'firebase-config.js');
   if(libs.indexOf('firebase') !== -1){

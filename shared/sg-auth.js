@@ -11,11 +11,19 @@
      application rejected  -> "not approved" card
      application approved  -> the page unlocks; SGAuth.ready resolves to the user
 
+   The owner's switches (admin/) come first. They live in one record, site/settings, which is watched
+   live, so an open page follows a switch within a second or so:
+
+     site off, or this game off  -> "closed" card for everybody but the owner
+     online rooms off            -> the "Play online" buttons go, invite links show a card
+     everyone may play           -> no card at all: visitors without an account become guests
+     new requests off            -> new accounts see "not taking requests"
+
    This gate is only the friendly front door. The real lock is firestore.rules:
    rooms can only be read or written by a verified account whose application is
    "approved", and an application can only be filed once per email address.
-   Approving / rejecting happens outside the site (tools/approval-script), so
-   the owner's address never reaches the browser.
+   The owner is whoever has a record in admins/<email>, which only they can read,
+   so the owner's address is nowhere in these files.
    ========================================================================== */
 (function(){
   var SGAuth = window.SGAuth = {};
@@ -38,6 +46,8 @@
     return firebase.app();
   };
 
+  SGAuth.site = {};
+  SGAuth.onSite = function(){};
   if(!configured){ resolveReady(null); return; }   // no Firebase project set: nothing to guard
 
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -79,6 +89,10 @@
     '#sg-gate .g-msg.ok{color:#3FD9A0;}' +
     '#sg-gate .g-foot{margin-top:16px;font-size:13px;color:#69738F;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;}' +
     '#sg-gate .g-dot{width:10px;height:10px;border-radius:50%;background:#F5B342;display:inline-block;margin-right:8px;animation:sgpulse 1.6s infinite;}' +
+    'html.sg-noonline button#tbOnline, html.sg-noonline #tbOnlineBtn, html.sg-noonline #onlineBtn, html.sg-noonline [data-act="online"], html.sg-guestonly button#tbOnline, html.sg-guestonly #tbOnlineBtn, html.sg-guestonly #onlineBtn, html.sg-guestonly [data-act="online"]{display:none !important;}' +
+    '#sg-gate .g-note{border-left:3px solid #F5B342;padding-left:12px;color:#ECEAF4;white-space:pre-line;overflow-wrap:anywhere;}' +
+    '#sg-owner{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147482000;font:600 12px Inter,system-ui,sans-serif;color:#1A1206;background:#F5B342;' +
+      'padding:6px 12px;border-radius:99px;text-decoration:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5);}' +
     '@keyframes sgpulse{0%,100%{opacity:.35}50%{opacity:1}}';
   (document.head || root).appendChild(css);
 
@@ -139,14 +153,14 @@
     show('<p><span class="g-dot"></span>' + esc(text || 'Checking your account…') + '</p>');
   }
   function screenSignIn(){
-    var create = mode === 'create';
+    var create = mode === 'create' && !ADMIN;
     show(
-      '<h1>' + (create ? 'Create your account' : 'Sign in to play') + '</h1>' +
-      '<p>' + (create ? 'New accounts are checked by the site owner before you can play.' : 'Simple Games is invite-only. Sign in, or create an account and ask to join.') + '</p>' +
+      '<h1>' + (create ? 'Create your account' : ADMIN ? 'Sign in' : 'Sign in to play') + '</h1>' +
+      '<p>' + (ADMIN ? 'This page is only for the site owner.' : everyone() ? 'You don’t need an account to play. Sign in if you have one.' : create ? 'New accounts are checked by the site owner before you can play.' : 'Simple Games is invite-only. Sign in, or create an account and ask to join.') + '</p>' +
       '<button class="g-btn alt" data-act="google">' + GOOGLE + 'Continue with Google</button>' +
       '<div class="g-or">or with email</div>' +
-      '<div class="g-tabs"><button data-act="tab-signin" class="' + (create ? '' : 'on') + '">Sign in</button>' +
-        '<button data-act="tab-create" class="' + (create ? 'on' : '') + '">Create account</button></div>' +
+      (ADMIN ? '' : '<div class="g-tabs"><button data-act="tab-signin" class="' + (create ? '' : 'on') + '">Sign in</button>' +
+        '<button data-act="tab-create" class="' + (create ? 'on' : '') + '">Create account</button></div>') +
       '<form id="g-form" novalidate>' +
         (create ? '<label>Your name<input id="g-name" autocomplete="name" maxlength="60" placeholder="What friends call you"></label>' : '') +
         '<label>Email<input id="g-email" type="email" autocomplete="email" inputmode="email" required></label>' +
@@ -154,7 +168,8 @@
         '<button class="g-btn" type="submit">' + (create ? 'Create account' : 'Sign in') + '</button>' +
       '</form>' +
       '<div class="g-msg" id="g-msg" role="status"></div>' +
-      (create ? '' : '<div class="g-foot"><button class="g-link" data-act="reset">Forgot password?</button></div>')
+      '<div class="g-foot">' + (create ? '<span></span>' : '<button class="g-link" data-act="reset">Forgot password?</button>') +
+        (everyone() && !ADMIN ? '<button class="g-link" data-act="guest">Play without an account</button>' : '') + '</div>'
     );
   }
   function screenVerify(user){
@@ -179,6 +194,32 @@
     show(
       '<h1>Not approved</h1>' +
       '<p>Your request to join with <b>' + esc(user.email) + '</b> wasn’t approved, so this account can’t play. Each email address can only ask once.</p>' +
+      '<div class="g-foot"><span></span>' + signOutLink() + '</div>'
+    );
+  }
+  function screenClosed(why){
+    var note = site.noteOn && site.note ? '<p class="g-note" data-notr>' + esc(site.note) + '</p>' : '';
+    show(
+      '<h1>' + {site: 'Closed for now', game: 'This game is taking a break', online: 'Online games are paused'}[why] + '</h1>' +
+      '<p>' + {site: 'Simple Games is switched off at the moment. This page opens by itself when it’s back.',
+               game: 'It isn’t available at the moment. This page opens by itself when it’s back.',
+               online: 'You can still play together on one device.'}[why] + '</p>' + note +
+      (why === 'site' ? '' : '<button class="g-btn" data-act="menu">See all the games</button>')
+    );
+  }
+  function screenNoApply(user){
+    show(
+      '<h1>Not taking new players</h1>' +
+      '<p>New requests to join are paused. Please try again another day.</p>' +
+      '<p>Signed in as <b>' + esc(user.email) + '</b></p>' +
+      '<div class="g-foot"><span></span>' + signOutLink() + '</div>'
+    );
+  }
+  function screenNothing(user){
+    show(
+      '<h1>There’s nothing here</h1>' +
+      '<p>Signed in as <b>' + esc(user.email) + '</b></p>' +
+      '<button class="g-btn" data-act="menu">See all the games</button>' +
       '<div class="g-foot"><span></span>' + signOutLink() + '</div>'
     );
   }
@@ -251,7 +292,7 @@
       .catch(function(e){ busy(false); msg(errText(e)); });
   }
   SGAuth.signOut = function(){
-    lsSet('sg_approved', null);
+    lsSet('sg_approved', null); lsSet('sg_admin', null);
     if(appUnsub){ appUnsub(); appUnsub = null; }
     return auth().signOut().then(function(){ location.reload(); });
   };
@@ -265,6 +306,8 @@
     else if(a === 'reset') resetPassword();
     else if(a === 'verified') checkVerified();
     else if(a === 'resend') resend();
+    else if(a === 'guest'){ wantSignIn = false; route(auth().currentUser); }
+    else if(a === 'menu') location.href = ROOT;
     else if(a === 'signout') SGAuth.signOut();
     else if(a === 'retry') route(auth().currentUser);
   });
@@ -277,12 +320,17 @@
     var p = (user.providerData && user.providerData[0] && user.providerData[0].providerId) || 'password';
     return p === 'google.com' ? 'google.com' : 'password';
   }
-  function approve(user){
-    lsSet('sg_approved', user.uid);
+  // Opens the page. Games keep the id they started with, so a different account means loading the page again.
+  var opened;                                             // undefined, or the uid the page was opened with (null = no account at all)
+  function open(user){
+    var id = user ? user.uid : null;
+    if(opened !== undefined && opened !== id){ location.reload(); return; }
+    opened = id;
     SGAuth.user = user;
     unlock();
     resolveReady(user);
   }
+  function approve(user){ lsSet('sg_approved', user.uid); open(user); }
   function watchApplication(user){
     var email = user.email.toLowerCase();
     var ref = db().collection('applications').doc(email);
@@ -294,6 +342,7 @@
       else if(SGAuth.user){ lsSet('sg_approved', null); location.reload(); }  // approval was withdrawn while playing
       else if(st === 'rejected'){ lsSet('sg_approved', null); screenRejected(user); }
       else if(st === 'pending'){ lsSet('sg_approved', null); screenPending(user); }
+      else if(site.apply === false) screenNoApply(user);
       else fileApplication(user, ref);
     }, function(err){
       console.warn('Could not read the application', err);
@@ -321,16 +370,124 @@
     });
   }
 
+  // ---------- the owner's switches ----------
+  var ADMIN = window.SG_PAGE === 'admin', ROOT = new URL('../', document.currentScript.src).href;
+  var GAME = (/\/games\/([\w-]+)\//.exec(location.pathname) || [])[1] || null;
+  var site = {}, siteKnown = false, wantSignIn = false, shut = null, adminAsked = null, adminSure = null;
+  try{ var kept = JSON.parse(lsGet('sg_site')); if(kept){ site = kept; siteKnown = true; } }catch(e){}   // what it was last time, so nothing waits for the network
+
+  function everyone(){ return site.access === 'everyone'; }
+  function closedWhy(){
+    if(site.open === false) return 'site';
+    if(GAME && (site.off || []).indexOf(GAME) !== -1) return 'game';
+    if(GAME && site.online === false && /[?&]room=/.test(location.search)) return 'online';
+    return null;
+  }
+  // Is this account the owner's? Only asked when it matters: on the admin page, or when something is closed.
+  function askAdmin(user, then){
+    if(!user || user.isAnonymous || !user.email){ then(false); return; }
+    if(adminSure !== null && adminAsked === user.uid){ then(adminSure); return; }
+    db().collection('admins').doc(user.email.toLowerCase()).get().then(function(snap){
+      adminAsked = user.uid; adminSure = !!snap.exists;
+      if(lsGet('sg_admin') !== (adminSure ? user.uid : null)) lsSet('sg_admin', adminSure ? user.uid : null);
+      then(adminSure);
+    }).catch(function(e){ console.warn('Could not check for the owner', e); then(false, e); });
+  }
+  function ownerBadge(on){
+    onBody(function(){
+      var b = document.getElementById('sg-owner');
+      if(!on){ if(b) b.remove(); return; }
+      if(!b){ b = document.createElement('a'); b.id = 'sg-owner'; b.href = ROOT + 'admin/'; document.body.appendChild(b); }
+      var t = on === 'site' ? 'The site is off. Only you can see it.' : on === 'game' ? 'This game is off. Only you can see it.' : 'Online games are off for others.';
+      if(b.getAttribute('data-t') !== t){ b.setAttribute('data-t', t); b.textContent = t; }
+    });
+  }
+  // Games that are off disappear from the menu (cards, scrolling names, floating pieces).
+  var offCss = document.createElement('style'); (document.head || root).appendChild(offCss);
+  function paintSite(){
+    SGAuth.site = site;
+    offCss.textContent = ADMIN ? '' : (site.off || []).filter(function(id){ return /^[\w-]+$/.test(id); })
+      .map(function(id){ return 'a[href$="games/' + id + '/"]{display:none !important;}'; }).join('');
+    root.classList.toggle('sg-noonline', site.online === false);
+    SGAuth.onSite(site);
+  }
+  function siteChanged(next, keep){
+    var was = JSON.stringify(site);
+    site = next; lsSet('sg_site', keep ? JSON.stringify(next) : null);
+    if(siteKnown && JSON.stringify(site) === was) return;
+    siteKnown = true; paintSite();
+    if(authKnown) route(auth().currentUser);
+  }
+  function watchSite(){
+    db().collection('site').doc('settings').onSnapshot(function(snap){
+      if(!snap.exists && snap.metadata && snap.metadata.fromCache) return;    // offline: keep what we had
+      var d = snap.exists ? snap.data() : {}, o = {};
+      Object.keys(d).sort().forEach(function(k){ o[k] = d[k]; });
+      siteChanged(o, true);
+    }, function(e){ console.warn('Could not read the site switches', e); siteChanged({}, false); });   // e.g. the new rules aren't published yet
+    setTimeout(function(){ if(!siteKnown) siteChanged({}, false); }, 5000);
+  }
+
+  // ---------- who gets in ----------
+  var authKnown = false, guestTry = null;
   function route(user){
-    if(!user){ lock(); screenSignIn(); return; }
-    if(user.isAnonymous){ auth().signOut(); return; }          // left over from the old anonymous sign-in
+    authKnown = true;
+    if(ADMIN){ routeAdmin(user); return; }
+    if(!siteKnown) return;                                     // watchSite calls again
+    var why = closedWhy();
+    if(!why){
+      if(shut && opened !== undefined){ location.reload(); return; }    // it was closed while this page was open: start clean
+      shut = null; ownerBadge(null); admit(user); return;
+    }
+    if(user && lsGet('sg_admin') === user.uid){ ownerBadge(why); admit(user); }   // the owner's own browser
+    else { shut = why; lock(); screenClosed(why); }
+    askAdmin(user, function(yes, err){
+      if(closedWhy() !== why || auth().currentUser !== user || err) return;
+      if(yes){ if(shut){ shut = null; ownerBadge(why); admit(user); } }
+      else if(!shut){ shut = why; ownerBadge(null); lock(); screenClosed(why); }
+    });
+  }
+  function routeAdmin(user){
+    if(!user || user.isAnonymous){ if(opened !== undefined){ location.reload(); return; } lock(); screenSignIn(); return; }
+    if(provider(user) === 'password' && !user.emailVerified){ lock(); screenVerify(user); return; }
+    if(opened === user.uid) return;
+    screenLoading();
+    askAdmin(user, function(yes, err){
+      if(auth().currentUser !== user) return;
+      if(yes) open(user);
+      else if(err) screenError(err.code === 'unavailable' ? 'You seem to be offline.' : errText(err));
+      else screenNothing(user);
+    });
+  }
+  function admit(user){
+    if(everyone()){
+      if(appUnsub){ appUnsub(); appUnsub = null; }
+      if(wantSignIn && (!user || user.isAnonymous)){ lock(); screenSignIn(); return; }
+      if(user){ open(user); return; }
+      if(opened === null) return;
+      if(guestTry) return;
+      screenLoading('Opening…');
+      guestTry = auth().signInAnonymously().catch(function(e){
+        console.warn('Guests can’t use online rooms: switch on Anonymous sign-in in the Firebase console', e);
+        root.classList.add('sg-guestonly');
+        if(auth().currentUser || !everyone() || closedWhy()) return;
+        if(GAME && /[?&]room=/.test(location.search)){ screenSignIn(); return; }   // an invite needs an account then
+        open(null);                                            // one-device games still work
+      }).then(function(){ guestTry = null; });
+      return;
+    }
+    if(!user){ if(opened !== undefined){ location.reload(); return; } lock(); screenSignIn(); return; }
+    if(user.isAnonymous){ auth().signOut(); return; }          // a guest, and guests are no longer welcome
     if(!user.email){ screenError('This account has no email address.'); return; }
     if(provider(user) === 'password' && !user.emailVerified){ lock(); screenVerify(user); return; }
     // Played here before? Open straight away (also works offline); the live check below still runs.
+    if(lsGet('sg_admin') === user.uid){ open(user); return; }   // the owner doesn't need approving
     if(lsGet('sg_approved') === user.uid) approve(user);
-    else screenLoading();
+    else if(opened === undefined) screenLoading();
     watchApplication(user);
   }
+  // A guest who has an account after all (the menu's "Sign in" link).
+  SGAuth.signIn = function(){ wantSignIn = true; mode = 'signin'; route(auth().currentUser); };
 
   // ---------- start ----------
   screenLoading();
@@ -338,6 +495,8 @@
   var redirected = false;
   try{ redirected = sessionStorage.getItem('sg_redirect') === '1'; sessionStorage.removeItem('sg_redirect'); }catch(_){}
   if(redirected) a.getRedirectResult().catch(function(e){ onBody(function(){ screenSignIn(); msg(errText(e)); }); });
+  paintSite();
+  watchSite();
   a.onAuthStateChanged(route);
   // a password user who confirms their email in another tab: pick it up when they come back
   window.addEventListener('focus', function(){

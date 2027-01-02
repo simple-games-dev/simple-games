@@ -1,7 +1,8 @@
 // Tests for ../../firestore.rules against the Firestore emulator.
 // Run:  cd tools/rules-test && npm install && npm test     (needs Java for the emulator)
+import assert from 'node:assert/strict';
 import { test, before, after, beforeEach } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, arrayUnion, Timestamp, collection, query, where, limit, getDocs, serverTimestamp } from 'firebase/firestore';
 
@@ -220,4 +221,92 @@ test('unverified accounts cannot apply, and nobody can read or list other applic
   await assertFails(getDoc(doc(db('mallory'), 'applications/' + emailOf('alice'))));
   await assertFails(getDocs(query(collection(db('mallory'), 'applications'), limit(5))));
   await assertFails(getDocs(query(collection(db('mallory'), 'applications'), where('status', '==', 'pending'))));
+});
+
+// ---------- the admin page (admin/) ----------
+const owner = () => db('owner');
+const makeOwner = () => seed('admins/' + emailOf('owner'), { owner: true });
+const guest = () => env.authenticatedContext('guest1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const SETTINGS = 'site/settings';
+
+test('only the owner can change the switches, and everybody can read them', async () => {
+  await makeOwner();
+  await assertFails(setDoc(doc(db('alice'), SETTINGS), { open: false }));
+  await assertFails(setDoc(doc(db(null), SETTINGS), { open: false }));
+  await assertFails(setDoc(doc(db('owner', { email_verified: false }), SETTINGS), { open: false }));
+  await assertSucceeds(setDoc(doc(owner(), SETTINGS), { open: false, access: 'everyone', off: ['chess'], offRooms: ['tempoRooms'], note: 'Hi', noteOn: true }));
+  await assertSucceeds(setDoc(doc(owner(), SETTINGS), { off: arrayUnion('ghosts') }, { merge: true }));
+  await assertFails(setDoc(doc(owner(), SETTINGS), { access: 'nobody' }, { merge: true }));
+  await assertFails(setDoc(doc(owner(), SETTINGS), { extra: 1 }, { merge: true }));
+  await assertSucceeds(getDoc(doc(db(null), SETTINGS)));
+});
+test('nobody can make themselves the owner or look up who it is', async () => {
+  await makeOwner();
+  await assertFails(setDoc(doc(db('alice'), 'admins/' + emailOf('alice')), { owner: true }));
+  await assertFails(setDoc(doc(owner(), 'admins/' + emailOf('alice')), { owner: true }));
+  await assertFails(getDoc(doc(db('alice'), 'admins/' + emailOf('owner'))));
+  await assertFails(getDocs(query(collection(db('alice'), 'admins'), limit(1))));
+  await assertSucceeds(getDoc(doc(db('alice'), 'admins/' + emailOf('alice'))));
+  await assertSucceeds(getDoc(doc(owner(), 'admins/' + emailOf('owner'))));
+});
+test('the owner can browse and answer requests, and nothing else in them', async () => {
+  await makeOwner();
+  const path = 'applications/' + emailOf('dana');
+  await seed(path, { email: emailOf('dana'), uid: 'dana', status: 'pending', notified: false });
+  await assertSucceeds(getDocs(collection(owner(), 'applications')));
+  await assertSucceeds(updateDoc(doc(owner(), path), { status: 'approved', decidedAt: serverTimestamp(), notified: true }));
+  await assertSucceeds(updateDoc(doc(owner(), path), { status: 'rejected' }));
+  await assertFails(updateDoc(doc(owner(), path), { status: 'king' }));
+  await assertFails(updateDoc(doc(owner(), path), { uid: 'mallory' }));
+  await assertFails(updateDoc(doc(db('alice'), path), { status: 'approved' }));
+});
+test('site off, game off and online off close the rooms for everybody but the owner', async () => {
+  await makeOwner();
+  await seed('hedgeRooms/R', room({ seats: ['alice', null, null] }));
+  for (const s of [{ open: false }, { off: ['hedgerow'], offRooms: ['hedgeRooms'] }, { online: false }]) {
+    await seed(SETTINGS, s);
+    await assertFails(getDoc(doc(db('alice'), 'hedgeRooms/R')));
+    await assertFails(updateDoc(doc(db('alice'), 'hedgeRooms/R'), { phase: 'play', expireAt: soon() }));
+    await assertFails(setDoc(doc(db('alice'), 'hedgeRooms/NEW'), room()));
+    await assertSucceeds(getDoc(doc(owner(), 'hedgeRooms/R')));
+  }
+  await seed(SETTINGS, { off: ['hedgerow'], offRooms: ['hedgeRooms'] });
+  await assertSucceeds(setDoc(doc(db('alice'), 'tideRooms/NEW'), room()));     // another game still works
+  await seed(SETTINGS, { open: true, online: true, off: [], access: 'approved' });
+  await assertSucceeds(getDoc(doc(db('alice'), 'hedgeRooms/R')));
+  await assertFails(getDoc(doc(guest(), 'hedgeRooms/R')));
+});
+test('everyone can play: guests get the same rights as any player, and no more', async () => {
+  await seed(SETTINGS, { access: 'everyone' });
+  await assertSucceeds(setDoc(doc(guest(), 'hedgeRooms/G'), room({ owner: 'guest1', seats: ['guest1', null, null] })));
+  await seed('palermoRooms/P', room({ owner: 'alice', seats: ['alice', ...Array(11).fill(null)], seatNames: Array(12).fill('') }));
+  await assertSucceeds(updateDoc(doc(guest(), 'palermoRooms/P'), { seats: ['alice', ...Array(10).fill(null), 'guest1'], expireAt: soon() }));
+  await assertSucceeds(getDoc(doc(db('stranger'), 'hedgeRooms/G')));
+  await assertFails(setDoc(doc(guest(), 'hedgeRooms/H'), room()));                // owned by somebody else
+  await assertFails(getDoc(doc(db(null), 'hedgeRooms/G')));                       // not signed in at all
+  await assertFails(setDoc(doc(guest(), SETTINGS), { open: false }));
+  await assertFails(getDocs(collection(guest(), 'applications')));
+});
+test('no new requests while they are paused', async () => {
+  await seed(SETTINGS, { apply: false });
+  await assertFails(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana')));
+  await seed(SETTINGS, { apply: true });
+  await assertSucceeds(setDoc(doc(db('dana'), 'applications/' + emailOf('dana')), application('dana')));
+});
+test('the owner can clean up old rooms, but not live ones', async () => {
+  await makeOwner();
+  await seed('tideRooms/OLD', room({ expireAt: past() }));
+  await seed('tideRooms/LIVE', room());
+  await assertSucceeds(getDocs(query(collection(owner(), 'tideRooms'), where('expireAt', '<', Timestamp.now()), limit(200))));
+  await assertSucceeds(deleteDoc(doc(owner(), 'tideRooms/OLD')));
+  await assertFails(deleteDoc(doc(owner(), 'tideRooms/LIVE')));
+});
+test('every game is in the list of rooms, in the rules and on the admin page', () => {
+  const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+  const list = read('firestore.rules'), rules = [...list.slice(list.indexOf('function isRoomCol')).split('];')[0].matchAll(/'(\w+Rooms)'/g)].map(m => m[1]);
+  const admin = Object.fromEntries([...read('admin/admin.js').matchAll(/'?([\w-]+)'?:'(\w+Rooms)'/g)].map(m => [m[1], m[2]]));
+  const games = readdirSync(new URL('../../games/', import.meta.url)).sort();
+  assert.deepEqual(Object.keys(admin).sort(), games);
+  assert.deepEqual(Object.values(admin).sort(), rules.sort());
+  for (const g of games) assert.ok(readdirSync(new URL('../../games/' + g + '/', import.meta.url)).filter(f => /\.(html|js)$/.test(f)).some(f => read('games/' + g + '/' + f).includes("'" + admin[g] + "'")), g + ' uses ' + admin[g]);
 });
